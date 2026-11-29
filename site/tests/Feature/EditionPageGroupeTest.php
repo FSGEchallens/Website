@@ -49,6 +49,36 @@ class EditionPageGroupeTest extends TestCase
         $this->assertTrue(JournalModification::where('sujet_type', Groupe::class)->where('sujet_id', $groupe->id)->where('user_id', $moniteur->id)->exists());
     }
 
+    public function test_logos_sous_la_presentation(): void
+    {
+        Storage::fake('local');
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $groupe = Groupe::factory()->create();
+        Cours::factory()->for($groupe)->create(['moniteurs' => [$moniteur->id]]);
+        $logo = fn () => UploadedFile::fake()->image('logo.png', 900, 300);
+
+        Livewire::actingAs($moniteur)
+            ->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->set('nouveauxLogos', [$logo(), $logo(), $logo(), $logo(), $logo(), $logo()])
+            ->call('enregistrer')
+            ->assertHasErrors('nouveauxLogos');
+
+        Livewire::actingAs($moniteur)
+            ->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->set('nouveauxLogos', [$logo(), $logo()])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $groupe->refresh();
+        $this->assertCount(2, $groupe->logos_presentation);
+        [$largeur] = getimagesizefromstring(Storage::disk('local')->get('groupes/'.$groupe->logos_presentation[0]));
+        $this->assertSame(400, $largeur);
+
+        $this->get(route('groupes.show', $groupe->slug))
+            ->assertSeeInOrder(['Présentation', $groupe->urlLogoPresentation(0), $groupe->urlLogoPresentation(1)], false);
+        $this->get($groupe->urlLogoPresentation(1))->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
     public function test_le_moniteur_d_une_session_peut_aussi_modifier(): void
     {
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();

@@ -760,3 +760,11 @@ tr:hover td { background: #fbfdf8; }
 .mes-groupes__ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; }
 .mes-groupes__ligne h2 { margin: 0 0 .2rem; font-size: 1.1rem; color: var(--vert-fonce); }
 .mes-groupes__ligne p { margin: 0; }
+
+/* Logos sous la présentation d'un groupe (5 au maximum) */
+.groupe-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--gris-clair); }
+.groupe-logos img { max-height: 5rem; max-width: 10rem; width: auto; height: auto; object-fit: contain; }
+.logos-edition { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+.logos-edition figure { margin: 0; background: #fff; border: 1px solid var(--gris-clair); border-radius: 6px; padding: .4rem; }
+.logos-edition img { display: block; width: 8rem; height: 5rem; object-fit: contain; }
+.logos-edition figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .3rem; }

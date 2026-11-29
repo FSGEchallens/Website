@@ -15,7 +15,7 @@ use Livewire\WithFileUploads;
 
 /**
  * Modification de la page publique d'un groupe par ses moniteurs (et le comité) : sous-titre (âge),
- * présentation, prérequis, concours et photos du diaporama. Le nom, le prix, la catégorie et les cours
+ * présentation (avec 5 logos au maximum en dessous), prérequis, concours et photos du diaporama. Le nom, le prix, la catégorie et les cours
  * restent réservés au comité (gestion des groupes). Chaque modification est inscrite au journal.
  */
 class EditionPageGroupe extends Component
@@ -39,6 +39,12 @@ class EditionPageGroupe extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $nouvellesPhotos = [];
 
+    /** @var array<int, string> logos sous la présentation déjà enregistrés et gardés, dans l'ordre */
+    public array $logos = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $nouveauxLogos = [];
+
     public function mount(Groupe $groupe): void
     {
         $this->authorize('modifier-page-groupe', $groupe);
@@ -49,11 +55,38 @@ class EditionPageGroupe extends Component
         $this->prerequis = (string) $groupe->prerequis;
         $this->concours = (string) $groupe->concours;
         $this->photos = $groupe->photos ?? [];
+        $this->logos = $groupe->logos_presentation ?? [];
     }
 
     public function updatedNouvellesPhotos(): void
     {
         $this->validateOnly('nouvellesPhotos.*');
+    }
+
+    public function updatedNouveauxLogos(): void
+    {
+        $this->validateOnly('nouveauxLogos.*');
+    }
+
+    public function retirerLogo(int $index): void
+    {
+        unset($this->logos[$index]);
+        $this->logos = array_values($this->logos);
+    }
+
+    public function retirerNouveauLogo(int $index): void
+    {
+        unset($this->nouveauxLogos[$index]);
+        $this->nouveauxLogos = array_values($this->nouveauxLogos);
+    }
+
+    public function deplacerLogo(int $index, int $sens): void
+    {
+        $cible = $index + ($sens < 0 ? -1 : 1);
+
+        if (isset($this->logos[$index], $this->logos[$cible])) {
+            [$this->logos[$index], $this->logos[$cible]] = [$this->logos[$cible], $this->logos[$index]];
+        }
     }
 
     public function retirerPhoto(int $index): void
@@ -92,6 +125,8 @@ class EditionPageGroupe extends Component
             'concours' => ['nullable', 'string', 'max:10000'],
             'nouvellesPhotos' => ['array', 'max:'.Groupe::PHOTOS_MAX],
             'nouvellesPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
+            'nouveauxLogos' => ['array', 'max:'.Groupe::LOGOS_PRESENTATION_MAX],
+            'nouveauxLogos.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
         ];
     }
 
@@ -105,6 +140,10 @@ class EditionPageGroupe extends Component
             'nouvellesPhotos.*.image' => 'Un des fichiers choisis n’est pas une image.',
             'nouvellesPhotos.*.mimes' => 'Les photos doivent être au format JPEG, PNG ou WebP.',
             'nouvellesPhotos.*.max' => 'Une photo ne doit pas dépasser 15 Mo.',
+            'nouveauxLogos.max' => 'Au maximum '.Groupe::LOGOS_PRESENTATION_MAX.' logos.',
+            'nouveauxLogos.*.image' => 'Un des fichiers choisis n’est pas une image.',
+            'nouveauxLogos.*.mimes' => 'Les logos doivent être au format PNG, JPEG ou WebP.',
+            'nouveauxLogos.*.max' => 'Un logo ne doit pas dépasser 5 Mo.',
         ];
     }
 
@@ -123,7 +162,14 @@ class EditionPageGroupe extends Component
             throw ValidationException::withMessages(['nouvellesPhotos' => 'Au maximum '.Groupe::PHOTOS_MAX.' photos par groupe.']);
         }
 
-        DB::transaction(function () use ($groupe, $medias, $photosExistantes, $photosGardees): void {
+        $logosExistants = $groupe->logos_presentation ?? [];
+        $logosGardes = array_values(array_filter($this->logos, fn ($nom) => in_array($nom, $logosExistants, true)));
+
+        if (count($logosGardes) + count($this->nouveauxLogos) > Groupe::LOGOS_PRESENTATION_MAX) {
+            throw ValidationException::withMessages(['nouveauxLogos' => 'Au maximum '.Groupe::LOGOS_PRESENTATION_MAX.' logos.']);
+        }
+
+        DB::transaction(function () use ($groupe, $medias, $photosExistantes, $photosGardees, $logosExistants, $logosGardes): void {
             $groupe->fill([
                 'age' => $this->texteRiche($this->age),
                 'description' => $this->texteRiche($this->description),
@@ -140,6 +186,16 @@ class EditionPageGroupe extends Component
             }
 
             $groupe->photos = $photosGardees === [] ? null : $photosGardees;
+
+            foreach (array_diff($logosExistants, $logosGardes) as $logoRetire) {
+                $medias->supprimerLogoPresentation($groupe, $logoRetire);
+            }
+
+            foreach ($this->nouveauxLogos as $fichier) {
+                $logosGardes[] = $medias->enregistrerLogoPresentation($groupe, $fichier->getRealPath());
+            }
+
+            $groupe->logos_presentation = $logosGardes === [] ? null : $logosGardes;
             $groupe->save();
             $groupe->journaliserFichiersEnAttente();
         });

@@ -29,6 +29,8 @@ class Groupe extends Model
 
     public const PHOTOS_MAX = 10;
 
+    public const LOGOS_PRESENTATION_MAX = 5;
+
     /** Catégories pour le menu « Les groupes ». */
     public const CATEGORIES = ['parents-enfants' => 'Parents-enfants', 'jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
 
@@ -98,6 +100,13 @@ class Groupe extends Model
         ], fn ($valeur) => $valeur !== null));
     }
 
+    public function urlLogoPresentation(int $index): ?string
+    {
+        $nom = $this->logos_presentation[$index] ?? null;
+
+        return $nom === null ? null : route('groupes.logo-presentation', ['groupe' => $this->id, 'index' => $index, 'v' => substr(md5((string) $nom), 0, 8)]);
+    }
+
     public function urlLogo(): ?string
     {
         return $this->logo === null ? null : route('groupes.logo', ['groupe' => $this->id, 'v' => substr(md5($this->logo), 0, 8)]);
@@ -116,6 +125,7 @@ class Groupe extends Model
         return [
             'prix' => 'decimal:2',
             'photos' => 'array',
+            'logos_presentation' => 'array',
             'ordre' => 'integer',
             'visible' => 'boolean',
         ];
@@ -165,7 +175,7 @@ class Groupe extends Model
         return [
             'nom' => 'Nom', 'slug' => 'Adresse de la page', 'categorie' => 'Catégorie', 'description' => 'Description',
             'age' => 'Âge', 'prerequis' => 'Prérequis', 'concours' => 'Concours et manifestations', 'prix' => 'Prix',
-            'infos_tarif' => 'Informations du tarif', 'logo' => 'Logo', 'photos' => 'Photos', 'ordre' => 'Ordre', 'visible' => 'Affiché',
+            'infos_tarif' => 'Informations du tarif', 'logo' => 'Logo', 'photos' => 'Photos', 'logos_presentation' => 'Logos sous la présentation', 'ordre' => 'Ordre', 'visible' => 'Affiché',
         ];
     }
 }

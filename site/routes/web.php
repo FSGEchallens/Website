@@ -67,6 +67,7 @@ Route::get('/groupes', [GroupeController::class, 'index'])->name('groupes.index'
 Route::redirect('/groupes/tarifs', '/groupes#tarifs', 301);
 Route::get('/groupes/{groupe}/photos/{index}', [MediaGroupeController::class, 'photo'])->whereNumber(['groupe', 'index'])->name('groupes.photo');
 Route::get('/groupes/{groupe}/logo', [MediaGroupeController::class, 'logo'])->whereNumber('groupe')->name('groupes.logo');
+Route::get('/groupes/{groupe}/logos/{index}', [MediaGroupeController::class, 'logoPresentation'])->whereNumber(['groupe', 'index'])->name('groupes.logo-presentation');
 Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('groupes.show');
 
 // La société → Le comité : personnes cochées « Fait partie du comité », dans l'ordre choisi.

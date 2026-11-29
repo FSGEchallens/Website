@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Logo et photos d'un groupe, stockés hors du dossier public (storage/app/private/groupes).
  * - Photos : 1600 px et miniature 480 px, en JPEG sans métadonnées (ni EXIF ni GPS).
- * - Logo : réduit à 400 × 400 au maximum et réencodé en PNG (transparence conservée).
+ * - Logo du groupe et logos sous la présentation (5 au maximum) : réduits à 400 × 400 au maximum et réencodés en PNG.
  * Un fichier remplacé ou retiré est archivé dans le journal avant d'être supprimé.
  */
 class MediasGroupe
@@ -48,15 +48,57 @@ class MediasGroupe
      */
     public function enregistrerLogo(Groupe $groupe, UploadedFile $fichier): string
     {
-        $image = @imagecreatefromstring((string) file_get_contents($fichier->getRealPath()));
+        $png = $this->versPng($fichier->getRealPath(), self::LOGO_MAX, 'logoGroupe');
+
+        $this->supprimerLogo($groupe);
+
+        $nom = 'logo-'.(Str::slug(Str::limit($groupe->nom, 40, '')) ?: 'groupe').'-'.Str::lower(Str::random(6)).'.png';
+        Storage::disk(Groupe::DISQUE)->put(Groupe::DOSSIER.'/'.$nom, $png);
+
+        return $nom;
+    }
+
+    /**
+     * Logo affiché sous la présentation (5 au maximum) : PNG, transparence conservée. Renvoie le nom du fichier.
+     */
+    public function enregistrerLogoPresentation(Groupe $groupe, string $cheminSource): string
+    {
+        $png = $this->versPng($cheminSource, self::LOGO_MAX, 'nouveauxLogos');
+        $nom = 'logo-presentation-'.(Str::slug(Str::limit($groupe->nom, 30, '')) ?: 'groupe').'-'.Str::lower(Str::random(6)).'.png';
+        Storage::disk(Groupe::DISQUE)->put(Groupe::DOSSIER.'/'.$nom, $png);
+
+        return $nom;
+    }
+
+    public function supprimerLogoPresentation(Groupe $groupe, string $nom): void
+    {
+        $nom = basename($nom);
+        $groupe->archiverFichier('logos_presentation', Groupe::DISQUE, Groupe::DOSSIER.'/'.$nom);
+        Storage::disk(Groupe::DISQUE)->delete(Groupe::DOSSIER.'/'.$nom);
+    }
+
+    public function cheminLogoPresentation(Groupe $groupe, int $index): ?string
+    {
+        $nom = $groupe->logos_presentation[$index] ?? null;
+        $chemin = $nom !== null ? Groupe::DOSSIER.'/'.basename($nom) : null;
+
+        return $chemin !== null && Storage::disk(Groupe::DISQUE)->exists($chemin) ? Storage::disk(Groupe::DISQUE)->path($chemin) : null;
+    }
+
+    /**
+     * Image réduite (côté le plus long ≤ $max) et réencodée en PNG, transparence conservée.
+     */
+    private function versPng(string $cheminSource, int $max, string $champErreur): string
+    {
+        $image = @imagecreatefromstring((string) file_get_contents($cheminSource));
 
         if ($image === false) {
-            throw ValidationException::withMessages(['logoGroupe' => 'Cette image ne peut pas être lue. Essayez avec un fichier PNG ou JPEG.']);
+            throw ValidationException::withMessages([$champErreur => 'Cette image ne peut pas être lue. Essayez avec un fichier PNG ou JPEG.']);
         }
 
         $largeur = imagesx($image);
         $hauteur = imagesy($image);
-        $echelle = min(1, self::LOGO_MAX / $largeur, self::LOGO_MAX / $hauteur);
+        $echelle = min(1, $max / $largeur, $max / $hauteur);
         $nouvelleLargeur = max(1, (int) round($largeur * $echelle));
         $nouvelleHauteur = max(1, (int) round($hauteur * $echelle));
 
@@ -68,14 +110,8 @@ class MediasGroupe
 
         ob_start();
         imagepng($logo, null, 9);
-        $png = (string) ob_get_clean();
 
-        $this->supprimerLogo($groupe);
-
-        $nom = 'logo-'.(Str::slug(Str::limit($groupe->nom, 40, '')) ?: 'groupe').'-'.Str::lower(Str::random(6)).'.png';
-        Storage::disk(Groupe::DISQUE)->put(Groupe::DOSSIER.'/'.$nom, $png);
-
-        return $nom;
+        return (string) ob_get_clean();
     }
 
     public function supprimerLogo(Groupe $groupe): void

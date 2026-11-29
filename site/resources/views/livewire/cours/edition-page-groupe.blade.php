@@ -20,6 +20,51 @@
                 <x-editeur-texte nom="description" :contenu="$description" />
             </div>
 
+            {{-- Logos affichés sous le texte de présentation (labels, partenaires…) --}}
+            <fieldset class="groupe" x-data="controleFichiers(5, ['png', 'jpg', 'jpeg', 'webp'])" x-on:change.capture="verifier($event)">
+                @php $nombreLogos = count($logos) + count($nouveauxLogos); @endphp
+                <legend>Logos sous la présentation ({{ $nombreLogos }} / {{ \App\Models\Groupe::LOGOS_PRESENTATION_MAX }})</legend>
+                @if ($nombreLogos > 0)
+                    <div class="logos-edition">
+                        @foreach ($logos as $index => $nom)
+                            @php $indexBase = array_search($nom, $groupe->logos_presentation ?? [], true); @endphp
+                            <figure wire:key="logo-{{ $nom }}">
+                                @if ($indexBase !== false)
+                                    <img src="{{ $groupe->urlLogoPresentation($indexBase) }}" alt="Logo {{ $index + 1 }}">
+                                @endif
+                                <figcaption>
+                                    <button type="button" class="bouton-icone" wire:click="deplacerLogo({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
+                                    <button type="button" class="bouton-icone" wire:click="deplacerLogo({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
+                                    <button type="button" class="lien lien--danger" wire:click="retirerLogo({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                </figcaption>
+                            </figure>
+                        @endforeach
+                        @foreach ($nouveauxLogos as $index => $fichier)
+                            <figure wire:key="nouveau-logo-{{ $index }}" class="galerie-edition__nouvelle">
+                                @if (! $errors->has('nouveauxLogos.'.$index))
+                                    <img src="{{ $fichier->temporaryUrl() }}" alt="Nouveau logo {{ $index + 1 }}">
+                                @endif
+                                <figcaption>
+                                    <span class="badge">nouveau</span>
+                                    <button type="button" class="lien lien--danger" wire:click="retirerNouveauLogo({{ $index }})">Retirer</button>
+                                </figcaption>
+                            </figure>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($nombreLogos < \App\Models\Groupe::LOGOS_PRESENTATION_MAX)
+                    <label class="bouton bouton--secondaire bouton--petit">
+                        Ajouter des logos
+                        <input type="file" wire:model="nouveauxLogos" multiple accept="image/png,image/jpeg,image/webp" class="visuellement-cache">
+                    </label>
+                @endif
+                <span wire:loading wire:target="nouveauxLogos" class="discret">Envoi en cours…</span>
+                <div class="aide">Affichés sous le texte de présentation. PNG avec fond transparent idéalement, 5 Mo au maximum chacun.</div>
+                <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                @error('nouveauxLogos') <div class="erreur">{{ $message }}</div> @enderror
+                @error('nouveauxLogos.*') <div class="erreur">{{ $message }}</div> @enderror
+            </fieldset>
+
             <div class="bloc">
                 <label class="libelle-bloc">Prérequis</label>
                 <x-editeur-texte nom="prerequis" :contenu="$prerequis" />
@@ -81,7 +126,7 @@
         </section>
 
         <div class="actions bloc">
-            <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="nouvellesPhotos,enregistrer">Enregistrer</button>
+            <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="nouvellesPhotos,nouveauxLogos,enregistrer">Enregistrer</button>
             <a class="bouton bouton--secondaire" href="{{ route('groupes.show', $groupe->slug) }}" x-on:click="oublier()">Annuler</a>
         </div>
     </form>

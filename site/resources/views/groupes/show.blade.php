@@ -74,10 +74,21 @@
                 </div>
             @endif
 
-            @if ($groupe->description)
+            @if ($groupe->description || $groupe->logos_presentation)
                 <section class="groupe-section">
                     <h2>Présentation</h2>
-                    <div class="carte groupe-description texte-riche">{!! $groupe->description !!}</div>
+                    <div class="carte groupe-description">
+                        @if ($groupe->description)
+                            <div class="texte-riche">{!! $groupe->description !!}</div>
+                        @endif
+                        @if ($groupe->logos_presentation)
+                            <div class="groupe-logos">
+                                @foreach ($groupe->logos_presentation as $index => $logo)
+                                    <img src="{{ $groupe->urlLogoPresentation($index) }}" alt="Logo {{ $index + 1 }}" loading="lazy">
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
                 </section>
             @endif
 

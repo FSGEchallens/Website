@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Sert le logo et les photos d'un groupe. Ceux d'un groupe masqué ne sont visibles que par le comité.
+ * Sert le logo, les photos et les logos sous la présentation d'un groupe. Ceux d'un groupe masqué ne sont visibles que par le comité.
  */
 class MediaGroupeController extends Controller
 {
@@ -26,6 +26,16 @@ class MediaGroupeController extends Controller
     {
         $this->verifierAcces($groupe);
         $chemin = $medias->cheminLogo($groupe);
+
+        abort_if($chemin === null, 404);
+
+        return $this->fichier($chemin, 'image/png');
+    }
+
+    public function logoPresentation(Groupe $groupe, int $index, MediasGroupe $medias): BinaryFileResponse
+    {
+        $this->verifierAcces($groupe);
+        $chemin = $medias->cheminLogoPresentation($groupe, $index);
 
         abort_if($chemin === null, 404);
 
