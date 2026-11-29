@@ -56,7 +56,7 @@
 
             <section class="carte">
                 <h2>Société</h2>
-                <div class="grille">
+                <div class="grille grille--societe">
                     <div @class(['champ', 'champ--erreur' => $errors->has('identifiant_email')])>
                         <label for="champ-identifiant_email">E-mail société</label>
                         <div class="groupe-email">
