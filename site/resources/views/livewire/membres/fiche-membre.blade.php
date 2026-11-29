@@ -75,8 +75,11 @@
                     <x-champ nom="date_sortie" libelle="Date de sortie" type="date" aide="Laisser vide tant que la personne est membre." />
                     {{-- Salaire horaire : affiché seulement s'il est renseigné (ou pendant la modification). --}}
                     @if ($enEdition || $salaire_horaire !== '')
-                        <x-champ nom="salaire_horaire" libelle="Salaire horaire (CHF)" type="text" inputmode="decimal" placeholder="Ex. 25.00"
-                                 aide="Chaque changement demande un motif, inscrit au journal des modifications." />
+                        {{-- Au survol : dernier motif de changement enregistré (journal). --}}
+                        <div @class(['infobulle-salaire' => $dernierMotifSalaire]) @if ($dernierMotifSalaire) data-infobulle="{{ $dernierMotifSalaire }}" @endif>
+                            <x-champ nom="salaire_horaire" libelle="Salaire horaire (CHF)" type="text" inputmode="decimal" placeholder="Ex. 25.00"
+                                     aide="Chaque changement demande un motif, inscrit au journal des modifications." />
+                        </div>
                     @endif
                 </div>
             </section>

@@ -638,3 +638,7 @@ tr:hover td { background: #fbfdf8; }
 @media (max-width: 60rem) {
     .grille--societe { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 }
+
+/* Salaire horaire : infobulle du dernier motif, aussi sur le champ verrouillé */
+.infobulle-salaire { cursor: help; }
+.infobulle-salaire input:disabled { pointer-events: none; }

@@ -5,6 +5,7 @@ namespace App\Livewire\Membres;
 use App\Enums\Civilite;
 use App\Enums\Role;
 use App\Livewire\Concerns\GerePhotoMembre;
+use App\Models\JournalModification;
 use App\Models\User;
 use App\Rules\NumeroAvs;
 use App\Services\Journal;
@@ -400,6 +401,33 @@ class FicheMembre extends Component
         }
     }
 
+    /**
+     * Dernier motif de changement du salaire horaire (journal), pour l'infobulle du montant.
+     * Ex. « Dernier motif (29.11.2026, Marie Exemple) : Brevet J+S obtenu ».
+     */
+    private function dernierMotifSalaire(): ?string
+    {
+        if ($this->membre === null) {
+            return null;
+        }
+
+        $prefixe = 'Motif du changement de salaire : ';
+        $entree = JournalModification::with('auteur')
+            ->where('sujet_type', User::class)
+            ->where('sujet_id', $this->membre->id)
+            ->where('note', 'like', $prefixe.'%')
+            ->latest('id')
+            ->first();
+
+        if ($entree === null) {
+            return null;
+        }
+
+        $details = collect([$entree->created_at?->timezone('Europe/Zurich')->format('d.m.Y'), $entree->auteur?->nomComplet()])->filter()->implode(', ');
+
+        return 'Dernier motif'.($details !== '' ? ' ('.$details.')' : '').' : '.mb_substr((string) $entree->note, mb_strlen($prefixe));
+    }
+
     public function render(): View
     {
         return view('livewire.membres.fiche-membre', [
@@ -407,6 +435,7 @@ class FicheMembre extends Component
             'tousLesRoles' => Role::cases(),
             'urlApercu' => $this->urlApercuPhoto($this->membre, Civilite::tryFrom($this->civilite)),
             'aUnePhoto' => $this->aUnePhoto($this->membre),
+            'dernierMotifSalaire' => $this->dernierMotifSalaire(),
         ])->title($this->membre ? $this->membre->nomComplet() : 'Nouveau membre');
     }
 }

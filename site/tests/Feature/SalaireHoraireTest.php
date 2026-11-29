@@ -48,6 +48,23 @@ class SalaireHoraireTest extends TestCase
         $entree = JournalModification::where('sujet_type', User::class)->where('sujet_id', $moniteur->id)->latest('id')->firstOrFail();
         $this->assertSame('Motif du changement de salaire : Brevet J+S obtenu', $entree->note);
         $this->assertSame('25.50', $entree->nouvelles_valeurs['salaire_horaire'] ?? null);
+
+        // Au survol du montant : infobulle avec le dernier motif enregistré.
+        Livewire::actingAs($this->comite())
+            ->test(FicheMembre::class, ['membre' => $moniteur->fresh()])
+            ->assertSee('data-infobulle="Dernier motif ('.now()->timezone('Europe/Zurich')->format('d.m.Y'), false)
+            ->assertSee(': Brevet J+S obtenu"', false);
+    }
+
+    public function test_pas_d_infobulle_sans_motif_enregistre(): void
+    {
+        $moniteur = User::factory()->create();
+        $moniteur->forceFill(['salaire_horaire' => 30])->save();
+
+        Livewire::actingAs($this->comite())
+            ->test(FicheMembre::class, ['membre' => $moniteur])
+            ->assertSee('Salaire horaire (CHF)')
+            ->assertDontSee('Dernier motif');
     }
 
     public function test_sans_changement_de_salaire_aucun_motif_n_est_demande(): void
