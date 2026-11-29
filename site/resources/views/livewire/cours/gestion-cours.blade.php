@@ -156,6 +156,75 @@
                             <x-editeur-texte nom="donnees.description" :contenu="$donnees['description'] ?? ''" />
                         </div>
 
+                        {{-- Photos qui défilent sur la page du groupe --}}
+                        <fieldset class="groupe" x-data="controleFichiers(15, ['jpg', 'jpeg', 'png', 'webp'])" x-on:change.capture="verifier($event)">
+                            @php $nombrePhotos = count($photosGroupe) + count($nouvellesPhotosGroupe); @endphp
+                            <legend>Photos de la page ({{ $nombrePhotos }} / {{ \App\Models\Groupe::PHOTOS_MAX }})</legend>
+                            @if ($nombrePhotos > 0)
+                                <div class="galerie-edition">
+                                    @foreach ($photosGroupe as $index => $nom)
+                                        @php $indexBase = array_search($nom, $groupeEdite?->photos ?? [], true); @endphp
+                                        <figure wire:key="photo-groupe-{{ $nom }}">
+                                            @if ($indexBase !== false)
+                                                <img src="{{ $groupeEdite->urlPhoto($indexBase, miniature: true) }}" alt="Photo {{ $index + 1 }}">
+                                            @endif
+                                            <figcaption>
+                                                <button type="button" class="bouton-icone" wire:click="deplacerPhotoGroupe({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
+                                                <button type="button" class="bouton-icone" wire:click="deplacerPhotoGroupe({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
+                                                <button type="button" class="lien lien--danger" wire:click="retirerPhotoGroupe({{ $index }})">Retirer</button>
+                                            </figcaption>
+                                        </figure>
+                                    @endforeach
+                                    @foreach ($nouvellesPhotosGroupe as $index => $fichier)
+                                        <figure wire:key="nouvelle-photo-groupe-{{ $index }}" class="galerie-edition__nouvelle">
+                                            @if (! $errors->has('nouvellesPhotosGroupe.'.$index))
+                                                <img src="{{ $fichier->temporaryUrl() }}" alt="Nouvelle photo {{ $index + 1 }}">
+                                            @endif
+                                            <figcaption>
+                                                <span class="badge">nouvelle</span>
+                                                <button type="button" class="lien lien--danger" wire:click="retirerNouvellePhotoGroupe({{ $index }})">Retirer</button>
+                                            </figcaption>
+                                        </figure>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if ($nombrePhotos < \App\Models\Groupe::PHOTOS_MAX)
+                                <label class="bouton bouton--secondaire bouton--petit">
+                                    {{ count($nouvellesPhotosGroupe) ? 'Choisir d’autres photos' : 'Ajouter des photos' }}
+                                    <input type="file" wire:model="nouvellesPhotosGroupe" multiple accept="image/jpeg,image/png,image/webp" class="visuellement-cache">
+                                </label>
+                            @endif
+                            <span wire:loading wire:target="nouvellesPhotosGroupe" class="discret">Envoi en cours…</span>
+                            <div class="aide">Elles défilent en haut de la page du groupe. JPEG, PNG ou WebP, 15 Mo au maximum chacune.</div>
+                            <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                            @error('nouvellesPhotosGroupe') <div class="erreur">{{ $message }}</div> @enderror
+                            @error('nouvellesPhotosGroupe.*') <div class="erreur">{{ $message }}</div> @enderror
+                        </fieldset>
+
+                        {{-- Logo facultatif (ex. Parents-enfants) --}}
+                        <fieldset class="groupe" x-data="controleFichiers(5, ['png', 'jpg', 'jpeg', 'webp'])" x-on:change.capture="verifier($event)">
+                            <legend>Logo (facultatif)</legend>
+                            <div class="logo-groupe-edition">
+                                @if ($logoGroupe && ! $errors->has('logoGroupe'))
+                                    <img src="{{ $logoGroupe->temporaryUrl() }}" alt="Aperçu du logo">
+                                @elseif ($groupeEdite?->logo && ! $retirerLogo)
+                                    <img src="{{ $groupeEdite->urlLogo() }}" alt="Logo actuel">
+                                @else
+                                    <span class="discret">Pas de logo</span>
+                                @endif
+                                <label class="bouton bouton--secondaire bouton--petit">
+                                    {{ ($logoGroupe || ($groupeEdite?->logo && ! $retirerLogo)) ? 'Changer le logo' : 'Choisir un logo' }}
+                                    <input type="file" wire:model="logoGroupe" accept="image/png,image/jpeg,image/webp" class="visuellement-cache">
+                                </label>
+                                @if ($groupeEdite?->logo && ! $logoGroupe && ! $retirerLogo)
+                                    <button type="button" class="lien lien--danger" wire:click="$set('retirerLogo', true)">Retirer le logo</button>
+                                @endif
+                            </div>
+                            <div class="aide">PNG avec fond transparent idéalement, 5 Mo au maximum.</div>
+                            <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                            @error('logoGroupe') <div class="erreur">{{ $message }}</div> @enderror
+                        </fieldset>
+
                         <div class="bloc">
                             <label class="libelle-bloc">Âge</label>
                             <x-editeur-texte nom="donnees.age" :contenu="$donnees['age'] ?? ''" />

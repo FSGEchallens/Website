@@ -144,7 +144,10 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - **Pages publiques** (`GroupeController`, vues `groupes/*`) :
       - `/groupes` : vue d'ensemble par catégorie (cartes) ;
       - `/groupes/tarifs` : prix par catégorie et bloc `groupes.tarifs` (tarifs particuliers et conditions) modifiable par le comité ;
-      - `/groupes/{slug}` : description, horaires et lieux (sessions, salles, lien Google Maps), concours, équipe (photo et nom uniquement, jamais de coordonnées), bâtiments, tarif, âge et prérequis.
+      - `/groupes/{slug}` : logo facultatif, photos qui défilent (carrousel Alpine `carrousel` dans `app.js`), « Présentation », **une fiche par cours** (horaires, lieu avec photo du bâtiment, adresse et carte, moniteurs avec photo, nom et bouton « Écrire un message »), concours ; à droite, tarif et prérequis.
+      - Logo et photos (10 au maximum) : saisis dans la fiche du groupe (gestion), service `App\Services\MediasGroupe`, stockés dans `storage/app/private/groupes`, servis par `/groupes/{id}/logo` et `/groupes/{id}/photos/{n}` (réservés au comité si le groupe est masqué).
+      - « Écrire un message » : composant `Site\ContactMoniteur` (hérite de `FormulaireContact`, même anti-spam). Il envoie à l'e-mail privé du moniteur, sinon à son e-mail société, **sans jamais l'afficher**, et seulement aux moniteurs d'un cours actif de ce groupe visible.
+      - À venir : des labels sur les cours (ex. « cours inclusif »).
       - Un groupe masqué n'est visible que par le comité (gate `gerer-cours`), et les cours inactifs ne sont pas affichés. Le bouton « S'inscrire » pointe encore vers `config('site.inscription')` (ancien site).
       - Icônes SVG maison : composant `x-icone`.
     - **Menu « Les groupes »** : construit depuis la base (`App\Support\MenuGroupes`), avec une colonne par catégorie (Parents-enfants, Jeunesse, Adulte en gras) et les groupes visibles en dessous, plus « Tous les groupes » et « Tarifs ». Il est gardé en cache et vidé à chaque modification d'un groupe (`Groupe::booted`). Dans `config/navigation.php` : `'groupes' => true`.
@@ -198,6 +201,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - `membre:admin email Prénom Nom` : crée un administrateur et lui envoie une invitation.
   - **Site de test** : `MAIL_REDIRECT_TO` dans le `.env` envoie tous les e-mails à une seule adresse. Ce réglage n'est jamais actif en production.
   - **Données locales** (fictives) : `php artisan migrate:fresh --seed` crée l'administrateur webmaster@gymechallens.ch (mot de passe `password`). Le code de connexion arrive dans Mailpit (http://localhost:8025).
+  - **Blade** : dans une même vue, ne pas mélanger `@php(...)` (forme courte) et `@php … @endphp` (forme bloc). Blade avale alors tout le code entre les deux. Utiliser la forme bloc partout dans ce cas.
   - **Encodage** : ne pas modifier les fichiers avec `Get-Content`/`Set-Content` de PowerShell 5.1, qui abîme les accents UTF-8. Utiliser les outils d'édition ou `[IO.File]` avec UTF-8.
   - Pour lancer le site : `cd site` puis `php artisan serve`, et ouvrir http://localhost:8000.
 

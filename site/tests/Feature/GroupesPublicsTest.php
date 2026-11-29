@@ -71,8 +71,12 @@ class GroupesPublicsTest extends TestCase
 
         $this->get(route('groupes.show', $groupe->slug))
             ->assertOk()
+            ->assertSeeInOrder(['Présentation', 'intensive'])
             ->assertSee('<strong>intensive</strong>', false)
-            ->assertSeeInOrder(['Mardi 18:00–20:00', 'Echallens, Court-Champ 3-4 – Salle 3 + Salle 4', 'Léa Fictive', 'Jeudi 18:00–20:00'])
+            ->assertSee('Écrire un message')
+            ->assertDontSee('Tous les tarifs et conditions')
+            // Une fiche par cours : les deux sessions, puis la salle et le moniteur (communs) une seule fois.
+            ->assertSeeInOrder(['Mardi 18:00–20:00', 'Jeudi 18:00–20:00', 'Echallens, Court-Champ 3-4 – Salle 3 + Salle 4', 'Léa Fictive'])
             ->assertSee('COMPLET pour 2026-2027')
             ->assertSee('Divers concours.')
             ->assertSee('CHF 300.–')

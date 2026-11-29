@@ -5,6 +5,7 @@ use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\FichierArchiveController;
 use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\LogoPartenaireController;
+use App\Http\Controllers\MediaGroupeController;
 use App\Http\Controllers\PhotoBatimentController;
 use App\Http\Controllers\PhotoGalerieController;
 use App\Http\Controllers\PhotoMembreController;
@@ -61,6 +62,8 @@ Route::get('/la-societe/statuts/FSG-Echallens-Statuts.pdf', [StatutsController::
 // Les groupes : vue d'ensemble, tarifs et page de chaque groupe (construites à partir de la gestion des cours).
 Route::get('/groupes', [GroupeController::class, 'index'])->name('groupes.index');
 Route::get('/groupes/tarifs', [GroupeController::class, 'tarifs'])->name('groupes.tarifs');
+Route::get('/groupes/{groupe}/photos/{index}', [MediaGroupeController::class, 'photo'])->whereNumber(['groupe', 'index'])->name('groupes.photo');
+Route::get('/groupes/{groupe}/logo', [MediaGroupeController::class, 'logo'])->whereNumber('groupe')->name('groupes.logo');
 Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('groupes.show');
 
 // La société → Le comité : personnes cochées « Fait partie du comité », dans l'ordre choisi.

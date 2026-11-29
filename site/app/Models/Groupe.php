@@ -22,6 +22,12 @@ class Groupe extends Model
     /** @use HasFactory<GroupeFactory> */
     use HasFactory, Journalise;
 
+    public const DISQUE = 'local';
+
+    public const DOSSIER = 'groupes';
+
+    public const PHOTOS_MAX = 10;
+
     /** Catégories pour le menu « Les groupes ». */
     public const CATEGORIES = ['parents-enfants' => 'Parents-enfants', 'jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
 
@@ -56,6 +62,20 @@ class Groupe extends Model
         return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '</li>'], ' ', (string) $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
+    public function urlPhoto(int $index, bool $miniature = false): ?string
+    {
+        $nom = $this->photos[$index] ?? null;
+
+        return $nom === null ? null : route('groupes.photo', array_filter([
+            'groupe' => $this->id, 'index' => $index, 'miniature' => $miniature ? 1 : null, 'v' => substr(md5((string) $nom), 0, 8),
+        ], fn ($valeur) => $valeur !== null));
+    }
+
+    public function urlLogo(): ?string
+    {
+        return $this->logo === null ? null : route('groupes.logo', ['groupe' => $this->id, 'v' => substr(md5($this->logo), 0, 8)]);
+    }
+
     public function libelleCategorie(): ?string
     {
         return self::CATEGORIES[$this->categorie] ?? null;
@@ -68,6 +88,7 @@ class Groupe extends Model
     {
         return [
             'prix' => 'decimal:2',
+            'photos' => 'array',
             'ordre' => 'integer',
             'visible' => 'boolean',
         ];
@@ -117,7 +138,7 @@ class Groupe extends Model
         return [
             'nom' => 'Nom', 'slug' => 'Adresse de la page', 'categorie' => 'Catégorie', 'description' => 'Description',
             'age' => 'Âge', 'prerequis' => 'Prérequis', 'concours' => 'Concours et manifestations', 'prix' => 'Prix',
-            'infos_tarif' => 'Informations du tarif', 'ordre' => 'Ordre', 'visible' => 'Affiché',
+            'infos_tarif' => 'Informations du tarif', 'logo' => 'Logo', 'photos' => 'Photos', 'ordre' => 'Ordre', 'visible' => 'Affiché',
         ];
     }
 }

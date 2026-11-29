@@ -1,4 +1,4 @@
-{{-- Page publique d'un groupe : présentation, horaires et lieux, moniteurs, tarif. --}}
+{{-- Page publique d'un groupe : photos, présentation, une fiche par cours (horaires, salle, moniteurs), tarif. --}}
 @extends('layouts.app')
 
 @section('titre', $groupe->nom)
@@ -7,6 +7,7 @@
     @php
         $nomsSalles = fn (array $ids) => \App\Models\Salle::libellePour($ids, $salles);
         $batimentsDe = fn (array $ids) => $salles->whereIn('id', $ids)->pluck('batiment')->filter()->unique('id')->values();
+        $equipeDe = fn (array $ids) => collect($ids)->map(fn ($id) => $membres->firstWhere('id', $id))->filter()->values();
         $age = \App\Models\Groupe::texteSimple($groupe->age);
     @endphp
 
@@ -17,8 +18,11 @@
         @endif
     </nav>
 
-    <header class="groupe-entete">
-        <div>
+    <header @class(['groupe-entete', 'groupe-entete--logo' => $groupe->logo])>
+        @if ($groupe->logo)
+            <img class="groupe-entete__logo" src="{{ $groupe->urlLogo() }}" alt="Logo {{ $groupe->nom }}">
+        @endif
+        <div class="groupe-entete__texte">
             @if ($groupe->libelleCategorie())
                 <span class="groupe-entete__categorie">{{ $groupe->libelleCategorie() }}</span>
             @endif
@@ -35,7 +39,7 @@
         <div class="actions">
             <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
             @if ($cours->isNotEmpty())
-                <a class="bouton bouton--secondaire" href="#horaires">Horaires et lieux</a>
+                <a class="bouton bouton--secondaire" href="#cours">Horaires et lieux</a>
             @endif
         </div>
     </header>
@@ -49,63 +53,123 @@
 
     <div class="groupe-page">
         <div class="groupe-page__principal">
+            @if ($groupe->photos)
+                @php $nombrePhotos = count($groupe->photos); @endphp
+                <div class="carrousel" x-data="carrousel({{ $nombrePhotos }})" x-on:mouseenter="arreter()" x-on:mouseleave="demarrer()"
+                     x-on:touchstart.passive="debutGlisser($event)" x-on:touchend="finGlisser($event)"
+                     x-on:keydown.left="precedente()" x-on:keydown.right="suivante()" tabindex="0"
+                     role="region" aria-roledescription="carrousel" aria-label="Photos du groupe {{ $groupe->nom }}">
+                    @foreach ($groupe->photos as $index => $photo)
+                        <img src="{{ $groupe->urlPhoto($index) }}" alt="Photo {{ $index + 1 }} sur {{ $nombrePhotos }} du groupe {{ $groupe->nom }}"
+                             @class(['carrousel__photo', 'visible' => $index === 0]) :class="{ visible: index === {{ $index }} }"
+                             @if ($index > 0) loading="lazy" @endif>
+                    @endforeach
+                    @if ($nombrePhotos > 1)
+                        <button type="button" class="carrousel__fleche carrousel__fleche--gauche" x-on:click="precedente(); demarrer()" aria-label="Photo précédente">‹</button>
+                        <button type="button" class="carrousel__fleche carrousel__fleche--droite" x-on:click="suivante(); demarrer()" aria-label="Photo suivante">›</button>
+                        <div class="carrousel__points">
+                            @foreach ($groupe->photos as $index => $photo)
+                                <button type="button" :class="{ actif: index === {{ $index }} }" x-on:click="aller({{ $index }}); demarrer()"
+                                        aria-label="Photo {{ $index + 1 }}"></button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             @if ($groupe->description)
-                <section class="carte groupe-description texte-riche">{!! $groupe->description !!}</section>
+                <section class="groupe-section">
+                    <h2>Présentation</h2>
+                    <div class="carte groupe-description texte-riche">{!! $groupe->description !!}</div>
+                </section>
             @endif
 
             @if ($cours->isNotEmpty())
-                <section id="horaires" class="groupe-section">
-                    <h2>Horaires et lieux</h2>
-                    <div class="groupe-cours">
-                        @foreach ($cours as $unCours)
-                            <article class="cours-carte">
-                                @if ($unCours->nom)
-                                    <h3>{{ $unCours->nom }}</h3>
-                                @endif
+                <section id="cours" class="groupe-section">
+                    <h2><x-icone nom="horloge" /> {{ $cours->count() > 1 ? 'Les cours' : 'Le cours' }}</h2>
 
-                                @php
-                                    // Un cours avec sessions : une ligne par session (salles et moniteurs du cours si la session n'en a pas).
-                                    $lignes = $unCours->sessions->isNotEmpty()
-                                        ? $unCours->sessions->map(fn ($s) => [
-                                            'horaire' => $s->libelleHoraire(),
-                                            'salles' => $s->idsSalles() ?: $unCours->idsSalles(),
-                                            'moniteurs' => $s->idsMoniteurs() ?: $unCours->idsMoniteurs(),
-                                        ])
-                                        : collect([['horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs()]]);
-                                @endphp
+                    @foreach ($cours as $unCours)
+                        @php
+                            // Une ligne par session (ou une seule ligne) ; salles et moniteurs de la session, sinon ceux du cours.
+                            $lignes = $unCours->sessions->isNotEmpty()
+                                ? $unCours->sessions->map(fn ($s) => [
+                                    'horaire' => $s->libelleHoraire(),
+                                    'salles' => $s->idsSalles() ?: $unCours->idsSalles(),
+                                    'moniteurs' => $s->idsMoniteurs() ?: $unCours->idsMoniteurs(),
+                                ])
+                                : collect([['horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs()]]);
 
-                                @foreach ($lignes as $ligne)
-                                    <div class="cours-carte__ligne">
-                                        @if ($ligne['horaire'])
-                                            <p class="cours-carte__horaire"><x-icone nom="horloge" /> {{ $ligne['horaire'] }}</p>
+                            // Mêmes salles et mêmes moniteurs pour toutes les sessions : affichés une seule fois.
+                            $commun = $lignes->unique(fn ($l) => implode(',', $l['salles']).'|'.implode(',', $l['moniteurs']))->count() === 1;
+                            $blocs = $commun
+                                ? collect([['horaires' => $lignes->pluck('horaire')->filter(), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs']]])
+                                : $lignes->map(fn ($l) => ['horaires' => collect([$l['horaire']])->filter(), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs']]);
+                        @endphp
+
+                        <article class="cours-fiche">
+                            @if ($unCours->nom)
+                                <h3 class="cours-fiche__titre">{{ $unCours->nom }}</h3>
+                            @endif
+
+                            @foreach ($blocs as $bloc)
+                                <div class="cours-fiche__bloc">
+                                    @if ($bloc['horaires']->isNotEmpty())
+                                        <ul class="cours-fiche__horaires">
+                                            @foreach ($bloc['horaires'] as $horaire)
+                                                <li><x-icone nom="horloge" :taille="18" /> {{ $horaire }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+
+                                    <div class="cours-fiche__details">
+                                        @if ($bloc['salles'] !== [])
+                                            <div class="cours-fiche__lieu">
+                                                @foreach ($batimentsDe($bloc['salles']) as $batiment)
+                                                    @if ($batiment->photos)
+                                                        <img src="{{ $batiment->urlPhoto(0, miniature: true) }}" alt="" loading="lazy">
+                                                    @endif
+                                                    <div>
+                                                        <p class="cours-fiche__etiquette"><x-icone nom="lieu" :taille="16" /> Lieu</p>
+                                                        <p class="cours-fiche__salle">{{ $nomsSalles($bloc['salles']) }}</p>
+                                                        @if ($batiment->adresseComplete())
+                                                            <p class="discret">{{ $batiment->adresseComplete() }}</p>
+                                                        @endif
+                                                        @if ($batiment->informations)
+                                                            <p class="discret">{!! nl2br(e($batiment->informations)) !!}</p>
+                                                        @endif
+                                                        <a href="{{ $batiment->urlCarte() }}" target="_blank" rel="noopener">Voir sur la carte</a>
+                                                    </div>
+                                                @endforeach
+                                            </div>
                                         @endif
-                                        @if ($ligne['salles'] !== [])
-                                            <p class="cours-carte__lieu">
-                                                <x-icone nom="lieu" />
-                                                <span>
-                                                    {{ $nomsSalles($ligne['salles']) }}
-                                                    @foreach ($batimentsDe($ligne['salles']) as $batiment)
-                                                        <a href="{{ $batiment->urlCarte() }}" target="_blank" rel="noopener" class="cours-carte__carte">Voir sur la carte</a>
-                                                    @endforeach
-                                                </span>
-                                            </p>
-                                        @endif
-                                        @php($equipe = collect($ligne['moniteurs'])->map(fn ($id) => $membres->firstWhere('id', $id))->filter())
+
+                                        @php $equipe = $equipeDe($bloc['moniteurs']); @endphp
                                         @if ($equipe->isNotEmpty())
-                                            <p class="cours-carte__moniteurs">
-                                                <x-icone nom="personne" />
-                                                <span>{{ $equipe->map->nomComplet()->implode(', ') }}</span>
-                                            </p>
+                                            <div class="cours-fiche__equipe">
+                                                <p class="cours-fiche__etiquette"><x-icone nom="personne" :taille="16" /> {{ $equipe->count() > 1 ? 'Moniteurs' : 'Moniteur·trice' }}</p>
+                                                @foreach ($equipe as $moniteur)
+                                                    <div class="cours-fiche__moniteur">
+                                                        <img src="{{ $moniteur->urlPhoto() }}" alt="" width="56" height="56" loading="lazy">
+                                                        <div>
+                                                            <strong>{{ $moniteur->nomComplet() }}</strong>
+                                                            @if ($moniteur->email_prive || $moniteur->email)
+                                                                <button type="button" class="lien" x-data
+                                                                        x-on:click="Livewire.dispatch('ecrire-moniteur', { id: {{ $moniteur->id }} })">Écrire un message</button>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
                                         @endif
                                     </div>
-                                @endforeach
+                                </div>
+                            @endforeach
 
-                                @if ($unCours->remarque)
-                                    <div class="cours-carte__remarque texte-riche">{!! $unCours->remarque !!}</div>
-                                @endif
-                            </article>
-                        @endforeach
-                    </div>
+                            @if ($unCours->remarque)
+                                <div class="cours-fiche__remarque texte-riche">{!! $unCours->remarque !!}</div>
+                            @endif
+                        </article>
+                    @endforeach
                 </section>
             @endif
 
@@ -113,47 +177,6 @@
                 <section class="groupe-section">
                     <h2><x-icone nom="concours" /> Concours et manifestations</h2>
                     <div class="carte texte-riche">{!! $groupe->concours !!}</div>
-                </section>
-            @endif
-
-            @if ($moniteurs->isNotEmpty())
-                <section class="groupe-section">
-                    <h2>{{ $moniteurs->count() > 1 ? 'L’équipe' : 'Votre moniteur·trice' }}</h2>
-                    <div class="groupe-equipe">
-                        @foreach ($moniteurs as $moniteur)
-                            <figure class="groupe-equipe__personne">
-                                <img src="{{ $moniteur->urlPhoto() }}" alt="" width="96" height="96" loading="lazy">
-                                <figcaption>{{ $moniteur->nomComplet() }}</figcaption>
-                            </figure>
-                        @endforeach
-                    </div>
-                    <p class="discret">Une question ? Écrivez-nous depuis la page <a href="{{ route('contact') }}">Contact</a>, nous transmettons.</p>
-                </section>
-            @endif
-
-            @php($batiments = $salles->pluck('batiment')->filter()->unique('id')->values())
-            @if ($batiments->isNotEmpty())
-                <section class="groupe-section">
-                    <h2>{{ $batiments->count() > 1 ? 'Les salles' : 'La salle' }}</h2>
-                    <div class="groupe-batiments">
-                        @foreach ($batiments as $batiment)
-                            <article class="batiment-carte">
-                                @if ($batiment->photos)
-                                    <img src="{{ $batiment->urlPhoto(0) }}" alt="Photo du bâtiment {{ $batiment->nom }}" loading="lazy">
-                                @endif
-                                <div class="batiment-carte__texte">
-                                    <h3>{{ $batiment->nom }}</h3>
-                                    @if ($batiment->adresseComplete())
-                                        <p>{{ $batiment->adresseComplete() }}</p>
-                                    @endif
-                                    @if ($batiment->informations)
-                                        <p class="discret">{!! nl2br(e($batiment->informations)) !!}</p>
-                                    @endif
-                                    <a href="{{ $batiment->urlCarte() }}" target="_blank" rel="noopener"><x-icone nom="lieu" :taille="16" /> Itinéraire sur Google Maps</a>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
                 </section>
             @endif
         </div>
@@ -168,15 +191,7 @@
                     <div class="texte-riche groupe-tarif__infos">{!! $groupe->infos_tarif !!}</div>
                 @endif
                 <a class="bouton groupe-tarif__bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
-                <a class="discret" href="{{ route('groupes.tarifs') }}">Tous les tarifs et conditions</a>
             </div>
-
-            @if ($groupe->age)
-                <div class="carte groupe-info">
-                    <h2><x-icone nom="age" /> Âge</h2>
-                    <div class="texte-riche">{!! $groupe->age !!}</div>
-                </div>
-            @endif
 
             @if ($groupe->prerequis)
                 <div class="carte groupe-info">
@@ -186,4 +201,9 @@
             @endif
         </aside>
     </div>
+
+    {{-- « Écrire un message » au moniteur : formulaire anti-spam, l'adresse n'est jamais affichée. --}}
+    <livewire:site.contact-moniteur :groupe-id="$groupe->id" />
+    <script type="module" src="{{ asset('vendor/altcha/fr-fr.js') }}"></script>
+    <script type="module" src="{{ asset('vendor/altcha/altcha.min.js') }}"></script>
 @endsection

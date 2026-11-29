@@ -779,3 +779,62 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/*
+ * Carrousel de photos (page d'un groupe) : défilement automatique toutes les 5 s, flèches, points,
+ * glisser du doigt et clavier. Le défilement s'arrête au survol et si l'utilisateur préfère moins d'animations.
+ */
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('carrousel', (nombre) => ({
+        index: 0,
+        nombre,
+        minuterie: null,
+        departGlisser: null,
+
+        init() {
+            this.demarrer();
+        },
+
+        demarrer() {
+            this.arreter();
+
+            if (this.nombre > 1 && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                this.minuterie = setInterval(() => this.suivante(), 5000);
+            }
+        },
+
+        arreter() {
+            clearInterval(this.minuterie);
+        },
+
+        aller(index) {
+            this.index = (index + this.nombre) % this.nombre;
+        },
+
+        suivante() {
+            this.aller(this.index + 1);
+        },
+
+        precedente() {
+            this.aller(this.index - 1);
+        },
+
+        debutGlisser(evenement) {
+            this.departGlisser = evenement.touches[0].clientX;
+        },
+
+        finGlisser(evenement) {
+            if (this.departGlisser === null) {
+                return;
+            }
+
+            const ecart = evenement.changedTouches[0].clientX - this.departGlisser;
+            this.departGlisser = null;
+
+            if (Math.abs(ecart) > 40) {
+                ecart < 0 ? this.suivante() : this.precedente();
+                this.demarrer();
+            }
+        },
+    }));
+});

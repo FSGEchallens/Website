@@ -125,15 +125,32 @@ class FormulaireContact extends Component
         // La solution du captcha ne pourra plus resservir.
         $captcha->verifier($this->altcha, consommer: true);
 
-        Mail::to(config('site.email_contact'))->send(new MessageContact([
+        Mail::to($this->destinataire())->send(new MessageContact([
             'prenom' => trim($this->prenom),
             'nom' => trim($this->nom),
             'email' => trim($this->email),
             'sujet' => trim($this->sujet),
             'message' => trim($this->message),
+            'contexte' => $this->contexteMessage(),
         ]));
 
         $this->terminer();
+    }
+
+    /**
+     * Adresse qui reçoit le message (jamais affichée sur le site).
+     */
+    protected function destinataire(): string
+    {
+        return (string) config('site.email_contact');
+    }
+
+    /**
+     * Précision ajoutée en tête de l'e-mail (ex. « Message pour … depuis la page du groupe … »).
+     */
+    protected function contexteMessage(): ?string
+    {
+        return null;
     }
 
     public function nouveauMessage(): void
@@ -143,7 +160,7 @@ class FormulaireContact extends Component
         session()->put('contact.debut', now()->timestamp);
     }
 
-    private function terminer(): void
+    protected function terminer(): void
     {
         $this->reset('prenom', 'nom', 'email', 'sujet', 'message', 'reponse', 'site_web', 'altcha');
         $this->resetErrorBag();
@@ -151,7 +168,7 @@ class FormulaireContact extends Component
         session()->forget(['contact.reponse', 'contact.debut']);
     }
 
-    private function nouvelleQuestion(): void
+    protected function nouvelleQuestion(): void
     {
         $a = random_int(1, 9);
         $b = random_int(1, 9);

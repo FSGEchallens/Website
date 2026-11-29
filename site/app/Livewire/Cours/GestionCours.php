@@ -7,15 +7,19 @@ use App\Models\Groupe;
 use App\Models\Salle;
 use App\Models\SessionCours;
 use App\Models\User;
+use App\Services\MediasGroupe;
 use App\Support\NettoyeurHtml;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * Gestion des groupes, cours et sessions (comité et administrateur), sous forme d'arbre dépliable :
@@ -24,6 +28,8 @@ use Livewire\Component;
 #[Title('Groupes')]
 class GestionCours extends Component
 {
+    use WithFileUploads;
+
     /** Élément en cours de modification : « groupe », « cours » ou « session » (null = pas de fenêtre ouverte). */
     #[Locked]
     public ?string $type = null;
@@ -38,6 +44,17 @@ class GestionCours extends Component
 
     /** @var array<string, mixed> */
     public array $donnees = [];
+
+    /** Logo du groupe à importer (PNG ou JPEG). */
+    public ?TemporaryUploadedFile $logoGroupe = null;
+
+    public bool $retirerLogo = false;
+
+    /** @var array<int, string> photos du groupe déjà enregistrées et gardées, dans l'ordre */
+    public array $photosGroupe = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $nouvellesPhotosGroupe = [];
 
     public ?int $moniteurAAjouter = null;
 
@@ -67,6 +84,8 @@ class GestionCours extends Component
             'prix' => $groupe->prix === null ? '' : (string) (float) $groupe->prix,
             'infos_tarif' => (string) $groupe->infos_tarif, 'visible' => $groupe->visible,
         ]);
+
+        $this->photosGroupe = $groupe->photos ?? [];
     }
 
     public function nouveauCours(int $groupeId): void
@@ -111,9 +130,44 @@ class GestionCours extends Component
         ]);
     }
 
+    public function updatedNouvellesPhotosGroupe(): void
+    {
+        $this->validateOnly('nouvellesPhotosGroupe.*', ['nouvellesPhotosGroupe.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360']]);
+    }
+
+    public function updatedLogoGroupe(): void
+    {
+        $this->retirerLogo = false;
+        $this->validateOnly('logoGroupe', ['logoGroupe' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120']]);
+    }
+
+    public function retirerPhotoGroupe(int $index): void
+    {
+        unset($this->photosGroupe[$index]);
+        $this->photosGroupe = array_values($this->photosGroupe);
+    }
+
+    public function retirerNouvellePhotoGroupe(int $index): void
+    {
+        unset($this->nouvellesPhotosGroupe[$index]);
+        $this->nouvellesPhotosGroupe = array_values($this->nouvellesPhotosGroupe);
+    }
+
+    /**
+     * Déplace une photo déjà enregistrée vers la gauche (-1) ou la droite (+1) ; la première s'affiche en premier.
+     */
+    public function deplacerPhotoGroupe(int $index, int $sens): void
+    {
+        $cible = $index + ($sens < 0 ? -1 : 1);
+
+        if (isset($this->photosGroupe[$index], $this->photosGroupe[$cible])) {
+            [$this->photosGroupe[$index], $this->photosGroupe[$cible]] = [$this->photosGroupe[$cible], $this->photosGroupe[$index]];
+        }
+    }
+
     public function fermer(): void
     {
-        $this->reset('type', 'editionId', 'parentId', 'donnees', 'moniteurAAjouter', 'sallesRefusees');
+        $this->reset('type', 'editionId', 'parentId', 'donnees', 'moniteurAAjouter', 'sallesRefusees', 'logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe');
         $this->resetValidation();
     }
 
@@ -307,6 +361,9 @@ class GestionCours extends Component
             'donnees.prix' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'donnees.infos_tarif' => ['nullable', 'string', 'max:10000'],
             'donnees.visible' => ['boolean'],
+            'logoGroupe' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+            'nouvellesPhotosGroupe' => ['array', 'max:'.Groupe::PHOTOS_MAX],
+            'nouvellesPhotosGroupe.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
         ]);
 
         $d = $this->donnees;
@@ -331,7 +388,40 @@ class GestionCours extends Component
             $groupe->forceFill(['ordre' => (int) Groupe::max('ordre') + 1]);
         }
 
-        $groupe->save();
+        // Seules les photos déjà attachées à CE groupe peuvent être conservées.
+        $photosExistantes = $groupe->photos ?? [];
+        $photosGardees = array_values(array_filter($this->photosGroupe, fn ($nom) => in_array($nom, $photosExistantes, true)));
+
+        if (count($photosGardees) + count($this->nouvellesPhotosGroupe) > Groupe::PHOTOS_MAX) {
+            throw ValidationException::withMessages(['nouvellesPhotosGroupe' => 'Au maximum '.Groupe::PHOTOS_MAX.' photos par groupe.']);
+        }
+
+        $medias = app(MediasGroupe::class);
+
+        DB::transaction(function () use ($groupe, $medias, $photosExistantes, $photosGardees): void {
+            $groupe->save();
+
+            foreach (array_diff($photosExistantes, $photosGardees) as $photoRetiree) {
+                $medias->supprimerPhoto($groupe, $photoRetiree);
+            }
+
+            foreach ($this->nouvellesPhotosGroupe as $fichier) {
+                $photosGardees[] = $medias->enregistrerPhoto($groupe, $fichier->getRealPath());
+            }
+
+            $groupe->photos = $photosGardees === [] ? null : $photosGardees;
+
+            if ($this->logoGroupe !== null) {
+                $groupe->logo = $medias->enregistrerLogo($groupe, $this->logoGroupe);
+            } elseif ($this->retirerLogo) {
+                $medias->supprimerLogo($groupe);
+                $groupe->logo = null;
+            }
+
+            $groupe->save();
+            $groupe->journaliserFichiersEnAttente();
+        });
+
         $this->terminer('Le groupe « '.$groupe->nom.' » a été enregistré.');
     }
 
@@ -427,6 +517,7 @@ class GestionCours extends Component
         $this->parentId = $parentId;
         $this->donnees = $donnees;
         $this->moniteurAAjouter = null;
+        $this->reset('logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe');
     }
 
     private function terminer(string $message): void
@@ -483,6 +574,7 @@ class GestionCours extends Component
             'moniteursPossibles' => $this->moniteursPossibles(),
             'salles' => Salle::with('batiment')->get()->sortBy(fn (Salle $s) => [$s->batiment?->nom, $s->ordre, $s->nom])->values(),
             'parent' => $parent instanceof Model ? $parent : null,
+            'groupeEdite' => $this->type === 'groupe' && $this->editionId ? Groupe::find($this->editionId) : null,
         ]);
     }
 }
