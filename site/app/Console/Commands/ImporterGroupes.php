@@ -49,8 +49,8 @@ class ImporterGroupes extends Command
      * @var array<string, array{0: string, 1: string}>
      */
     public const PAGES = [
-        'groupes/baby-gym' => ['Baby gym', 'jeunesse'],
-        'groupes/parents-enfants' => ['Parent-enfant', 'jeunesse'],
+        'groupes/baby-gym' => ['Baby gym', 'parents-enfants'],
+        'groupes/parents-enfants' => ['Parent-enfant', 'parents-enfants'],
         'groupes/enfantine' => ['Enfantine (1-2 Harmos)', 'jeunesse'],
         'groupes/agres-preparatoire-des-3-eme-harmos' => ['Agrès préparatoire (dès 3ème Harmos)', 'jeunesse'],
         'groupes/agres-kids-plaisir' => ['Agrès kids plaisir', 'jeunesse'],

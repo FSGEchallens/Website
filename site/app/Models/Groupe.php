@@ -22,7 +22,7 @@ class Groupe extends Model
     use HasFactory, Journalise;
 
     /** Catégories pour le menu « Les groupes ». */
-    public const CATEGORIES = ['jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
+    public const CATEGORIES = ['parents-enfants' => 'Parents-enfants', 'jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
 
     public function libelleCategorie(): ?string
     {

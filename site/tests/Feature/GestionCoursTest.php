@@ -72,6 +72,7 @@ class GestionCoursTest extends TestCase
 
         $composant->call('modifierGroupe', $groupe->id)
             ->assertSee('<option value="adulte">Adulte</option>', false)
+            ->assertSee('<option value="parents-enfants">Parents-enfants</option>', false)
             ->set('donnees.categorie', 'autre')
             ->call('enregistrer')
             ->assertHasErrors(['donnees.categorie' => 'in'])
