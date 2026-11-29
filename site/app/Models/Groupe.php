@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Journalise;
+use App\Support\MenuGroupes;
 use Database\Factories\GroupeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,37 @@ class Groupe extends Model
 
     /** Catégories pour le menu « Les groupes ». */
     public const CATEGORIES = ['parents-enfants' => 'Parents-enfants', 'jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
+
+    /**
+     * Le menu « Les groupes » est en cache : il est reconstruit après chaque modification.
+     */
+    protected static function booted(): void
+    {
+        static::saved(fn () => MenuGroupes::vider());
+        static::deleted(fn () => MenuGroupes::vider());
+    }
+
+    /**
+     * Prix lisible : « CHF 250.– » (ou « CHF 172.50 »), null s'il n'est pas indiqué.
+     */
+    public function prixFormate(): ?string
+    {
+        if ($this->prix === null) {
+            return null;
+        }
+
+        $montant = (float) $this->prix;
+
+        return 'CHF '.(fmod($montant, 1.0) === 0.0 ? number_format($montant, 0, '.', '\'').'.–' : number_format($montant, 2, '.', '\''));
+    }
+
+    /**
+     * Texte sans mise en forme (pour les cartes et le menu), ex. l'âge.
+     */
+    public static function texteSimple(?string $html): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '</li>'], ' ', (string) $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
 
     public function libelleCategorie(): ?string
     {

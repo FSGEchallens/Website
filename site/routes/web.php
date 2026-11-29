@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\FichierArchiveController;
+use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\LogoPartenaireController;
 use App\Http\Controllers\PhotoBatimentController;
 use App\Http\Controllers\PhotoGalerieController;
@@ -56,6 +57,11 @@ Route::get('/altcha/defi', fn (Altcha $altcha) => response()->json($altcha->cree
 // La société → Statuts : PDF affiché dans la page, remplaçable par le comité.
 Route::get('/la-societe/statuts', [StatutsController::class, 'page'])->name('societe.statuts');
 Route::get('/la-societe/statuts/FSG-Echallens-Statuts.pdf', [StatutsController::class, 'pdf'])->name('societe.statuts.pdf');
+
+// Les groupes : vue d'ensemble, tarifs et page de chaque groupe (construites à partir de la gestion des cours).
+Route::get('/groupes', [GroupeController::class, 'index'])->name('groupes.index');
+Route::get('/groupes/tarifs', [GroupeController::class, 'tarifs'])->name('groupes.tarifs');
+Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('groupes.show');
 
 // La société → Le comité : personnes cochées « Fait partie du comité », dans l'ordre choisi.
 Route::get('/la-societe/comite', fn () => view('comite', [

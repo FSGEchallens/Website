@@ -141,7 +141,14 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
       - Les salles saisies en texte libre ont été reprises par la migration (rue et NPA à compléter).
     - Gestion sur `/gestion/cours` (menu « Groupes », composant `Cours\GestionCours`, gate `gerer-cours` = comité et administrateur). Elle se présente comme un arbre dépliable (+ / −), avec une fenêtre de saisie, ↑ ↓ pour l'ordre et le journal sur les 3 modèles. On ne peut supprimer un groupe ou un cours que s'il est vide.
     - **Import de l'ancien site** : commande `groupes:importer`. Elle lit les 20 pages « groupes » au moment de l'import (les noms des moniteurs ne vont jamais dans le dépôt) et relie les moniteurs aux fiches membres (même e-mail société ou même prénom et nom). Les moniteurs sans fiche reçoivent une fiche membre au niveau Moniteur (e-mail société et mobile de l'ancien site, sans invitation), sauf avec `--sans-membres`. Les personnes présentées sur la page sans créneau deviennent moniteurs secondaires. Elle crée aussi les salles. Relancée, elle ne recrée rien mais complète les moniteurs des cours qui n'en ont pas (créneau retrouvé par jour et heure de début). **À lancer sur le serveur uniquement** (elle crée des personnes réelles ; en local, données fictives uniquement). Quand plusieurs créneaux totalisent les heures hebdomadaires du tarif, ils forment un seul cours avec des sessions (cas d'Agrès kids concours). Pas de doublon si on la relance.
-    - Reste à faire : menu « Les groupes » et pages publiques générés à partir de ces tables ; saisons et inscriptions.
+    - **Pages publiques** (`GroupeController`, vues `groupes/*`) :
+      - `/groupes` : vue d'ensemble par catégorie (cartes) ;
+      - `/groupes/tarifs` : prix par catégorie et bloc `groupes.tarifs` (tarifs particuliers et conditions) modifiable par le comité ;
+      - `/groupes/{slug}` : description, horaires et lieux (sessions, salles, lien Google Maps), concours, équipe (photo et nom uniquement, jamais de coordonnées), bâtiments, tarif, âge et prérequis.
+      - Un groupe masqué n'est visible que par le comité (gate `gerer-cours`), et les cours inactifs ne sont pas affichés. Le bouton « S'inscrire » pointe encore vers `config('site.inscription')` (ancien site).
+      - Icônes SVG maison : composant `x-icone`.
+    - **Menu « Les groupes »** : construit depuis la base (`App\Support\MenuGroupes`), avec une colonne par catégorie (Parents-enfants, Jeunesse, Adulte en gras) et les groupes visibles en dessous, plus « Tous les groupes » et « Tarifs ». Il est gardé en cache et vidé à chaque modification d'un groupe (`Groupe::booted`). Dans `config/navigation.php` : `'groupes' => true`.
+    - Reste à faire : saisons et inscriptions.
   - **Membres** : la table `users` sert de fiche membre, avec l'e-mail société comme identifiant de connexion.
     - Le n° AVS est chiffré dans la base.
     - L'autorisation est stockée dans la colonne `users.role` (membre, moniteur, comité, administrateur ; une seule par personne).

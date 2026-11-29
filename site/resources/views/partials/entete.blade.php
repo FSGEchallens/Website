@@ -24,7 +24,28 @@
         <nav class="menu-site" id="menu-site" aria-label="Menu du site">
             <ul>
                 @foreach (config('navigation.site') as $element)
-                    @if (isset($element['sous_menu']))
+                    @if ($element['groupes'] ?? false)
+                        {{-- Les groupes : une colonne par catégorie (en gras), les groupes en dessous. --}}
+                        <li class="menu-site__parent">
+                            <a href="{{ route('groupes.index') }}" data-sous-menu aria-haspopup="true" @class(['actif' => request()->routeIs('groupes.*')])>{{ $element['libelle'] }}</a>
+                            <div class="menu-site__sous menu-site__sous--groupes">
+                                @foreach (\App\Support\MenuGroupes::categories() as $categorie)
+                                    <div class="menu-groupes__colonne">
+                                        <a class="menu-groupes__categorie" href="{{ route('groupes.index') }}#{{ $categorie['categorie'] }}">{{ $categorie['libelle'] }}</a>
+                                        <ul>
+                                            @foreach ($categorie['groupes'] as $lien)
+                                                <li><a href="{{ route('groupes.show', $lien['slug']) }}" @class(['actif' => request()->is('groupes/'.$lien['slug'])])>{{ $lien['nom'] }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                                <div class="menu-groupes__pied">
+                                    <a href="{{ route('groupes.index') }}">Tous les groupes</a>
+                                    <a href="{{ route('groupes.tarifs') }}">Tarifs</a>
+                                </div>
+                            </div>
+                        </li>
+                    @elseif (isset($element['sous_menu']))
                         <li class="menu-site__parent">
                             <a href="#" data-sous-menu aria-haspopup="true">{{ $element['libelle'] }}</a>
                             <ul @class(['menu-site__sous', 'menu-site__sous--large' => $element['large'] ?? false])>
