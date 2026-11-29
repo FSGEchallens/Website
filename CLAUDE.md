@@ -144,7 +144,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - **Pages publiques** (`GroupeController`, vues `groupes/*`) :
       - `/groupes` : vue d'ensemble par catégorie (cartes) ;
       - `/groupes/tarifs` : prix par catégorie et bloc `groupes.tarifs` (tarifs particuliers et conditions) modifiable par le comité ;
-      - `/groupes/{slug}` : logo facultatif, photos qui défilent (carrousel Alpine `carrousel` dans `app.js`), « Présentation », **une fiche par cours** (horaires, lieu avec photo du bâtiment, adresse et carte, moniteurs avec photo, nom et bouton « Écrire un message »), concours ; à droite, tarif et prérequis.
+      - `/groupes/{slug}` : logo facultatif, photos qui défilent (carrousel Alpine `carrousel` dans `app.js`), « Présentation », **une fiche par cours** (horaires avec la remarque à côté, lieu avec photo du bâtiment, adresse et carte, moniteurs avec photo, nom, mobile s'ils ont coché « Afficher le mobile » et bouton « Écrire un message »), concours ; à droite, tarif et prérequis.
       - Logo et photos (10 au maximum) : saisis dans la fiche du groupe (gestion), service `App\Services\MediasGroupe`, stockés dans `storage/app/private/groupes`, servis par `/groupes/{id}/logo` et `/groupes/{id}/photos/{n}` (réservés au comité si le groupe est masqué).
       - « Écrire un message » : composant `Site\ContactMoniteur` (hérite de `FormulaireContact`, même anti-spam). Il envoie à l'e-mail privé du moniteur, sinon à son e-mail société, **sans jamais l'afficher**, et seulement aux moniteurs d'un cours actif de ce groupe visible.
       - À venir : des labels sur les cours (ex. « cours inclusif »).

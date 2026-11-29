@@ -31,16 +31,10 @@
                 @if ($age !== '')
                     <li><x-icone nom="age" :taille="18" /> {{ $age }}</li>
                 @endif
-                @if ($groupe->prixFormate())
-                    <li><x-icone nom="tarif" :taille="18" /> {{ $groupe->prixFormate() }} / année scolaire</li>
-                @endif
             </ul>
         </div>
         <div class="actions">
             <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
-            @if ($cours->isNotEmpty())
-                <a class="bouton bouton--secondaire" href="#cours">Horaires et lieux</a>
-            @endif
         </div>
     </header>
 
@@ -113,12 +107,20 @@
 
                             @foreach ($blocs as $bloc)
                                 <div class="cours-fiche__bloc">
-                                    @if ($bloc['horaires']->isNotEmpty())
-                                        <ul class="cours-fiche__horaires">
-                                            @foreach ($bloc['horaires'] as $horaire)
-                                                <li><x-icone nom="horloge" :taille="18" /> {{ $horaire }}</li>
-                                            @endforeach
-                                        </ul>
+                                    {{-- Jour et horaire, avec la remarque (ex. COMPLET) juste à côté. --}}
+                                    @if ($bloc['horaires']->isNotEmpty() || ($loop->first && $unCours->remarque))
+                                        <div class="cours-fiche__quand">
+                                            @if ($bloc['horaires']->isNotEmpty())
+                                                <ul class="cours-fiche__horaires">
+                                                    @foreach ($bloc['horaires'] as $horaire)
+                                                        <li><x-icone nom="horloge" :taille="18" /> {{ $horaire }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                            @if ($loop->first && $unCours->remarque)
+                                                <div class="cours-fiche__remarque texte-riche">{!! $unCours->remarque !!}</div>
+                                            @endif
+                                        </div>
                                     @endif
 
                                     <div class="cours-fiche__details">
@@ -152,6 +154,10 @@
                                                         <img src="{{ $moniteur->urlPhoto() }}" alt="" width="56" height="56" loading="lazy">
                                                         <div>
                                                             <strong>{{ $moniteur->nomComplet() }}</strong>
+                                                            {{-- Mobile seulement si le moniteur a choisi de l'afficher (texte simple, sans lien). --}}
+                                                            @if ($moniteur->afficher_mobile && $moniteur->mobile)
+                                                                <span class="cours-fiche__mobile">{{ $moniteur->mobile }}</span>
+                                                            @endif
                                                             @if ($moniteur->email_prive || $moniteur->email)
                                                                 <button type="button" class="lien" x-data
                                                                         x-on:click="Livewire.dispatch('ecrire-moniteur', { id: {{ $moniteur->id }} })">Écrire un message</button>
@@ -164,10 +170,6 @@
                                     </div>
                                 </div>
                             @endforeach
-
-                            @if ($unCours->remarque)
-                                <div class="cours-fiche__remarque texte-riche">{!! $unCours->remarque !!}</div>
-                            @endif
                         </article>
                     @endforeach
                 </section>

@@ -82,10 +82,18 @@ class GroupesPublicsTest extends TestCase
             ->assertSee('CHF 300.–')
             ->assertSee('query=46.636380%2C6.632780', false)
             ->assertDontSee('Vendredi 17:00', false)
-            // Les coordonnées des moniteurs ne sont jamais affichées.
+            ->assertDontSee('Horaires et lieux')
+            // L'e-mail des moniteurs n'est jamais affiché ; le mobile seulement s'ils l'ont choisi.
             ->assertDontSee('+41 79 000 00 01')
             ->assertDontSee('lea.fictive@gymechallens.ch')
             ->assertDontSee('Modifier ce groupe');
+
+        $moniteur->update(['afficher_mobile' => true]);
+        $this->get(route('groupes.show', $groupe->slug))
+            ->assertSee('+41 79 000 00 01')
+            ->assertDontSee('tel:', false)
+            // La remarque (COMPLET) est à côté des horaires.
+            ->assertSeeInOrder(['Jeudi 18:00–20:00', 'COMPLET pour 2026-2027', 'Echallens, Court-Champ 3-4']);
     }
 
     public function test_un_groupe_masque_n_est_visible_que_par_le_comite(): void
