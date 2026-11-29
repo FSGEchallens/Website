@@ -32,6 +32,6 @@
             <span wire:loading.remove wire:target="commander">Payer maintenant</span>
             <span wire:loading wire:target="commander">Ouverture du paiement…</span>
         </button>
-        <p class="discret">Vous serez redirigé vers la page de paiement sécurisée de Stripe (TWINT, cartes de crédit…). Vos données de paiement ne passent pas par notre site.</p>
+        <p class="discret">Vous serez redirigé vers la page de paiement sécurisée. Vos données de paiement ne passent pas par notre site.</p>
     </form>
 </div>
