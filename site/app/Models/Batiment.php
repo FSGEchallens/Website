@@ -102,14 +102,11 @@ class Batiment extends Model
     }
 
     /**
-     * Lien « Ouvrir dans Google Maps » : le lien saisi, sinon les coordonnées, sinon l'adresse.
+     * Lien « Ouvrir dans Google Maps » : les coordonnées GPS, sinon l'adresse.
+     * (La colonne `lien_carte` n'est plus utilisée ; le champ a été retiré à la demande du webmaster.)
      */
     public function urlCarte(): ?string
     {
-        if ($this->lien_carte) {
-            return $this->lien_carte;
-        }
-
         $recherche = $this->rechercheCarte();
 
         return $recherche !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($recherche) : null;

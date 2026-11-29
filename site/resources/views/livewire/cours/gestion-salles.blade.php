@@ -116,10 +116,7 @@
                                     referrerpolicy="no-referrer-when-downgrade" wire:key="carte-{{ md5($apercu->adresseComplete()) }}"></iframe>
                         @else
                             <p class="discret">La carte s’affiche dès que l’adresse ou les coordonnées sont saisies.</p>
-                        @endif
-                        <x-champ nom="lien_carte" libelle="Lien Google Maps (facultatif)" type="url" placeholder="https://maps.app.goo.gl/…"
-                                 aide="Pour pointer sur une entrée précise : dans Google Maps, « Partager » puis « Copier le lien ». Facultatif si les coordonnées sont saisies." />
-                    </fieldset>
+                        @endif                    </fieldset>
 
                     <fieldset class="groupe" x-data="controleFichiers(15, ['jpg', 'jpeg', 'png', 'webp'])" x-on:change.capture="verifier($event)">
                         @php($nombrePhotos = count($photos) + count($nouvellesPhotos))

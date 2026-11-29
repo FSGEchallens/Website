@@ -41,8 +41,6 @@ class GestionSalles extends Component
     /** Coordonnées GPS copiées depuis Google Maps, ex. « 46.636370, 6.633660 ». */
     public string $coordonnees = '';
 
-    public string $lien_carte = '';
-
     public string $informations = '';
 
     /** @var array<int, string> photos déjà enregistrées et gardées, dans l'ordre */
@@ -90,7 +88,6 @@ class GestionSalles extends Component
         $this->npa = (string) $batiment->npa;
         $this->localite = (string) $batiment->localite;
         $this->coordonnees = (string) $batiment->coordonnees();
-        $this->lien_carte = (string) $batiment->lien_carte;
         $this->informations = (string) $batiment->informations;
         $this->photos = $batiment->photos ?? [];
     }
@@ -144,7 +141,6 @@ class GestionSalles extends Component
                     $echec('Les coordonnées doivent avoir la forme « 46.636370, 6.633660 » (latitude, longitude).');
                 }
             }],
-            'lien_carte' => ['nullable', 'url:https', 'max:500'],
             'informations' => ['nullable', 'string', 'max:2000'],
             'sallesInitiales' => ['nullable', 'string', 'max:2000'],
             'nouvellesPhotos' => ['array', 'max:'.Batiment::PHOTOS_MAX],
@@ -171,7 +167,7 @@ class GestionSalles extends Component
      */
     protected function validationAttributes(): array
     {
-        return ['rue' => 'rue', 'npa' => 'NPA', 'localite' => 'localité', 'coordonnees' => 'coordonnées', 'lien_carte' => 'lien Google Maps', 'sallesInitiales' => 'salles'];
+        return ['rue' => 'rue', 'npa' => 'NPA', 'localite' => 'localité', 'coordonnees' => 'coordonnées', 'sallesInitiales' => 'salles'];
     }
 
     public function enregistrer(PhotosBatiment $photos): void
@@ -204,7 +200,6 @@ class GestionSalles extends Component
                 'localite' => $this->texteOuNull($this->localite),
                 'latitude' => Batiment::lireCoordonnees($this->coordonnees)[0] ?? null,
                 'longitude' => Batiment::lireCoordonnees($this->coordonnees)[1] ?? null,
-                'lien_carte' => $this->texteOuNull($this->lien_carte),
                 'informations' => $this->texteOuNull($this->informations),
             ]);
             $batiment->save();
@@ -328,7 +323,7 @@ class GestionSalles extends Component
 
     private function viderFormulaire(): void
     {
-        $this->reset('edition', 'nom', 'rue', 'npa', 'localite', 'coordonnees', 'lien_carte', 'informations', 'photos', 'nouvellesPhotos', 'sallesInitiales', 'confirmation');
+        $this->reset('edition', 'nom', 'rue', 'npa', 'localite', 'coordonnees', 'informations', 'photos', 'nouvellesPhotos', 'sallesInitiales', 'confirmation');
         $this->resetValidation();
     }
 
@@ -361,7 +356,7 @@ class GestionSalles extends Component
         $coordonnees = Batiment::lireCoordonnees($this->coordonnees);
         $apercu = new Batiment([
             'nom' => $this->nom, 'rue' => $this->rue, 'npa' => $this->npa, 'localite' => $this->localite,
-            'latitude' => $coordonnees[0] ?? null, 'longitude' => $coordonnees[1] ?? null, 'lien_carte' => $this->lien_carte ?: null,
+            'latitude' => $coordonnees[0] ?? null, 'longitude' => $coordonnees[1] ?? null,
         ]);
 
         return view('livewire.cours.gestion-salles', [
