@@ -6,7 +6,6 @@
 @section('contenu')
     <header class="groupes-entete">
         <h1>{{ $vente->titre }}</h1>
-        <p>{{ $vente->prixFormate() }} — paiement d’avance en ligne (TWINT, carte de crédit…)</p>
     </header>
 
     @unless ($vente->ouverte)
