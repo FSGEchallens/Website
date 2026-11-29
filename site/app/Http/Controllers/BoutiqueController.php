@@ -32,7 +32,7 @@ class BoutiqueController extends Controller
     public function merci(Request $request, Stripe $stripe, string $reference): View
     {
         $commande = Commande::with('vente')->where('reference', $reference)->firstOrFail();
-        $session = (string) $request->query('session_id', '');
+        $session = (string) $request->query('paiement', '');
 
         // Seule la session de CETTE commande est vérifiée auprès de Stripe.
         if (! $commande->estPayee() && $session !== '' && hash_equals((string) $commande->stripe_session_id, $session)) {

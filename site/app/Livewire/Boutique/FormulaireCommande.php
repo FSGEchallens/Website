@@ -83,7 +83,8 @@ class FormulaireCommande extends Component
         try {
             $url = $stripe->creerSessionPaiement(
                 $commande,
-                route('boutique.merci', $commande->reference).'?session_id={CHECKOUT_SESSION_ID}',
+                // « paiement » et non « session_id » : ce nom de paramètre est bloqué par le pare-feu du serveur (règle OWASP 943120).
+                route('boutique.merci', $commande->reference).'?paiement={CHECKOUT_SESSION_ID}',
                 route('boutique.vente', ['slug' => $vente->slug, 'annule' => 1]),
             );
         } catch (Throwable $exception) {

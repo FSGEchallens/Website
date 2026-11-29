@@ -46,6 +46,8 @@ class VentesEnLigneTest extends TestCase
             ->assertHasNoErrors()
             ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
 
+        Http::assertSent(fn (Request $requete) => str_ends_with((string) $requete['success_url'], '?paiement={CHECKOUT_SESSION_ID}'));
+
         $commande = Commande::sole();
         $this->assertSame(Commande::EN_ATTENTE, $commande->statut);
         $this->assertSame('60.00', $commande->montant);
@@ -85,7 +87,7 @@ class VentesEnLigneTest extends TestCase
             'id' => 'cs_test_9', 'client_reference_id' => $commande->reference, 'payment_status' => 'paid', 'payment_intent' => 'pi_123',
         ])]);
 
-        $this->get(route('boutique.merci', $commande->reference).'?session_id=cs_test_9')
+        $this->get(route('boutique.merci', $commande->reference).'?paiement=cs_test_9')
             ->assertOk()
             ->assertSee('Merci pour votre commande');
 
@@ -96,7 +98,7 @@ class VentesEnLigneTest extends TestCase
 
         // Une autre session ne peut pas valider cette commande.
         $autre = Commande::factory()->create(['stripe_session_id' => 'cs_test_autre']);
-        $this->get(route('boutique.merci', $autre->reference).'?session_id=cs_test_9')->assertSee('Paiement en cours de confirmation');
+        $this->get(route('boutique.merci', $autre->reference).'?paiement=cs_test_9')->assertSee('Paiement en cours de confirmation');
         $this->assertFalse($autre->fresh()->estPayee());
     }
 
