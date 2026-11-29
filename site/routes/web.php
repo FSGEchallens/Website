@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\Role;
+use App\Http\Controllers\BoutiqueController;
+use App\Http\Controllers\ExportCommandesController;
 use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\FichierArchiveController;
 use App\Http\Controllers\GroupeController;
@@ -27,6 +29,7 @@ use App\Livewire\Profil\MonProfil;
 use App\Livewire\Site\GestionAnnonces;
 use App\Livewire\Site\GestionPartenaires;
 use App\Livewire\Site\GestionResultats;
+use App\Livewire\Ventes\GestionVentes;
 use App\Models\Album;
 use App\Models\Annonce;
 use App\Models\BlocContenu;
@@ -69,6 +72,11 @@ Route::get('/groupes/{groupe}/photos/{index}', [MediaGroupeController::class, 'p
 Route::get('/groupes/{groupe}/logo', [MediaGroupeController::class, 'logo'])->whereNumber('groupe')->name('groupes.logo');
 Route::get('/groupes/{groupe}/logos/{index}', [MediaGroupeController::class, 'logoPresentation'])->whereNumber(['groupe', 'index'])->name('groupes.logo-presentation');
 Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('groupes.show');
+
+// Ventes en ligne (paiement d'avance par Stripe) : page de commande, retour après paiement, notifications de Stripe.
+Route::get('/boutique/merci/{reference}', [BoutiqueController::class, 'merci'])->name('boutique.merci');
+Route::get('/boutique/{slug}', [BoutiqueController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('boutique.vente');
+Route::post('/stripe/webhook', [BoutiqueController::class, 'webhook'])->middleware('throttle:120,1')->name('stripe.webhook');
 
 // La société → Le comité : personnes cochées « Fait partie du comité », dans l'ordre choisi.
 Route::get('/la-societe/comite', fn () => view('comite', [
@@ -181,6 +189,12 @@ Route::middleware(['auth', 'can:publier-resultats'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::livewire('/gestion/mes-groupes', MesGroupes::class)->name('groupes.mes-groupes');
     Route::livewire('/gestion/groupes/{groupe}/page', EditionPageGroupe::class)->whereNumber('groupe')->name('groupes.edition');
+});
+
+// Ventes en ligne : comité et administrateur.
+Route::middleware(['auth', 'can:gerer-contenu'])->group(function () {
+    Route::livewire('/gestion/ventes', GestionVentes::class)->name('ventes.gestion');
+    Route::get('/gestion/ventes/{vente}/commandes.csv', ExportCommandesController::class)->name('ventes.export');
 });
 
 // Groupes, cours et sessions : comité et administrateur.

@@ -768,3 +768,11 @@ tr:hover td { background: #fbfdf8; }
 .logos-edition figure { margin: 0; background: #fff; border: 1px solid var(--gris-clair); border-radius: 6px; padding: .4rem; }
 .logos-edition img { display: block; width: 8rem; height: 5rem; object-fit: contain; }
 .logos-edition figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .3rem; }
+
+/* Ventes en ligne */
+.boutique-commande h2 { margin-top: 0; color: var(--vert-fonce); }
+.boutique-commande .champ { margin-bottom: .8rem; }
+.boutique-commande__total { font-size: 1.1rem; margin: .5rem 0 .8rem; }
+.boutique-merci { max-width: 40rem; margin: 0 auto; text-align: center; }
+.boutique-merci h1 { color: var(--vert-fonce); }
+tr.ligne-choisie td { background: #f1f7ec; }

@@ -47,6 +47,7 @@ return [
         ['titre' => 'Site public', 'liens' => [
             ['libelle' => 'Annonces', 'route' => 'annonces.index', 'actif' => 'annonces.*', 'role' => 'comite'],
             ['libelle' => 'Partenaires', 'route' => 'partenaires.index', 'actif' => 'partenaires.*', 'role' => 'comite'],
+            ['libelle' => 'Ventes en ligne', 'route' => 'ventes.gestion', 'actif' => 'ventes.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Administration', 'liens' => [
             ['libelle' => 'Journal des modifications', 'route' => 'journal.index', 'actif' => 'journal.*', 'role' => 'administrateur'],
