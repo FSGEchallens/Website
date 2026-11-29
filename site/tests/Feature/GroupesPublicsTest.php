@@ -54,7 +54,7 @@ class GroupesPublicsTest extends TestCase
         $batiment = Batiment::factory()->create(['nom' => 'Echallens, Court-Champ 3-4', 'latitude' => 46.63638, 'longitude' => 6.63278]);
         $salle3 = Salle::factory()->for($batiment)->create(['nom' => 'Salle 3']);
         $salle4 = Salle::factory()->for($batiment)->create(['nom' => 'Salle 4']);
-        $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Léa', 'nom' => 'Fictive', 'mobile' => '+41 79 000 00 01', 'email' => 'lea.fictive@gymechallens.ch']);
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Léa', 'nom' => 'Fictive', 'mobile' => '+41 79 000 00 01', 'email' => 'lea.fictive@gymechallens.ch', 'email_prive' => 'lea.privee@exemple.ch']);
 
         $groupe = Groupe::factory()->create([
             'nom' => 'Agrès kids concours', 'categorie' => 'jeunesse', 'prix' => 300,
@@ -83,9 +83,10 @@ class GroupesPublicsTest extends TestCase
             ->assertSee('query=46.636380%2C6.632780', false)
             ->assertDontSee('Vendredi 17:00', false)
             ->assertDontSee('Horaires et lieux')
-            // L'e-mail des moniteurs n'est jamais affiché ; le mobile seulement s'ils l'ont choisi.
+            // E-mail société affiché, jamais l'e-mail privé ; le mobile seulement si le moniteur l'a choisi.
+            ->assertSee('lea.fictive@gymechallens.ch')
+            ->assertDontSee('lea.privee@exemple.ch')
             ->assertDontSee('+41 79 000 00 01')
-            ->assertDontSee('lea.fictive@gymechallens.ch')
             ->assertDontSee('Modifier la page');
 
         $moniteur->update(['afficher_mobile' => true]);

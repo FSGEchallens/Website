@@ -172,6 +172,10 @@
                                                             @if ($moniteur->afficher_mobile && $moniteur->mobile)
                                                                 <span class="cours-fiche__mobile">{{ $moniteur->mobile }}</span>
                                                             @endif
+                                                            {{-- E-mail société seulement (l'e-mail privé n'est jamais affiché). --}}
+                                                            @if ($moniteur->email)
+                                                                <span class="cours-fiche__mobile">{{ $moniteur->email }}</span>
+                                                            @endif
                                                             @if ($moniteur->email_prive || $moniteur->email)
                                                                 <button type="button" class="lien" x-data
                                                                         x-on:click="Livewire.dispatch('ecrire-moniteur', { id: {{ $moniteur->id }} })">Écrire un message</button>
