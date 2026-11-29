@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Livewire\Cours\EditionPageGroupe;
+use App\Models\Cours;
+use App\Models\Groupe;
+use App\Models\JournalModification;
+use App\Models\SessionCours;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class EditionPageGroupeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_un_moniteur_modifie_la_page_de_son_groupe(): void
+    {
+        Storage::fake('local');
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $groupe = Groupe::factory()->create(['nom' => 'Parent-enfant', 'prix' => 200]);
+        Cours::factory()->for($groupe)->create(['moniteurs' => [$moniteur->id]]);
+
+        // « Mes groupes » et le lien sur la page publique.
+        $this->actingAs($moniteur)->get(route('groupes.mes-groupes'))->assertOk()->assertSee('Parent-enfant')->assertSee(route('groupes.edition', $groupe));
+        $this->actingAs($moniteur)->get(route('groupes.show', $groupe->slug))->assertSee('Modifier la page')->assertDontSee('Gestion des groupes (nom');
+
+        Livewire::actingAs($moniteur)
+            ->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->set('age', '<p>Dès 2½ ans, jusqu’à l’entrée à l’école.</p>')
+            ->set('description', '<p>Bouger <strong>ensemble</strong><script>x</script></p>')
+            ->set('prerequis', '<p>Aucun prérequis !</p>')
+            ->set('concours', '<p>Journée jeunesse ACVG.</p>')
+            ->set('nouvellesPhotos', [UploadedFile::fake()->image('a.jpg', 1600, 900)])
+            ->call('enregistrer')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('groupes.show', $groupe->slug));
+
+        $groupe->refresh();
+        $this->assertSame('<p>Dès 2½ ans, jusqu’à l’entrée à l’école.</p>', $groupe->age);
+        $this->assertSame('<p>Bouger <strong>ensemble</strong></p>', $groupe->description);
+        $this->assertCount(1, $groupe->photos);
+        $this->assertSame('200.00', $groupe->prix, 'Le prix ne change pas.');
+        $this->assertTrue(JournalModification::where('sujet_type', Groupe::class)->where('sujet_id', $groupe->id)->where('user_id', $moniteur->id)->exists());
+    }
+
+    public function test_le_moniteur_d_une_session_peut_aussi_modifier(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $cours = Cours::factory()->create();
+        SessionCours::factory()->for($cours)->create(['moniteurs' => [$moniteur->id]]);
+
+        Livewire::actingAs($moniteur)->test(EditionPageGroupe::class, ['groupe' => $cours->groupe])->assertOk();
+    }
+
+    public function test_un_autre_moniteur_ne_peut_pas_modifier(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $groupe = Groupe::factory()->create();
+        Cours::factory()->for($groupe)->create(['moniteurs' => [User::factory()->avecRole(Role::Moniteur)->create()->id]]);
+        // Moniteur d'un cours inactif : pas de droit non plus.
+        Cours::factory()->for($groupe)->create(['moniteurs' => [$moniteur->id], 'actif' => false]);
+
+        Livewire::actingAs($moniteur)->test(EditionPageGroupe::class, ['groupe' => $groupe])->assertForbidden();
+        $this->actingAs($moniteur)->get(route('groupes.edition', $groupe))->assertForbidden();
+        $this->actingAs($moniteur)->get(route('groupes.show', $groupe->slug))->assertDontSee('Modifier la page');
+        $this->actingAs(User::factory()->create())->get(route('groupes.mes-groupes'))->assertForbidden();
+    }
+
+    public function test_le_comite_peut_modifier_toutes_les_pages(): void
+    {
+        $groupe = Groupe::factory()->create();
+
+        Livewire::actingAs(User::factory()->avecRole(Role::Comite)->create())
+            ->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->set('prerequis', '<p>Entrée sur sélection !</p>')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertSame('<p>Entrée sur sélection !</p>', $groupe->fresh()->prerequis);
+    }
+}

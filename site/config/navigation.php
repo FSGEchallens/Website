@@ -37,6 +37,9 @@ return [
             ['libelle' => 'Groupes', 'route' => 'cours.gestion', 'actif' => 'cours.*', 'role' => 'comite'],
             ['libelle' => 'Bâtiments et salles', 'route' => 'salles.gestion', 'actif' => 'salles.*', 'role' => 'comite'],
         ]],
+        ['titre' => 'Mes cours', 'liens' => [
+            ['libelle' => 'Mes groupes', 'route' => 'groupes.mes-groupes', 'actif' => 'groupes.mes-groupes', 'role' => 'moniteur'],
+        ]],
         ['titre' => 'Concours et photos', 'liens' => [
             ['libelle' => 'Résultats', 'route' => 'resultats.gestion', 'actif' => 'resultats.gestion', 'role' => 'moniteur'],
             ['libelle' => 'Galerie', 'route' => 'galerie.index', 'actif' => 'galerie.*', 'role' => 'moniteur'],

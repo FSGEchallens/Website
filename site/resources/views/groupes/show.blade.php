@@ -38,10 +38,13 @@
         </div>
     </header>
 
-    @can('gerer-cours')
+    @can('modifier-page-groupe', $groupe)
         <p class="groupe-gestion">
             @unless ($groupe->visible) <span class="badge">Groupe masqué : visible seulement par le comité</span> @endunless
-            <a href="{{ route('cours.gestion') }}">✎ Modifier ce groupe dans la gestion des groupes</a>
+            <a href="{{ route('groupes.edition', $groupe) }}">✎ Modifier la page (textes et photos)</a>
+            @can('gerer-cours')
+                <a href="{{ route('cours.gestion') }}">Gestion des groupes (nom, prix, horaires…)</a>
+            @endcan
         </p>
     @endcan
 

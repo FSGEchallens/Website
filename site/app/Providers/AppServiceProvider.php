@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\Groupe;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -56,6 +57,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Groupes, cours et sessions : comité et administrateur.
         Gate::define('gerer-cours', fn (User $user) => $user->aAuMoins(Role::Comite));
+
+        // Page publique d'un groupe (sous-titre, présentation, prérequis, concours, photos) :
+        // le comité et l'administrateur, ainsi que les moniteurs de ce groupe.
+        Gate::define('modifier-page-groupe', fn (User $user, Groupe $groupe) => $user->aAuMoins(Role::Comite)
+            || ($user->aAuMoins(Role::Moniteur) && in_array($user->id, $groupe->idsMoniteurs(), true)));
 
         // Journal des modifications (qui a modifié quoi, restauration) : administrateur uniquement pour le moment.
         Gate::define('consulter-journal', fn (User $user) => $user->estAdministrateur());

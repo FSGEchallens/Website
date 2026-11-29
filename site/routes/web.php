@@ -16,8 +16,10 @@ use App\Livewire\Auth\Connexion;
 use App\Livewire\Auth\MotDePasseOublie;
 use App\Livewire\Auth\NouveauMotDePasse;
 use App\Livewire\Auth\SaisieCode;
+use App\Livewire\Cours\EditionPageGroupe;
 use App\Livewire\Cours\GestionCours;
 use App\Livewire\Cours\GestionSalles;
+use App\Livewire\Cours\MesGroupes;
 use App\Livewire\Galerie\GestionAlbum;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
@@ -171,6 +173,12 @@ Route::get('/galerie/{album}', function (Album $album) {
 // Résultats : moniteurs, comité et administrateur.
 Route::middleware(['auth', 'can:publier-resultats'])->group(function () {
     Route::livewire('/gestion/resultats', GestionResultats::class)->name('resultats.gestion');
+});
+
+// Mes groupes (moniteurs) et page d'un groupe modifiable par ses moniteurs (droit vérifié dans le composant).
+Route::middleware('auth')->group(function () {
+    Route::livewire('/gestion/mes-groupes', MesGroupes::class)->name('groupes.mes-groupes');
+    Route::livewire('/gestion/groupes/{groupe}/page', EditionPageGroupe::class)->whereNumber('groupe')->name('groupes.edition');
 });
 
 // Groupes, cours et sessions : comité et administrateur.

@@ -7,6 +7,7 @@ use App\Support\MenuGroupes;
 use Database\Factories\GroupeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -60,6 +61,32 @@ class Groupe extends Model
     public static function texteSimple(?string $html): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '</li>'], ' ', (string) $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
+
+    /**
+     * Identifiants des moniteurs des cours actifs du groupe (et de leurs sessions).
+     *
+     * @return array<int, int>
+     */
+    public function idsMoniteurs(): array
+    {
+        return $this->cours()->where('actif', true)->with('sessions')->get()
+            ->flatMap(fn (Cours $c) => [...$c->idsMoniteurs(), ...$c->sessions->flatMap(fn (SessionCours $s) => $s->idsMoniteurs())->all()])
+            ->unique()->values()->all();
+    }
+
+    /**
+     * Groupes dont ce membre est moniteur (cours actifs ou sessions), dans l'ordre du site.
+     *
+     * @return Collection<int, Groupe>
+     */
+    public static function dontMoniteur(User $membre): Collection
+    {
+        return static::dansLOrdre()->with(['cours' => fn ($q) => $q->where('actif', true)->with('sessions')])->get()
+            ->filter(fn (Groupe $g) => $g->cours->contains(
+                fn (Cours $c) => in_array($membre->id, $c->idsMoniteurs(), true)
+                    || $c->sessions->contains(fn (SessionCours $s) => in_array($membre->id, $s->idsMoniteurs(), true))
+            ))->values();
     }
 
     public function urlPhoto(int $index, bool $miniature = false): ?string

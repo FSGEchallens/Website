@@ -86,7 +86,7 @@ class GroupesPublicsTest extends TestCase
             // L'e-mail des moniteurs n'est jamais affiché ; le mobile seulement s'ils l'ont choisi.
             ->assertDontSee('+41 79 000 00 01')
             ->assertDontSee('lea.fictive@gymechallens.ch')
-            ->assertDontSee('Modifier ce groupe');
+            ->assertDontSee('Modifier la page');
 
         $moniteur->update(['afficher_mobile' => true]);
         $this->get(route('groupes.show', $groupe->slug))
@@ -107,7 +107,7 @@ class GroupesPublicsTest extends TestCase
             ->get(route('groupes.show', $groupe->slug))
             ->assertOk()
             ->assertSee('Groupe masqué')
-            ->assertSee('Modifier ce groupe');
+            ->assertSee('Modifier la page');
 
         $this->get(route('groupes.show', 'inconnu'))->assertNotFound();
     }

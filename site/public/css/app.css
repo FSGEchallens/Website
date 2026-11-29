@@ -763,3 +763,7 @@ tr:hover td { background: #fbfdf8; }
     .cours-fiche__details { grid-template-columns: 1fr; }
     .groupe-entete__logo { width: 4.5rem; height: 4.5rem; }
 }
+/* Mes groupes (moniteurs) */
+.mes-groupes__ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; }
+.mes-groupes__ligne h2 { margin: 0 0 .2rem; font-size: 1.1rem; color: var(--vert-fonce); }
+.mes-groupes__ligne p { margin: 0; }
