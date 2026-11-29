@@ -73,6 +73,11 @@
                     </div>
                     <x-champ nom="date_entree" libelle="Date d'entrée" type="date" />
                     <x-champ nom="date_sortie" libelle="Date de sortie" type="date" aide="Laisser vide tant que la personne est membre." />
+                    {{-- Salaire horaire : affiché seulement s'il est renseigné (ou pendant la modification). --}}
+                    @if ($enEdition || $salaire_horaire !== '')
+                        <x-champ nom="salaire_horaire" libelle="Salaire horaire (CHF)" type="text" inputmode="decimal" placeholder="Ex. 25.00"
+                                 aide="Chaque changement demande un motif, inscrit au journal des modifications." />
+                    @endif
                 </div>
             </section>
 
@@ -139,6 +144,31 @@
                 </div>
             </section>
         </fieldset>
+
+        {{-- Motif obligatoire quand le salaire horaire change --}}
+        @if ($demanderMotif)
+            <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-motif-salaire"
+                 x-data x-init="$nextTick(() => $refs.motif.focus())" x-on:keydown.escape.window="$wire.annulerMotif()">
+                <div class="fenetre__boite">
+                    <h3 id="titre-motif-salaire">Changement du salaire horaire</h3>
+                    <p>
+                        {{ $membre?->salaire_horaire !== null ? 'CHF '.$membre->salaire_horaire : 'Non renseigné' }}
+                        → <strong>{{ $salaire_horaire !== '' ? 'CHF '.number_format((float) $salaire_horaire, 2, '.', '') : 'retiré' }}</strong>
+                    </p>
+                    <div @class(['champ', 'champ--erreur' => $errors->has('motifSalaire')])>
+                        <label for="champ-motif-salaire">Motif du changement <span aria-hidden="true">*</span></label>
+                        <textarea id="champ-motif-salaire" rows="3" wire:model="motifSalaire" x-ref="motif" maxlength="500"
+                                  placeholder="Ex. Brevet J+S obtenu, adaptation annuelle…"></textarea>
+                        <div class="aide">Le motif est inscrit au journal des modifications.</div>
+                        @error('motifSalaire') <div class="erreur" role="alert">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="actions actions--fenetre">
+                        <button type="button" class="bouton bouton--secondaire" wire:click="annulerMotif">Annuler</button>
+                        <button type="button" class="bouton" x-on:click="avantEnregistrement()" wire:click="enregistrer" wire:loading.attr="disabled">Enregistrer</button>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         @if ($enEdition)
             <div class="actions bloc">

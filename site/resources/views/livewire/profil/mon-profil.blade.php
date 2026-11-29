@@ -37,6 +37,11 @@
 
                     <dt>N° AVS</dt>
                     <dd>{{ $avsMasque ?? '—' }}</dd>
+
+                    @if ($membre->salaire_horaire !== null)
+                        <dt>Salaire horaire</dt>
+                        <dd>CHF {{ $membre->salaire_horaire }} / heure</dd>
+                    @endif
                 </dl>
                 <p class="discret">Ces informations sont gérées par le comité. Si quelque chose est faux, contactez-le.</p>
             </div>

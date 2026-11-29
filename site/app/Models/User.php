@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Password;
     'afficher_mobile',
     'comite_membre', 'comite_fonction', 'comite_email',
 ])]
-#[Hidden(['password', 'remember_token', 'avs', 'code_connexion'])]
+#[Hidden(['password', 'remember_token', 'avs', 'code_connexion', 'salaire_horaire'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -49,7 +49,7 @@ class User extends Authenticatable
             'civilite' => 'Titre', 'prenom' => 'Prénom', 'nom' => 'Nom', 'rue' => 'Rue', 'numero' => 'N°',
             'npa' => 'Code postal', 'localite' => 'Localité', 'mobile' => 'Mobile', 'email_prive' => 'E-mail privé',
             'photo' => 'Photo', 'email' => 'E-mail société', 'role' => 'Autorisation', 'avs' => 'N° AVS',
-            'date_naissance' => 'Date de naissance', 'date_entree' => 'Date d\'entrée', 'date_sortie' => 'Date de sortie',
+            'date_naissance' => 'Date de naissance', 'date_entree' => 'Date d\'entrée', 'date_sortie' => 'Date de sortie', 'salaire_horaire' => 'Salaire horaire (CHF)',
             'afficher_mobile' => 'Afficher le mobile', 'password' => 'Mot de passe',
             'comite_membre' => 'Fait partie du comité', 'comite_fonction' => 'Fonction au comité',
             'comite_email' => 'E-mail de fonction', 'comite_ordre' => 'Ordre au comité',
@@ -88,6 +88,7 @@ class User extends Authenticatable
             'date_naissance' => 'date',
             'date_entree' => 'date',
             'date_sortie' => 'date',
+            'salaire_horaire' => 'decimal:2',
             'afficher_mobile' => 'boolean',
             'comite_membre' => 'boolean',
             'comite_ordre' => 'integer',
