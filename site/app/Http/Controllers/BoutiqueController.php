@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Commande;
 use App\Models\Vente;
+use App\Services\PhotoVente;
 use App\Services\Stripe;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
@@ -24,6 +26,23 @@ class BoutiqueController extends Controller
         abort_unless($vente->ouverte || ($request->user()?->can('gerer-contenu') ?? false), 404);
 
         return view('boutique.vente', ['vente' => $vente, 'annule' => $request->boolean('annule')]);
+    }
+
+    /**
+     * Photo du produit : publique si la vente est ouverte, sinon réservée au comité.
+     */
+    public function photo(Request $request, Vente $vente, PhotoVente $photos): BinaryFileResponse
+    {
+        abort_unless($vente->ouverte || ($request->user()?->can('gerer-contenu') ?? false), 404);
+        $chemin = $photos->chemin($vente);
+
+        abort_if($chemin === null, 404);
+
+        return response()->file($chemin, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

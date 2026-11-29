@@ -1,10 +1,16 @@
-<div>
+{{-- Mise à jour automatique toutes les 30 secondes (nouvelles commandes payées), sauf pendant la modification d'une vente. --}}
+<div @if ($edition === null) wire:poll.30s @endif>
     <div class="barre">
         <h1>Ventes en ligne</h1>
         <div class="actions">
+            <button type="button" class="bouton bouton--secondaire" wire:click="$refresh" title="Mettre à jour la liste des commandes">
+                <span wire:loading.remove wire:target="$refresh">⟳ Rafraîchir</span>
+                <span wire:loading wire:target="$refresh">Mise à jour…</span>
+            </button>
             <button type="button" class="bouton" wire:click="ajouter">+ Nouvelle vente</button>
         </div>
     </div>
+    <p class="discret">Liste mise à jour automatiquement toutes les 30 secondes (dernière mise à jour : {{ now()->timezone('Europe/Zurich')->format('H:i:s') }}).</p>
     <p class="discret">Paiement d’avance par Stripe (TWINT, cartes…). Une commande n’apparaît comme « payée » qu’une fois le paiement confirmé par Stripe.</p>
 
     @if ($confirmation)
@@ -108,6 +114,31 @@
                         <label class="libelle-bloc">Description</label>
                         <x-editeur-texte nom="description" :contenu="$description" />
                     </div>
+
+                    {{-- Photo du produit, affichée sous la description --}}
+                    <fieldset class="groupe" x-data="controleFichiers(15, ['jpg', 'jpeg', 'png', 'webp'])" x-on:change.capture="verifier($event)">
+                        <legend>Photo du produit</legend>
+                        <div class="logo-groupe-edition">
+                            @if ($photo && ! $errors->has('photo'))
+                                <img class="vente-photo-apercu" src="{{ $photo->temporaryUrl() }}" alt="Aperçu de la photo">
+                            @elseif ($venteEditee?->photo && ! $retirerPhoto)
+                                <img class="vente-photo-apercu" src="{{ $venteEditee->urlPhoto() }}" alt="Photo actuelle">
+                            @else
+                                <span class="discret">Pas de photo</span>
+                            @endif
+                            <label class="bouton bouton--secondaire bouton--petit">
+                                {{ ($photo || ($venteEditee?->photo && ! $retirerPhoto)) ? 'Changer la photo' : 'Choisir une photo' }}
+                                <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="visuellement-cache">
+                            </label>
+                            @if ($venteEditee?->photo && ! $photo && ! $retirerPhoto)
+                                <button type="button" class="lien lien--danger" wire:click="$set('retirerPhoto', true)">Retirer la photo</button>
+                            @endif
+                            <span wire:loading wire:target="photo" class="discret">Envoi en cours…</span>
+                        </div>
+                        <div class="aide">Affichée sous la description. JPEG, PNG ou WebP, 15 Mo au maximum ; elle est réduite et ses données GPS sont supprimées.</div>
+                        <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                        @error('photo') <div class="erreur">{{ $message }}</div> @enderror
+                    </fieldset>
 
                     <div class="grille">
                         <x-champ nom="prix" libelle="Prix par pièce (CHF)" requis inputmode="decimal" placeholder="Ex. 30" />

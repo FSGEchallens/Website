@@ -20,6 +20,10 @@ class Vente extends Model
     /** @use HasFactory<VenteFactory> */
     use HasFactory, Journalise;
 
+    public const DISQUE = 'local';
+
+    public const DOSSIER = 'ventes';
+
     /**
      * @return array<string, string>
      */
@@ -47,6 +51,11 @@ class Vente extends Model
     public function estOuverte(): bool
     {
         return $this->ouverte && ($this->date_fin === null || ! $this->date_fin->endOfDay()->isPast());
+    }
+
+    public function urlPhoto(): ?string
+    {
+        return $this->photo === null ? null : route('boutique.photo', ['vente' => $this->id, 'v' => substr(md5($this->photo), 0, 8)]);
     }
 
     public function prixFormate(): string
@@ -90,7 +99,7 @@ class Vente extends Model
         return [
             'titre' => 'Titre', 'slug' => 'Adresse de la page', 'description' => 'Description', 'prix' => 'Prix',
             'quantite_max' => 'Quantité maximale', 'ouverte' => 'Commandes ouvertes', 'date_fin' => 'Date de fin',
-            'lien_produit' => 'Lien envoyé aux acheteurs', 'message_lien' => 'Message avec le lien',
+            'lien_produit' => 'Lien envoyé aux acheteurs', 'message_lien' => 'Message avec le lien', 'photo' => 'Photo',
         ];
     }
 }

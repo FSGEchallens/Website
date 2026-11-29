@@ -12,8 +12,10 @@ use App\Models\User;
 use App\Models\Vente;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -147,6 +149,8 @@ class VentesEnLigneTest extends TestCase
         $composant = Livewire::actingAs($comite)->test(GestionVentes::class)
             ->assertSee('a@exemple.ch')
             ->assertDontSee('pas-paye@exemple.ch')
+            ->assertSee('wire:poll.30s', false)
+            ->assertSee('Rafraîchir')
             ->call('envoyerLiens')
             ->assertSee('Indiquez d’abord le lien');
 
@@ -162,6 +166,29 @@ class VentesEnLigneTest extends TestCase
         $export->assertOk();
         $this->assertStringContainsString('a@exemple.ch', $export->streamedContent());
         $this->assertStringNotContainsString('pas-paye@exemple.ch', $export->streamedContent());
+    }
+
+    public function test_photo_du_produit_sous_la_description(): void
+    {
+        Storage::fake('local');
+        $vente = Vente::factory()->create(['description' => '<p>La vidéo complète.</p>']);
+
+        Livewire::actingAs($this->comite())->test(GestionVentes::class)
+            ->call('modifier', $vente->id)
+            ->set('photo', UploadedFile::fake()->image('affiche.jpg', 2400, 1600))
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $vente->refresh();
+        $this->assertNotNull($vente->photo);
+        auth()->logout();
+
+        $this->get(route('boutique.vente', $vente->slug))->assertSeeInOrder(['La vidéo complète.', $vente->urlPhoto()], false);
+        $this->get($vente->urlPhoto())->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        // Vente fermée : photo réservée au comité.
+        $vente->update(['ouverte' => false]);
+        $this->get($vente->urlPhoto())->assertNotFound();
     }
 
     public function test_la_gestion_est_reservee_au_comite(): void

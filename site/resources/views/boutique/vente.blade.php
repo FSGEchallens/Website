@@ -19,8 +19,15 @@
 
     <div class="groupe-page">
         <div class="groupe-page__principal">
-            @if ($vente->description)
-                <div class="carte texte-riche">{!! $vente->description !!}</div>
+            @if ($vente->description || $vente->photo)
+                <div class="carte">
+                    @if ($vente->description)
+                        <div class="texte-riche">{!! $vente->description !!}</div>
+                    @endif
+                    @if ($vente->photo)
+                        <img class="boutique-photo" src="{{ $vente->urlPhoto() }}" alt="{{ $vente->titre }}">
+                    @endif
+                </div>
             @endif
         </div>
 

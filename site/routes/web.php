@@ -75,6 +75,7 @@ Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', 
 
 // Ventes en ligne (paiement d'avance par Stripe) : page de commande, retour après paiement, notifications de Stripe.
 Route::get('/boutique/merci/{reference}', [BoutiqueController::class, 'merci'])->name('boutique.merci');
+Route::get('/boutique/{vente}/photo', [BoutiqueController::class, 'photo'])->whereNumber('vente')->name('boutique.photo');
 Route::get('/boutique/{slug}', [BoutiqueController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('boutique.vente');
 Route::post('/stripe/webhook', [BoutiqueController::class, 'webhook'])->middleware('throttle:120,1')->name('stripe.webhook');
 

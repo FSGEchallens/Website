@@ -5,12 +5,15 @@ namespace App\Livewire\Ventes;
 use App\Mail\LienAchat;
 use App\Models\Commande;
 use App\Models\Vente;
+use App\Services\PhotoVente;
 use App\Support\NettoyeurHtml;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * Ventes en ligne (comité et administrateur) : créer une vente (ex. vidéo du spectacle), suivre les commandes
@@ -19,6 +22,8 @@ use Livewire\Component;
 #[Title('Ventes en ligne')]
 class GestionVentes extends Component
 {
+    use WithFileUploads;
+
     /** null = pas de fenêtre ; 0 = nouvelle vente ; sinon identifiant de la vente modifiée. */
     #[Locked]
     public ?int $edition = null;
@@ -42,6 +47,11 @@ class GestionVentes extends Component
     public string $lien_produit = '';
 
     public string $message_lien = '';
+
+    /** Photo du produit à importer (affichée sous la description). */
+    public ?TemporaryUploadedFile $photo = null;
+
+    public bool $retirerPhoto = false;
 
     public bool $afficherEnAttente = false;
 
@@ -77,6 +87,12 @@ class GestionVentes extends Component
         $this->message_lien = (string) $vente->message_lien;
     }
 
+    public function updatedPhoto(): void
+    {
+        $this->retirerPhoto = false;
+        $this->validateOnly('photo', ['photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360']]);
+    }
+
     public function annuler(): void
     {
         $this->viderFormulaire();
@@ -102,7 +118,8 @@ class GestionVentes extends Component
             'date_fin' => ['nullable', 'date'],
             'lien_produit' => ['nullable', 'url:https', 'max:2000'],
             'message_lien' => ['nullable', 'string', 'max:2000'],
-        ], [], ['prix' => 'prix', 'quantite_max' => 'quantité maximale', 'date_fin' => 'date de fin', 'lien_produit' => 'lien']);
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
+        ], [], ['photo' => 'photo', 'prix' => 'prix', 'quantite_max' => 'quantité maximale', 'date_fin' => 'date de fin', 'lien_produit' => 'lien']);
 
         $vente = $this->edition ? Vente::findOrFail($this->edition) : new Vente;
 
@@ -122,6 +139,17 @@ class GestionVentes extends Component
         }
 
         $vente->save();
+
+        $photos = app(PhotoVente::class);
+
+        if ($this->photo !== null) {
+            $vente->photo = $photos->enregistrer($vente, $this->photo->getRealPath());
+            $vente->save();
+        } elseif ($this->retirerPhoto && $vente->photo !== null) {
+            $photos->supprimer($vente);
+            $vente->photo = null;
+            $vente->save();
+        }
 
         $this->viderFormulaire();
         $this->venteChoisie = $vente->id;
@@ -179,7 +207,7 @@ class GestionVentes extends Component
 
     private function viderFormulaire(): void
     {
-        $this->reset('edition', 'titre', 'description', 'prix', 'quantite_max', 'ouverte', 'date_fin', 'lien_produit', 'message_lien', 'confirmation');
+        $this->reset('edition', 'titre', 'description', 'prix', 'quantite_max', 'ouverte', 'date_fin', 'lien_produit', 'message_lien', 'photo', 'retirerPhoto', 'confirmation');
         $this->resetValidation();
     }
 
@@ -192,6 +220,7 @@ class GestionVentes extends Component
         return view('livewire.ventes.gestion-ventes', [
             'ventes' => Vente::withCount(['commandes as commandes_payees' => fn ($q) => $q->where('statut', Commande::PAYEE)])->latest('id')->get(),
             'vente' => $vente,
+            'venteEditee' => $this->edition ? Vente::find($this->edition) : null,
             'commandes' => $commandes,
             'totalQuantite' => (int) ($payees?->sum('quantite') ?? 0),
             'totalMontant' => (float) ($vente?->commandes()->where('statut', Commande::PAYEE)->sum('montant') ?? 0),
