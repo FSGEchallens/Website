@@ -6,7 +6,9 @@ use App\Mail\ConfirmationCommande;
 use App\Models\Concerns\Journalise;
 use Database\Factories\CommandeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Mail;
@@ -20,7 +22,10 @@ use Illuminate\Support\Str;
 class Commande extends Model
 {
     /** @use HasFactory<CommandeFactory> */
-    use HasFactory, Journalise;
+    use HasFactory, Journalise, MassPrunable;
+
+    /** Une commande jamais payée est effacée après ce délai (la page de paiement Stripe expire après 24 h). */
+    public const JOURS_AVANT_EFFACEMENT = 2;
 
     public const EN_ATTENTE = 'en_attente';
 
@@ -54,6 +59,17 @@ class Commande extends Model
     public function vente(): BelongsTo
     {
         return $this->belongsTo(Vente::class);
+    }
+
+    /**
+     * Commandes jamais payées (paiement abandonné) : effacées chaque nuit par « model:prune » après 2 jours.
+     * Elles ne comptent dans aucun total et ne reçoivent aucun e-mail ; on ne garde pas leurs données personnelles (nLPD).
+     *
+     * @return Builder<Commande>
+     */
+    public function prunable(): Builder
+    {
+        return static::where('statut', self::EN_ATTENTE)->where('created_at', '<', now()->subDays(self::JOURS_AVANT_EFFACEMENT));
     }
 
     public function estPayee(): bool

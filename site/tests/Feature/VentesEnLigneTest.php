@@ -191,6 +191,39 @@ class VentesEnLigneTest extends TestCase
         $this->get($vente->urlPhoto())->assertNotFound();
     }
 
+    public function test_qr_code_de_la_page_de_commande(): void
+    {
+        $vente = Vente::factory()->create(['slug' => 'video-spectacle']);
+        $comite = $this->comite();
+
+        Livewire::actingAs($comite)->test(GestionVentes::class)->call('choisir', $vente->id)
+            ->assertSee(route('ventes.qr', [$vente, 'svg']), false);
+
+        $svg = $this->actingAs($comite)->get(route('ventes.qr', [$vente, 'svg']));
+        $svg->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->assertStringContainsString('<svg', $svg->getContent());
+
+        $png = $this->actingAs($comite)->get(route('ventes.qr', [$vente, 'png', 'telecharger' => 1]));
+        $png->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Disposition', 'attachment; filename="qr-code-video-spectacle.png"');
+        [$largeur] = getimagesizefromstring($png->getContent());
+        $this->assertSame(1000, $largeur);
+
+        $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create())->get(route('ventes.qr', [$vente, 'png']))->assertForbidden();
+    }
+
+    public function test_les_commandes_jamais_payees_sont_effacees_apres_2_jours(): void
+    {
+        $ancienne = Commande::factory()->create(['created_at' => now()->subDays(3)]);
+        $recente = Commande::factory()->create(['created_at' => now()->subHours(5)]);
+        $payee = Commande::factory()->payee()->create(['created_at' => now()->subDays(30)]);
+
+        $this->artisan('model:prune', ['--model' => [Commande::class]])->assertSuccessful();
+
+        $this->assertNull(Commande::find($ancienne->id));
+        $this->assertNotNull(Commande::find($recente->id));
+        $this->assertNotNull(Commande::find($payee->id));
+    }
+
     public function test_la_gestion_est_reservee_au_comite(): void
     {
         $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create())->get(route('ventes.gestion'))->assertForbidden();

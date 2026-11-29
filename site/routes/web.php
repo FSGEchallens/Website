@@ -12,6 +12,7 @@ use App\Http\Controllers\PhotoBatimentController;
 use App\Http\Controllers\PhotoGalerieController;
 use App\Http\Controllers\PhotoMembreController;
 use App\Http\Controllers\PhotoResultatController;
+use App\Http\Controllers\QrCodeVenteController;
 use App\Http\Controllers\StatutsController;
 use App\Livewire\Administration\JournalModifications;
 use App\Livewire\Auth\Connexion;
@@ -196,6 +197,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'can:gerer-contenu'])->group(function () {
     Route::livewire('/gestion/ventes', GestionVentes::class)->name('ventes.gestion');
     Route::get('/gestion/ventes/{vente}/commandes.csv', ExportCommandesController::class)->name('ventes.export');
+    Route::get('/gestion/ventes/{vente}/qr-code.{format}', QrCodeVenteController::class)->whereIn('format', ['svg', 'png'])->name('ventes.qr');
 });
 
 // Groupes, cours et sessions : comité et administrateur.

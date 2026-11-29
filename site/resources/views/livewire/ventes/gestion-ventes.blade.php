@@ -65,8 +65,18 @@
                 <strong>{{ $totalQuantite }}</strong> pièce(s) payée(s) — total encaissé <strong>{{ \App\Models\Vente::formaterMontant($totalMontant) }}</strong>
                 <span class="discret">(avant la commission de Stripe)</span>
             </p>
-            <p class="discret">Adresse de la page à partager : {{ route('boutique.vente', $vente->slug) }}</p>
-            <label class="case"><input type="checkbox" wire:model.live="afficherEnAttente"> Afficher aussi les paiements non aboutis (en attente)</label>
+            {{-- QR code vers la page de commande (affiches, flyers…) --}}
+            <div class="vente-partage">
+                <img src="{{ route('ventes.qr', [$vente, 'svg']) }}" alt="QR code de la page de commande" width="140" height="140" wire:key="qr-{{ $vente->id }}-{{ $vente->slug }}">
+                <div>
+                    <p class="discret">Adresse de la page à partager :<br><strong>{{ route('boutique.vente', $vente->slug) }}</strong></p>
+                    <p>Télécharger le QR code :
+                        <a href="{{ route('ventes.qr', [$vente, 'png', 'telecharger' => 1]) }}">PNG (affiche, réseaux sociaux)</a> ·
+                        <a href="{{ route('ventes.qr', [$vente, 'svg', 'telecharger' => 1]) }}">SVG (impression, net à toutes les tailles)</a>
+                    </p>
+                </div>
+            </div>
+            <label class="case"><input type="checkbox" wire:model.live="afficherEnAttente"> Afficher aussi les paiements non aboutis (en attente, effacés automatiquement après 2 jours)</label>
 
             <div class="tableau-conteneur">
                 <table>
