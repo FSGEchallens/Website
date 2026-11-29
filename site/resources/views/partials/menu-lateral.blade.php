@@ -38,8 +38,9 @@
                             @csrf
                             <p class="discret">Voir le site comme :</p>
                             @foreach (array_reverse(\App\Enums\Role::cases()) as $niveau)
-                                <button type="submit" name="niveau" value="{{ $niveau->value }}" @class(['actif' => $niveau === $role])>
-                                    {{ $niveau->libelle() }}
+                                <button type="submit" name="niveau" value="{{ $niveau->value }}" @class(['actif' => $niveau === $role]) @if ($niveau === $role) aria-current="true" @endif>
+                                    <span class="choix-niveau__coche" aria-hidden="true">{{ $niveau === $role ? '✓' : '' }}</span>
+                                    <span class="badge badge--{{ $niveau->value }}">{{ $niveau->libelle() }}</span>
                                     @if ($niveau === $utilisateur->roleReel()) <span class="discret">(mon niveau)</span> @endif
                                 </button>
                             @endforeach

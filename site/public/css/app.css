@@ -1,5 +1,8 @@
 /* FSG Echallens – feuille de style de l'application (sans bibliothèque externe) */
 :root {
+    /* Le site garde ses couleurs même si le téléphone est en mode sombre (boutons, champs…). */
+    color-scheme: light;
+
     /* Un seul vert pour tout le site (celui du titre « Nos partenaires »). */
     --vert: #5d9733;
     --vert-fonce: #5d9733;
@@ -161,12 +164,13 @@ a { color: var(--bleu); }
 }
 .choix-niveau__liste p { margin: 0 0 .3rem; font-size: .8rem; }
 .choix-niveau__liste button {
-    display: block; width: 100%; text-align: left; padding: .35rem .5rem; border: 0; border-radius: 4px;
-    background: none; font: inherit; font-size: .9rem; cursor: pointer;
+    display: flex; align-items: center; gap: .4rem; width: 100%; text-align: left; padding: .35rem .5rem; border: 0; border-radius: 4px;
+    background: #fff; color: #333; font: inherit; font-size: .9rem; cursor: pointer;
 }
 .choix-niveau__liste button:hover { background: #f0f7ea; }
-.choix-niveau__liste button.actif { background: var(--vert-fonce); color: #fff; }
-.choix-niveau__liste button.actif .discret { color: #e8f5dc; }
+.choix-niveau__liste button.actif { background: #f0f7ea; font-weight: 600; }
+.choix-niveau__liste button .badge { margin: 0; }
+.choix-niveau__coche { width: 1rem; color: var(--vert-fonce); font-weight: 700; }
 .bandeau-apercu {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
     margin-bottom: 1rem; padding: .6rem 1rem; background: #fff4cc; border: 1px solid #f0d36b; border-radius: 6px;
