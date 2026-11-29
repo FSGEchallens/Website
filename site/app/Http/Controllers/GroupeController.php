@@ -12,8 +12,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Pages publiques des groupes : vue d'ensemble par catégorie, page d'un groupe (description, horaires,
- * lieux, moniteurs, tarif) et tarifs. Les groupes masqués ne sont visibles que par le comité.
+ * Pages publiques des groupes : vue d'ensemble par catégorie avec les tarifs et conditions, et page d'un groupe
+ * (présentation, cours, lieux, moniteurs, tarif). Les groupes masqués ne sont visibles que par le comité.
  */
 class GroupeController extends Controller
 {
@@ -27,6 +27,8 @@ class GroupeController extends Controller
             'categories' => collect(Groupe::CATEGORIES)
                 ->map(fn (string $libelle, string $cle) => ['cle' => $cle, 'libelle' => $libelle, 'groupes' => $groupes->where('categorie', $cle)->values()])
                 ->filter(fn (array $categorie) => $categorie['groupes']->isNotEmpty()),
+            // Tarifs particuliers et conditions (bloc modifiable par le comité), en bas de la page.
+            'blocTarifs' => BlocContenu::where('cle', 'groupes.tarifs')->first(),
         ]);
     }
 
@@ -53,19 +55,6 @@ class GroupeController extends Controller
             'salles' => $salles,
             'membres' => $membres,
             'moniteurs' => $moniteurs,
-        ]);
-    }
-
-    public function tarifs(): View
-    {
-        return view('groupes.tarifs', [
-            'categories' => collect(Groupe::CATEGORIES)
-                ->map(fn (string $libelle, string $cle) => [
-                    'libelle' => $libelle,
-                    'groupes' => Groupe::where('visible', true)->where('categorie', $cle)->dansLOrdre()->get(),
-                ])
-                ->filter(fn (array $categorie) => $categorie['groupes']->isNotEmpty()),
-            'bloc' => BlocContenu::where('cle', 'groupes.tarifs')->first(),
         ]);
     }
 

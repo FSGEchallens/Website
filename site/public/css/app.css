@@ -704,13 +704,6 @@ tr:hover td { background: #fbfdf8; }
 .groupe-tarif__bouton { display: block; text-align: center; margin-bottom: .5rem; }
 .groupe-info { font-size: .95rem; }
 
-.tarifs { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.tarifs__categorie h2 { margin-top: 0; color: var(--vert-fonce); }
-.tarifs__table { width: 100%; border-collapse: collapse; }
-.tarifs__table th, .tarifs__table td { padding: .55rem .3rem; border-bottom: 1px solid var(--gris-clair); vertical-align: top; }
-.tarifs__table th { text-align: left; font-weight: 600; }
-.tarifs__table td { text-align: right; white-space: nowrap; font-weight: 700; color: var(--vert-fonce); }
-.tarifs__infos { font-weight: 400; font-size: .82rem; color: var(--gris); margin-top: .15rem; }
 
 @media (max-width: 60rem) {
     .groupe-page { grid-template-columns: 1fr; }

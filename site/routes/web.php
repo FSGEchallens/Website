@@ -61,9 +61,10 @@ Route::get('/altcha/defi', fn (Altcha $altcha) => response()->json($altcha->cree
 Route::get('/la-societe/statuts', [StatutsController::class, 'page'])->name('societe.statuts');
 Route::get('/la-societe/statuts/FSG-Echallens-Statuts.pdf', [StatutsController::class, 'pdf'])->name('societe.statuts.pdf');
 
-// Les groupes : vue d'ensemble, tarifs et page de chaque groupe (construites à partir de la gestion des cours).
+// Les groupes : vue d'ensemble avec les tarifs, et page de chaque groupe (construites à partir de la gestion des cours).
 Route::get('/groupes', [GroupeController::class, 'index'])->name('groupes.index');
-Route::get('/groupes/tarifs', [GroupeController::class, 'tarifs'])->name('groupes.tarifs');
+// Ancienne page des tarifs : fusionnée avec la vue d'ensemble des groupes.
+Route::redirect('/groupes/tarifs', '/groupes#tarifs', 301);
 Route::get('/groupes/{groupe}/photos/{index}', [MediaGroupeController::class, 'photo'])->whereNumber(['groupe', 'index'])->name('groupes.photo');
 Route::get('/groupes/{groupe}/logo', [MediaGroupeController::class, 'logo'])->whereNumber('groupe')->name('groupes.logo');
 Route::get('/groupes/{slug}', [GroupeController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('groupes.show');

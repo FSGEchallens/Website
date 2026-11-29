@@ -41,7 +41,7 @@
                                 @endforeach
                                 <div class="menu-groupes__pied">
                                     <a href="{{ route('groupes.index') }}">Tous les groupes</a>
-                                    <a href="{{ route('groupes.tarifs') }}">Tarifs</a>
+                                    <a href="{{ route('groupes.index') }}#tarifs">Tarifs et conditions</a>
                                 </div>
                             </div>
                         </li>

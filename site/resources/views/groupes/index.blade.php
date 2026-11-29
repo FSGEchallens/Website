@@ -1,4 +1,4 @@
-{{-- Les groupes : vue d'ensemble par catégorie (Parents-enfants, Jeunesse, Adulte). --}}
+{{-- Les groupes : vue d'ensemble par catégorie (Parents-enfants, Jeunesse, Adulte), puis tarifs et conditions. --}}
 @extends('layouts.app')
 
 @section('titre', 'Les groupes')
@@ -9,7 +9,7 @@
         <p>Du baby gym aux adultes, trouvez le cours qui vous convient. Chaque groupe propose des cours d’essai.</p>
         <div class="actions">
             <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
-            <a class="bouton bouton--secondaire" href="{{ route('groupes.tarifs') }}">Voir les tarifs</a>
+            <a class="bouton bouton--secondaire" href="#tarifs">Tarifs et conditions</a>
         </div>
     </header>
 
@@ -18,6 +18,9 @@
             @foreach ($categories as $categorie)
                 <a href="#{{ $categorie['cle'] }}">{{ $categorie['libelle'] }}</a>
             @endforeach
+            @if ($blocTarifs)
+                <a href="#tarifs">Tarifs et conditions</a>
+            @endif
         </nav>
     @endif
 
@@ -50,4 +53,20 @@
     @empty
         <p class="discret">Les groupes seront bientôt présentés ici.</p>
     @endforelse
+
+    {{-- Tarifs : le prix de chaque groupe est sur sa carte ; ici, les tarifs particuliers et les conditions. --}}
+    @if ($blocTarifs)
+        <section class="groupes-categorie" id="tarifs">
+            <h2>Tarifs et conditions</h2>
+            <p class="discret">Cotisations par année scolaire, indiquées sur chaque groupe ci-dessus. Hors jours fériés et vacances scolaires.</p>
+            <div class="carte">
+                @if (auth()->user()?->can('gerer-contenu'))
+                    <livewire:site.bloc-texte cle="groupes.tarifs" presentation="texte" />
+                @else
+                    @include('partials.bloc-contenu', ['bloc' => $blocTarifs, 'presentation' => 'texte'])
+                @endif
+            </div>
+            <p class="actions"><a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a></p>
+        </section>
+    @endif
 @endsection

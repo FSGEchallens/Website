@@ -25,7 +25,7 @@ class GroupesPublicsTest extends TestCase
 
         $this->get(route('accueil'))
             ->assertOk()
-            ->assertSeeInOrder(['Parents-enfants', 'Baby test', 'Jeunesse', 'Agrès test', 'Adulte', 'Zumba test', 'Tarifs'])
+            ->assertSeeInOrder(['Parents-enfants', 'Baby test', 'Jeunesse', 'Agrès test', 'Adulte', 'Zumba test', 'Tarifs et conditions'])
             ->assertSee(route('groupes.show', 'agres-test'))
             ->assertDontSee('Groupe caché');
 
@@ -112,15 +112,17 @@ class GroupesPublicsTest extends TestCase
         $this->get(route('groupes.show', 'inconnu'))->assertNotFound();
     }
 
-    public function test_la_page_des_tarifs(): void
+    public function test_les_tarifs_sont_sur_la_page_des_groupes(): void
     {
         Groupe::factory()->create(['nom' => 'Baby test', 'categorie' => 'parents-enfants', 'prix' => 180]);
         Groupe::factory()->create(['nom' => 'Zumba test', 'categorie' => 'adulte', 'prix' => 350]);
 
-        $this->get(route('groupes.tarifs'))
+        $this->get(route('groupes.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Parents-enfants', 'Baby test', 'CHF 180.–', 'Adulte', 'Zumba test', 'CHF 350.–'])
-            ->assertSee('Membre passif')
-            ->assertSee('Conditions');
+            ->assertSeeInOrder(['Parents-enfants', 'Baby test', 'CHF 180.–', 'Adulte', 'Zumba test', 'CHF 350.–', 'Tarifs et conditions', 'Membre passif', 'Conditions'])
+            ->assertSee('id="tarifs"', false);
+
+        // L'ancienne adresse renvoie vers la section des tarifs.
+        $this->get('/groupes/tarifs')->assertRedirect('/groupes#tarifs');
     }
 }

@@ -151,7 +151,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
       - À venir : des labels sur les cours (ex. « cours inclusif »).
       - Un groupe masqué n'est visible que par le comité (gate `gerer-cours`), et les cours inactifs ne sont pas affichés. Le bouton « S'inscrire » pointe encore vers `config('site.inscription')` (ancien site).
       - Icônes SVG maison : composant `x-icone`.
-    - **Menu « Les groupes »** : construit depuis la base (`App\Support\MenuGroupes`), avec une colonne par catégorie (Parents-enfants, Jeunesse, Adulte en gras) et les groupes visibles en dessous, plus « Tous les groupes » et « Tarifs ». Il est gardé en cache et vidé à chaque modification d'un groupe (`Groupe::booted`). Dans `config/navigation.php` : `'groupes' => true`.
+    - **Menu « Les groupes »** : construit depuis la base (`App\Support\MenuGroupes`), avec une colonne par catégorie (Parents-enfants, Jeunesse, Adulte en gras) et les groupes visibles en dessous, plus « Tous les groupes » et « Tarifs et conditions ». Il est gardé en cache et vidé à chaque modification d'un groupe (`Groupe::booted`). Dans `config/navigation.php` : `'groupes' => true`.
     - Reste à faire : saisons et inscriptions.
   - **Membres** : la table `users` sert de fiche membre, avec l'e-mail société comme identifiant de connexion.
     - Le n° AVS est chiffré dans la base.
