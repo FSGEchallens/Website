@@ -158,6 +158,21 @@ class GestionCours extends Component
     }
 
     /**
+     * Glisser-déposer d'une photo déjà enregistrée : elle prend la place indiquée (0 = première).
+     */
+    public function trierPhotosGroupe(string $nom, int $position): void
+    {
+        $photos = array_values(array_filter($this->photosGroupe, fn ($p) => $p !== $nom));
+
+        if (count($photos) === count($this->photosGroupe)) {
+            return;
+        }
+
+        array_splice($photos, max(0, min($position, count($photos))), 0, [$nom]);
+        $this->photosGroupe = $photos;
+    }
+
+    /**
      * Déplace une photo déjà enregistrée vers la gauche (-1) ou la droite (+1) ; la première s'affiche en premier.
      */
     public function deplacerPhotoGroupe(int $index, int $sens): void

@@ -161,20 +161,23 @@
                             @php $nombrePhotos = count($photosGroupe) + count($nouvellesPhotosGroupe); @endphp
                             <legend>Photos de la page ({{ $nombrePhotos }} / {{ \App\Models\Groupe::PHOTOS_MAX }})</legend>
                             @if ($nombrePhotos > 0)
-                                <div class="galerie-edition">
+                                {{-- Glisser-déposer pour changer l'ordre (les flèches restent pour le clavier et les petits écrans). --}}
+                                <div class="galerie-edition galerie-edition--triable" wire:sort="trierPhotosGroupe">
                                     @foreach ($photosGroupe as $index => $nom)
                                         @php $indexBase = array_search($nom, $groupeEdite?->photos ?? [], true); @endphp
-                                        <figure wire:key="photo-groupe-{{ $nom }}">
+                                        <figure wire:key="photo-groupe-{{ $nom }}" wire:sort:item="{{ $nom }}" title="Glissez pour changer l'ordre">
                                             @if ($indexBase !== false)
                                                 <img src="{{ $groupeEdite->urlPhoto($indexBase, miniature: true) }}" alt="Photo {{ $index + 1 }}">
                                             @endif
                                             <figcaption>
-                                                <button type="button" class="bouton-icone" wire:click="deplacerPhotoGroupe({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
-                                                <button type="button" class="bouton-icone" wire:click="deplacerPhotoGroupe({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                                <button type="button" class="lien lien--danger" wire:click="retirerPhotoGroupe({{ $index }})">Retirer</button>
+                                                <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhotoGroupe({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
+                                                <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhotoGroupe({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
+                                                <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhotoGroupe({{ $index }})">Retirer</button>
                                             </figcaption>
                                         </figure>
                                     @endforeach
+                                </div>
+                                <div class="galerie-edition">
                                     @foreach ($nouvellesPhotosGroupe as $index => $fichier)
                                         <figure wire:key="nouvelle-photo-groupe-{{ $index }}" class="galerie-edition__nouvelle">
                                             @if (! $errors->has('nouvellesPhotosGroupe.'.$index))
@@ -203,7 +206,7 @@
                                 @error('delaiDiaporama') <div class="erreur">{{ $message }}</div> @enderror
                             </div>
                             @endif
-                            <div class="aide">Elles défilent en haut de la page du groupe. JPEG, PNG ou WebP, 15 Mo au maximum chacune.</div>
+                            <div class="aide">Elles défilent en haut de la page du groupe ; glissez-déposez-les pour changer leur ordre. JPEG, PNG ou WebP, 15 Mo au maximum chacune.</div>
                             <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
                             @error('nouvellesPhotosGroupe') <div class="erreur">{{ $message }}</div> @enderror
                             @error('nouvellesPhotosGroupe.*') <div class="erreur">{{ $message }}</div> @enderror

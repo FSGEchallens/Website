@@ -81,20 +81,23 @@
                 @php $nombrePhotos = count($photos) + count($nouvellesPhotos); @endphp
                 <legend>Photos qui défilent ({{ $nombrePhotos }} / {{ \App\Models\Groupe::PHOTOS_MAX }})</legend>
                 @if ($nombrePhotos > 0)
-                    <div class="galerie-edition">
+                    {{-- Glisser-déposer pour changer l'ordre (les flèches restent pour le clavier et les petits écrans). --}}
+                    <div class="galerie-edition galerie-edition--triable" wire:sort="trierPhotos">
                         @foreach ($photos as $index => $nom)
                             @php $indexBase = array_search($nom, $groupe->photos ?? [], true); @endphp
-                            <figure wire:key="photo-{{ $nom }}">
+                            <figure wire:key="photo-{{ $nom }}" wire:sort:item="{{ $nom }}" title="Glissez pour changer l'ordre">
                                 @if ($indexBase !== false)
                                     <img src="{{ $groupe->urlPhoto($indexBase, miniature: true) }}" alt="Photo {{ $index + 1 }}">
                                 @endif
                                 <figcaption>
-                                    <button type="button" class="bouton-icone" wire:click="deplacerPhoto({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
-                                    <button type="button" class="bouton-icone" wire:click="deplacerPhoto({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                    <button type="button" class="lien lien--danger" wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                    <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
+                                    <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
+                                    <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
                                 </figcaption>
                             </figure>
                         @endforeach
+                    </div>
+                    <div class="galerie-edition">
                         @foreach ($nouvellesPhotos as $index => $fichier)
                             <figure wire:key="nouvelle-{{ $index }}" class="galerie-edition__nouvelle">
                                 @if (! $errors->has('nouvellesPhotos.'.$index))
@@ -124,7 +127,7 @@
                 </div>
                 @endif
                 <div class="aide">
-                    JPEG, PNG ou WebP, 15 Mo au maximum chacune ; le format paysage rend le mieux. La première photo s’affiche en premier.
+                    Glissez-déposez les photos pour changer leur ordre : la première s’affiche en premier. JPEG, PNG ou WebP, 15 Mo au maximum chacune ; le format paysage rend le mieux.
                     Seulement des photos pour lesquelles les parents ont donné leur accord.
                 </div>
                 <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>

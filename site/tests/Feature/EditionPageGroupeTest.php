@@ -104,6 +104,34 @@ class EditionPageGroupeTest extends TestCase
         $this->get(route('groupes.show', $groupe->slug))->assertSee('x-data="carrousel(2, 3)"', false);
     }
 
+    public function test_glisser_deposer_pour_ordonner_les_photos(): void
+    {
+        Storage::fake('local');
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $groupe = Groupe::factory()->create();
+
+        Livewire::actingAs($comite)->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->set('nouvellesPhotos', [UploadedFile::fake()->image('a.jpg', 800, 600), UploadedFile::fake()->image('b.jpg', 800, 600), UploadedFile::fake()->image('c.jpg', 800, 600)])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        [$a, $b, $c] = $groupe->fresh()->photos;
+
+        Livewire::actingAs($comite)->test(EditionPageGroupe::class, ['groupe' => $groupe->fresh()])
+            ->assertSee('wire:sort="trierPhotos"', false)
+            ->call('trierPhotos', $c, 0)
+            ->assertSet('photos', [$c, $a, $b])
+            ->call('trierPhotos', $a, 2)
+            ->assertSet('photos', [$c, $b, $a])
+            // Une photo inconnue est ignorée.
+            ->call('trierPhotos', 'inconnue.jpg', 0)
+            ->assertSet('photos', [$c, $b, $a])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertSame([$c, $b, $a], $groupe->fresh()->photos);
+    }
+
     public function test_le_moniteur_d_une_session_peut_aussi_modifier(): void
     {
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
