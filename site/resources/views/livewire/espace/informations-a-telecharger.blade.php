@@ -1,0 +1,90 @@
+<div>
+    <div class="barre">
+        <h1>Informations à télécharger</h1>
+        @can('gerer-contenu')
+            <div class="actions">
+                <button type="button" class="bouton" wire:click="ajouter">+ Ajouter une information</button>
+            </div>
+        @endcan
+    </div>
+
+    @if ($confirmation)
+        <div class="alerte alerte--succes" role="status">{{ $confirmation }}</div>
+    @endif
+
+    @forelse ($documents as $document)
+        <article class="carte document-membre" wire:key="document-{{ $document->id }}">
+            <div class="document-membre__texte">
+                <h2>{{ $document->titre }}</h2>
+                @if ($document->description)
+                    <div class="texte-riche">{!! $document->description !!}</div>
+                @endif
+                <div class="actions">
+                    @if ($document->fichier)
+                        <a class="bouton bouton--petit" href="{{ route('documents.fichier', $document) }}" target="_blank" rel="noopener">⬇ Télécharger le PDF</a>
+                    @endif
+                    @if ($document->lien)
+                        <a class="bouton bouton--secondaire bouton--petit" href="{{ $document->lien }}" target="_blank" rel="noopener">Ouvrir le lien</a>
+                    @endif
+                </div>
+            </div>
+            @can('gerer-contenu')
+                <div class="document-membre__gestion">
+                    <button type="button" class="lien" wire:click="modifier({{ $document->id }})">Modifier</button>
+                    <button type="button" class="lien lien--danger" wire:click="supprimer({{ $document->id }})"
+                            wire:confirm="Supprimer « {{ $document->titre }} » ?">Supprimer</button>
+                </div>
+            @endcan
+        </article>
+    @empty
+        <p class="discret">Aucune information à télécharger pour le moment.</p>
+    @endforelse
+
+    @if ($edition !== null)
+        <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre-document" wire:key="fenetre-document-{{ $edition }}"
+             x-data x-on:keydown.escape.window="$wire.annuler()">
+            <div class="fenetre__boite fenetre__boite--large">
+                <h3 id="titre-fenetre-document">{{ $edition ? 'Modifier l’information' : 'Nouvelle information' }}</h3>
+                <form wire:submit="enregistrer" novalidate>
+                    <x-champ nom="titre" libelle="Titre" requis placeholder="Ex. Règlement des moniteurs" />
+
+                    <div class="bloc">
+                        <label class="libelle-bloc">Descriptif</label>
+                        <x-editeur-texte nom="description" :contenu="$description" />
+                    </div>
+
+                    <x-champ nom="lien" libelle="Lien (facultatif)" type="url" placeholder="https://…" />
+
+                    <fieldset class="groupe" x-data="controleFichiers(20, ['pdf'])" x-on:change.capture="verifier($event)">
+                        <legend>Fichier PDF (facultatif)</legend>
+                        <div class="logo-groupe-edition">
+                            @if ($fichier && ! $errors->has('fichier'))
+                                <span>📄 {{ $fichier->getClientOriginalName() }} <span class="badge">nouveau</span></span>
+                            @elseif ($documentEdite?->fichier && ! $retirerFichier)
+                                <a href="{{ route('documents.fichier', $documentEdite) }}" target="_blank" rel="noopener">📄 {{ $documentEdite->nom_fichier ?: 'PDF actuel' }}</a>
+                            @else
+                                <span class="discret">Pas de fichier</span>
+                            @endif
+                            <label class="bouton bouton--secondaire bouton--petit">
+                                {{ ($fichier || ($documentEdite?->fichier && ! $retirerFichier)) ? 'Remplacer le PDF' : 'Choisir un PDF' }}
+                                <input type="file" wire:model="fichier" accept="application/pdf,.pdf" class="visuellement-cache">
+                            </label>
+                            @if ($documentEdite?->fichier && ! $fichier && ! $retirerFichier)
+                                <button type="button" class="lien lien--danger" wire:click="$set('retirerFichier', true)">Retirer le PDF</button>
+                            @endif
+                            <span wire:loading wire:target="fichier" class="discret">Envoi en cours…</span>
+                        </div>
+                        <div class="aide">PDF uniquement, 20 Mo au maximum. Seuls les membres connectés peuvent le télécharger.</div>
+                        <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                        @error('fichier') <div class="erreur">{{ $message }}</div> @enderror
+                    </fieldset>
+
+                    <div class="actions actions--fenetre">
+                        <button type="button" class="bouton bouton--secondaire" wire:click="annuler">Annuler</button>
+                        <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="fichier,enregistrer">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+</div>

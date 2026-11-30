@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Livewire\Espace;
+
+use App\Models\DocumentMembre;
+use App\Support\NettoyeurHtml;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+/**
+ * « Informations à télécharger » : liste visible par tous les membres connectés ;
+ * le comité et l'administrateur ajoutent, modifient et suppriment (titre, descriptif, lien, PDF).
+ */
+#[Title('Informations à télécharger')]
+class InformationsATelecharger extends Component
+{
+    use WithFileUploads;
+
+    /** null = pas de fenêtre ; 0 = nouvelle information ; sinon identifiant de celle modifiée. */
+    #[Locked]
+    public ?int $edition = null;
+
+    public string $titre = '';
+
+    public string $description = '';
+
+    public string $lien = '';
+
+    public ?TemporaryUploadedFile $fichier = null;
+
+    public bool $retirerFichier = false;
+
+    public ?string $confirmation = null;
+
+    public function ajouter(): void
+    {
+        $this->authorize('gerer-contenu');
+        $this->viderFormulaire();
+        $this->edition = 0;
+    }
+
+    public function modifier(int $id): void
+    {
+        $this->authorize('gerer-contenu');
+        $document = DocumentMembre::findOrFail($id);
+
+        $this->viderFormulaire();
+        $this->edition = $document->id;
+        $this->titre = $document->titre;
+        $this->description = (string) $document->description;
+        $this->lien = (string) $document->lien;
+    }
+
+    public function annuler(): void
+    {
+        $this->viderFormulaire();
+    }
+
+    public function updatedFichier(): void
+    {
+        $this->retirerFichier = false;
+        $this->validateOnly('fichier', ['fichier' => $this->regleFichier()]);
+    }
+
+    public function enregistrer(): void
+    {
+        $this->authorize('gerer-contenu');
+
+        $this->validate([
+            'titre' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'lien' => ['nullable', 'url:http,https', 'max:2000'],
+            'fichier' => $this->regleFichier(),
+        ], [], ['lien' => 'lien', 'fichier' => 'fichier PDF']);
+
+        $document = $this->edition ? DocumentMembre::findOrFail($this->edition) : new DocumentMembre;
+
+        // Un vrai PDF commence par « %PDF- ».
+        if ($this->fichier !== null && ! str_starts_with((string) file_get_contents($this->fichier->getRealPath(), length: 5), '%PDF-')) {
+            throw ValidationException::withMessages(['fichier' => 'Ce fichier n’est pas un PDF valide.']);
+        }
+
+        DB::transaction(function () use ($document): void {
+            $document->fill([
+                'titre' => trim($this->titre),
+                'description' => NettoyeurHtml::estVide($this->description) ? null : NettoyeurHtml::nettoyer($this->description),
+                'lien' => trim($this->lien) ?: null,
+            ]);
+            $document->save();
+
+            if ($this->fichier !== null || ($this->retirerFichier && $document->fichier !== null)) {
+                $this->supprimerFichier($document);
+            }
+
+            if ($this->fichier !== null) {
+                $nom = 'document-'.$document->id.'-'.(Str::slug(Str::limit($document->titre, 40, '')) ?: 'pdf').'-'.Str::lower(Str::random(6)).'.pdf';
+                Storage::disk(DocumentMembre::DISQUE)->put(DocumentMembre::DOSSIER.'/'.$nom, (string) file_get_contents($this->fichier->getRealPath()));
+                $document->forceFill(['fichier' => $nom, 'nom_fichier' => Str::limit($this->fichier->getClientOriginalName(), 250, '')]);
+            } elseif ($this->retirerFichier) {
+                $document->forceFill(['fichier' => null, 'nom_fichier' => null]);
+            }
+
+            $document->save();
+            $document->journaliserFichiersEnAttente();
+        });
+
+        $titre = $document->titre;
+        $this->viderFormulaire();
+        $this->confirmation = '« '.$titre.' » a été enregistré.';
+    }
+
+    public function supprimer(int $id): void
+    {
+        $this->authorize('gerer-contenu');
+        $document = DocumentMembre::findOrFail($id);
+
+        $this->supprimerFichier($document);
+        $document->delete();
+        $this->confirmation = '« '.$document->titre.' » a été supprimé (il peut être restauré depuis le journal).';
+    }
+
+    /**
+     * L'ancien PDF est archivé dans le journal (restaurable) avant d'être supprimé.
+     */
+    private function supprimerFichier(DocumentMembre $document): void
+    {
+        $chemin = $document->cheminFichier();
+
+        if ($chemin !== null) {
+            $document->archiverFichier('fichier', DocumentMembre::DISQUE, $chemin);
+            Storage::disk(DocumentMembre::DISQUE)->delete($chemin);
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function regleFichier(): array
+    {
+        return ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:20480'];
+    }
+
+    private function viderFormulaire(): void
+    {
+        $this->reset('edition', 'titre', 'description', 'lien', 'fichier', 'retirerFichier', 'confirmation');
+        $this->resetValidation();
+    }
+
+    public function render(): View
+    {
+        return view('livewire.espace.informations-a-telecharger', [
+            'documents' => DocumentMembre::latest('id')->get(),
+            'documentEdite' => $this->edition ? DocumentMembre::find($this->edition) : null,
+        ]);
+    }
+}

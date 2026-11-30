@@ -31,6 +31,7 @@ return [
     'espace_membre' => [
         ['titre' => 'Mon compte', 'liens' => [
             ['libelle' => 'Mon profil', 'route' => 'profil', 'actif' => 'profil', 'role' => 'membre'],
+            ['libelle' => 'Informations à télécharger', 'route' => 'documents.index', 'actif' => 'documents.*', 'role' => 'membre'],
         ]],
         ['titre' => 'Gestion', 'liens' => [
             ['libelle' => 'Membres', 'route' => 'membres.index', 'actif' => 'membres.*', 'role' => 'comite'],

@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\BoutiqueController;
+use App\Http\Controllers\DocumentMembreController;
 use App\Http\Controllers\ExportCommandesController;
 use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\FichierArchiveController;
@@ -23,6 +24,7 @@ use App\Livewire\Cours\EditionPageGroupe;
 use App\Livewire\Cours\GestionCours;
 use App\Livewire\Cours\GestionSalles;
 use App\Livewire\Cours\MesGroupes;
+use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
@@ -131,6 +133,12 @@ Route::post('/deconnexion', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 Route::livewire('/profil', MonProfil::class)->middleware('auth')->name('profil');
+
+// Informations à télécharger : membres connectés (lecture) ; le comité ajoute, modifie, supprime.
+Route::middleware('auth')->group(function () {
+    Route::livewire('/informations', InformationsATelecharger::class)->name('documents.index');
+    Route::get('/informations/{document}/fichier', DocumentMembreController::class)->name('documents.fichier');
+});
 
 // « Voir le site comme… » : réservé au compte webmaster (administrateur), uniquement vers un niveau inférieur.
 Route::post('/apercu-niveau', function (Request $request) {

@@ -798,3 +798,10 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .reglage-delai { margin: .8rem 0 .4rem; max-width: 22rem; }
 .reglage-delai label { display: block; font-size: .9rem; margin-bottom: .2rem; }
 .reglage-delai input[type="range"] { width: 100%; accent-color: var(--vert-fonce); }
+
+/* Informations à télécharger */
+.document-membre { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.document-membre h2 { margin: 0 0 .4rem; font-size: 1.15rem; color: var(--vert-fonce); }
+.document-membre .texte-riche { margin-bottom: .75rem; }
+.document-membre__gestion { display: flex; gap: .75rem; flex: 0 0 auto; }
+@media (max-width: 40rem) { .document-membre { flex-direction: column; } }
