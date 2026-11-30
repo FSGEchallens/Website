@@ -849,3 +849,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .details { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
 .details dt { font-weight: 600; color: var(--gris); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
+/* Barre de défilement horizontal en haut d'un tableau large (synchronisée avec celle du bas) */
+.defilement-double__haut { overflow-x: auto; overflow-y: hidden; height: 1rem; margin-bottom: 2px; }
+.defilement-double__haut > div { height: 1px; }
+@media (max-width: 40rem) { .defilement-double__haut { display: none !important; } }

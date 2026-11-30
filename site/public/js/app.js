@@ -839,3 +839,48 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/*
+ * Double barre de défilement horizontal (ex. tableau des inscriptions) : une barre en haut, synchronisée avec celle
+ * du bas. Sa largeur suit celle du tableau (colonnes affichées, filtres…). Elle disparaît si tout tient à l'écran.
+ */
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('defilementDouble', () => ({
+        largeur: 0,
+        visible: false,
+        observateur: null,
+
+        init() {
+            const mesurer = () => {
+                const bas = this.$refs.bas;
+                this.largeur = bas.scrollWidth;
+                this.visible = bas.scrollWidth > bas.clientWidth + 1;
+                this.$refs.haut.scrollLeft = bas.scrollLeft;
+            };
+
+            this.observateur = new ResizeObserver(mesurer);
+            this.observateur.observe(this.$refs.bas);
+            if (this.$refs.bas.firstElementChild) {
+                this.observateur.observe(this.$refs.bas.firstElementChild);
+            }
+            mesurer();
+        },
+
+        destroy() {
+            this.observateur?.disconnect();
+        },
+
+        // Chaque barre suit l'autre (la comparaison évite une boucle d'événements).
+        depuisHaut() {
+            if (this.$refs.bas.scrollLeft !== this.$refs.haut.scrollLeft) {
+                this.$refs.bas.scrollLeft = this.$refs.haut.scrollLeft;
+            }
+        },
+
+        depuisBas() {
+            if (this.$refs.haut.scrollLeft !== this.$refs.bas.scrollLeft) {
+                this.$refs.haut.scrollLeft = this.$refs.bas.scrollLeft;
+            }
+        },
+    }));
+});

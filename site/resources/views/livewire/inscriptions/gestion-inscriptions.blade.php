@@ -70,7 +70,11 @@
         </div>
     @endif
 
-    <div class="tableau-conteneur">
+    <div x-data="defilementDouble" class="defilement-double">
+    <div class="defilement-double__haut" x-ref="haut" x-show="visible" x-on:scroll="depuisHaut" aria-hidden="true">
+        <div :style="`width: ${largeur}px`"></div>
+    </div>
+    <div class="tableau-conteneur" x-ref="bas" x-on:scroll="depuisBas">
         <table class="tableau-inscriptions">
             <thead>
                 <tr wire:sort="trierColonnes">
@@ -130,6 +134,7 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
     </div>
 
     @if ($total > $lignes->count())
