@@ -144,6 +144,30 @@ class GestionAlbum extends Component
         $this->album()->forceFill(['couverture_id' => $photo->id])->save();
     }
 
+    /**
+     * Glisser-déposer : la photo prend la place indiquée (0 = première). Enregistré tout de suite.
+     * Mise à jour directe de la colonne « ordre », sans une entrée de journal par photo.
+     */
+    public function trierPhotos(int $photoId, int $position): void
+    {
+        $this->authorize('gerer-galerie');
+
+        $ids = $this->album()->photos()->pluck('id')->all();
+
+        if (! in_array($photoId, $ids, true)) {
+            return;
+        }
+
+        $ids = array_values(array_diff($ids, [$photoId]));
+        array_splice($ids, max(0, min($position, count($ids))), 0, [$photoId]);
+
+        DB::transaction(function () use ($ids): void {
+            foreach ($ids as $rang => $id) {
+                PhotoGalerie::whereKey($id)->update(['ordre' => $rang + 1]);
+            }
+        });
+    }
+
     public function supprimerPhoto(int $photoId): void
     {
         $this->authorize('gerer-galerie');

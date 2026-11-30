@@ -63,17 +63,20 @@
                 <button type="button" class="lien" wire:click="effacerErreurs">Effacer ces messages</button>
             @endif
 
-            <div class="grille-photos grille-photos--gestion">
+            @if ($photos->count() > 1)
+                <p class="discret">Glissez-déposez les photos pour changer leur ordre dans l’album (enregistré automatiquement).</p>
+            @endif
+            <div class="grille-photos grille-photos--gestion galerie-edition--triable" wire:sort="trierPhotos">
                 @forelse ($photos as $photo)
-                    <figure wire:key="photo-{{ $photo->id }}" @class(['est-couverture' => $album->couverture_id === $photo->id])>
+                    <figure wire:key="photo-{{ $photo->id }}" wire:sort:item="{{ $photo->id }}" title="Glissez pour changer l'ordre" @class(['est-couverture' => $album->couverture_id === $photo->id])>
                         <img src="{{ $photo->url(miniature: true) }}" alt="" loading="lazy">
                         <figcaption>
                             @if ($album->couverture_id === $photo->id)
                                 <span class="badge">★ Couverture</span>
                             @else
-                                <button type="button" class="lien" wire:click="choisirCouverture({{ $photo->id }})" title="Utiliser comme photo de couverture">☆ Couverture</button>
+                                <button type="button" class="lien" wire:sort:ignore wire:click="choisirCouverture({{ $photo->id }})" title="Utiliser comme photo de couverture">☆ Couverture</button>
                             @endif
-                            <button type="button" class="lien lien--danger" wire:click="supprimerPhoto({{ $photo->id }})"
+                            <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="supprimerPhoto({{ $photo->id }})"
                                     wire:confirm="Supprimer cette photo ?" title="Supprimer">✕</button>
                         </figcaption>
                     </figure>

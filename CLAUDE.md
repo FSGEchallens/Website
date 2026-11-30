@@ -108,7 +108,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - Les messages ne sont pas stockés.
   - **Galerie** (tables `albums` et `photos_galerie`) :
     - Pages `/galerie` (albums, du plus récent au plus ancien) et `/galerie/{slug}` (grille de miniatures et visionneuse Alpine `visionneuse` : grande photo, flèches, clavier, glisser, plein écran, diaporama réglable de 2 à 10 s par un curseur, mémorisé par le navigateur).
-    - Gestion sur `/gestion/galerie/…`, ouverte aux moniteurs, au comité et à l'administrateur (gate `gerer-galerie`). Jusqu'à 999 photos par album.
+    - Gestion sur `/gestion/galerie/…`, ouverte aux moniteurs, au comité et à l'administrateur (gate `gerer-galerie`). Jusqu'à 999 photos par album. Ordre des photos par glisser-déposer (`wire:sort`, méthode `trierPhotos`), enregistré tout de suite, sans entrée de journal par photo.
     - Les photos sont réduites par le navigateur (`reduireImage`), envoyées une par une (`envoiGalerie`), puis traitées par `App\Services\PhotosGalerie` : 1920 px et miniature 480 px. Elles sont stockées dans `storage/app/private/galerie/{album}` et servies par `/photos-galerie/{id}`.
     - Suppressions : corbeille (soft delete), restaurable depuis le journal (l'album revient avec ses photos). Effacement définitif par `model:prune` après `JOURNAL_CONSERVATION_JOURS`.
     - La page d'un album n'a pas de composant Livewire : elle charge `@livewireScripts` pour avoir Alpine.

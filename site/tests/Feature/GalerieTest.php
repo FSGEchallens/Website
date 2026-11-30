@@ -204,4 +204,27 @@ class GalerieTest extends TestCase
         $this->actingAs(User::factory()->avecRole(Role::Membre)->create())->get(route('galerie.gestion', $album))->assertForbidden();
         $this->actingAs($this->moniteur())->get(route('galerie.gestion', $album))->assertOk();
     }
+
+    public function test_glisser_deposer_pour_ordonner_les_photos_de_l_album(): void
+    {
+        $album = Album::factory()->create();
+        $a = PhotoGalerie::factory()->for($album)->create(['ordre' => 1]);
+        $b = PhotoGalerie::factory()->for($album)->create(['ordre' => 2]);
+        $c = PhotoGalerie::factory()->for($album)->create(['ordre' => 3]);
+        $autre = PhotoGalerie::factory()->create(['ordre' => 1]);
+
+        Livewire::actingAs($this->moniteur())
+            ->test(GestionAlbum::class, ['album' => $album])
+            ->assertSee('wire:sort="trierPhotos"', false)
+            ->call('trierPhotos', $c->id, 0)
+            // Une photo d'un autre album est ignorée.
+            ->call('trierPhotos', $autre->id, 0);
+
+        $this->assertSame([$c->id, $a->id, $b->id], $album->photos()->pluck('id')->all());
+        $this->assertSame(1, $autre->fresh()->ordre);
+
+        Livewire::actingAs(User::factory()->avecRole(Role::Membre)->create())
+            ->test(GestionAlbum::class, ['album' => $album])
+            ->assertForbidden();
+    }
 }
