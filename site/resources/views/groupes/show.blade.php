@@ -56,10 +56,14 @@
                      x-on:touchstart.passive="debutGlisser($event)" x-on:touchend="finGlisser($event)"
                      x-on:keydown.left="precedente()" x-on:keydown.right="suivante()" tabindex="0"
                      role="region" aria-roledescription="carrousel" aria-label="Photos du groupe {{ $groupe->nom }}">
+                    {{-- Chaque photo est affichée en entier (pas coupée) ; le fond est la même photo, floutée. --}}
                     @foreach ($groupe->photos as $index => $photo)
-                        <img src="{{ $groupe->urlPhoto($index) }}" alt="Photo {{ $index + 1 }} sur {{ $nombrePhotos }} du groupe {{ $groupe->nom }}"
-                             @class(['carrousel__photo', 'visible' => $index === 0]) :class="{ visible: index === {{ $index }} }"
-                             @if ($index > 0) loading="lazy" @endif>
+                        <div @class(['carrousel__photo', 'visible' => $index === 0]) :class="{ visible: index === {{ $index }} }">
+                            <img class="carrousel__fond" src="{{ $groupe->urlPhoto($index, miniature: true) }}" alt="" aria-hidden="true"
+                                 @if ($index > 0) loading="lazy" @endif>
+                            <img class="carrousel__image" src="{{ $groupe->urlPhoto($index) }}" alt="Photo {{ $index + 1 }} sur {{ $nombrePhotos }} du groupe {{ $groupe->nom }}"
+                                 @if ($index > 0) loading="lazy" @endif>
+                        </div>
                     @endforeach
                     @if ($nombrePhotos > 1)
                         <button type="button" class="carrousel__fleche carrousel__fleche--gauche" x-on:click="precedente(); demarrer()" aria-label="Photo précédente">‹</button>
