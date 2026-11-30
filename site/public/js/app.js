@@ -855,7 +855,9 @@ document.addEventListener('alpine:init', () => {
                 const bas = this.$refs.bas;
                 this.largeur = bas.scrollWidth;
                 this.visible = bas.scrollWidth > bas.clientWidth + 1;
-                this.$refs.haut.scrollLeft = bas.scrollLeft;
+                if (this.verrou === null) {
+                    this.$refs.haut.scrollLeft = bas.scrollLeft;
+                }
             };
 
             this.observateur = new ResizeObserver(mesurer);
@@ -870,17 +872,27 @@ document.addEventListener('alpine:init', () => {
             this.observateur?.disconnect();
         },
 
-        // Chaque barre suit l'autre (la comparaison évite une boucle d'événements).
-        depuisHaut() {
-            if (this.$refs.bas.scrollLeft !== this.$refs.haut.scrollLeft) {
-                this.$refs.bas.scrollLeft = this.$refs.haut.scrollLeft;
+        // La barre que l'on manipule commande l'autre ; l'événement « écho » de l'autre barre est ignoré
+        // (sinon les deux se corrigent en boucle à cause des arrondis de pixels et le tableau scintille).
+        verrou: null,
+        image: null,
+
+        synchroniser(source, cible) {
+            if (this.verrou !== null && this.verrou !== source) {
+                return;
             }
+            this.verrou = source;
+            cible.scrollLeft = source === 'haut' ? this.$refs.haut.scrollLeft : this.$refs.bas.scrollLeft;
+            cancelAnimationFrame(this.image);
+            this.image = requestAnimationFrame(() => requestAnimationFrame(() => { this.verrou = null; }));
+        },
+
+        depuisHaut() {
+            this.synchroniser('haut', this.$refs.bas);
         },
 
         depuisBas() {
-            if (this.$refs.haut.scrollLeft !== this.$refs.bas.scrollLeft) {
-                this.$refs.haut.scrollLeft = this.$refs.bas.scrollLeft;
-            }
+            this.synchroniser('bas', this.$refs.haut);
         },
     }));
 });

@@ -80,10 +80,10 @@
     </div>
 
     <div x-data="defilementDouble" class="defilement-double">
-    <div class="defilement-double__haut" x-ref="haut" x-show="visible" x-on:scroll="depuisHaut" aria-hidden="true">
+    <div class="defilement-double__haut" x-ref="haut" x-show="visible" x-on:scroll.passive="depuisHaut" aria-hidden="true">
         <div :style="`width: ${largeur}px`"></div>
     </div>
-    <div class="tableau-conteneur" x-ref="bas" x-on:scroll="depuisBas">
+    <div class="tableau-conteneur" x-ref="bas" x-on:scroll.passive="depuisBas">
         <table class="tableau-inscriptions">
             <thead>
                 <tr wire:sort="trierColonnes">
@@ -109,7 +109,7 @@
                         @endphp
                         <th wire:key="filtre-{{ $colonne }}" x-data="filtreColonne('{{ $colonne }}')"
                             x-on:click.outside="fermer($event)" x-on:keydown.escape="fermer()"
-                            x-on:scroll.window.capture="placer()" x-on:resize.window="placer()">
+                            x-on:scroll.window.capture.passive="placer()" x-on:resize.window="placer()">
                             <div @class(['filtre-champ', 'filtre-champ--actif' => $nbChoix > 0 || ($filtres[$colonne] ?? '') !== ''])>
                                 <input type="search" wire:model.live.debounce.300ms="filtres.{{ $colonne }}" x-on:focus="ouvrir()"
                                        aria-label="Filtrer : {{ $libelles[$colonne] }}" placeholder="{{ $nbChoix ? $nbChoix.' choisi'.($nbChoix > 1 ? 's' : '') : 'Filtrer' }}" autocomplete="off">
