@@ -175,7 +175,7 @@ class InscriptionsTest extends TestCase
             ->set('filtres', [])->set('choix', [])
             ->assertSee('Ancien')
             ->call('effacerFiltres')
-            ->assertSet('choix', ['statut' => ['Nouvelle']])
+            ->assertSet('choix', [])
             ->call('trierColonnes', 'nom', 0)
             ->call('basculerColonne', 'avs');
 

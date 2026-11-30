@@ -100,7 +100,7 @@ class GestionInscriptions extends Component
     {
         $this->filtres = [];
         $this->recherche = '';
-        $this->choix = self::choixParDefaut();
+        $this->choix = [];
     }
 
     public function ouvrirFiltre(string $colonne): void
