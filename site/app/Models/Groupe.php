@@ -27,7 +27,7 @@ class Groupe extends Model
 
     public const DOSSIER = 'groupes';
 
-    public const PHOTOS_MAX = 10;
+    public const PHOTOS_MAX = 20;
 
     public const LOGOS_PRESENTATION_MAX = 5;
 
