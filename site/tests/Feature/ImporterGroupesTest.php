@@ -90,6 +90,7 @@ class ImporterGroupesTest extends TestCase
         $this->assertSame('Echallens', $courtChamp->localite);
         // Carla est présentée sur la page sans créneau : moniteur secondaire.
         $this->assertSame([$anna->id, $carla->id], $cours->moniteurs);
+        $this->assertSame([$anna->id], $cours->idsMoniteursPrincipaux(), 'Indiquée sur le créneau : principale ; Carla : secondaire.');
         $this->assertSame('<p>COMPLET</p>', $cours->remarque);
         $this->assertSame(['Mardi 18:00–20:00', 'Jeudi 18:00–20:00'], $cours->sessions->map->libelleHoraire()->all());
 

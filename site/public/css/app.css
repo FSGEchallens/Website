@@ -811,3 +811,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .galerie-edition--triable figure:active { cursor: grabbing; }
 .galerie-edition--triable figure img { pointer-events: none; }
 .logos-edition.galerie-edition--triable figure { cursor: grab; }
+
+/* Moniteurs d'un cours : case « Principal » */
+.liste-moniteurs__nom { min-width: 10rem; font-weight: 600; }
+.liste-moniteurs__principal { font-size: .9rem; }

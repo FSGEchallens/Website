@@ -98,7 +98,7 @@ class GestionCours extends Component
 
         $this->ouvrir('cours', 0, $groupe->id, [
             'nom' => '', 'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [],
-            'moniteurs' => [], 'remarque' => '', 'actif' => true,
+            'moniteurs' => [], 'principaux' => [], 'remarque' => '', 'actif' => true,
         ]);
     }
 
@@ -109,7 +109,7 @@ class GestionCours extends Component
         $this->ouvrir('cours', $cours->id, $cours->groupe_id, [
             'nom' => (string) $cours->nom, 'jour' => (string) ($cours->jour ?? ''),
             'heure_debut' => substr((string) $cours->heure_debut, 0, 5), 'heure_fin' => substr((string) $cours->heure_fin, 0, 5),
-            'salles' => $cours->idsSalles(), 'moniteurs' => $cours->idsMoniteurs(),
+            'salles' => $cours->idsSalles(), 'moniteurs' => $cours->idsMoniteurs(), 'principaux' => $cours->idsMoniteursPrincipaux(),
             'remarque' => (string) $cours->remarque, 'actif' => $cours->actif,
         ]);
     }
@@ -119,7 +119,7 @@ class GestionCours extends Component
         $cours = Cours::findOrFail($coursId);
 
         $this->ouvrir('session', 0, $cours->id, [
-            'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [], 'moniteurs' => [], 'remarque' => '',
+            'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [], 'moniteurs' => [], 'principaux' => [], 'remarque' => '',
         ]);
     }
 
@@ -130,7 +130,7 @@ class GestionCours extends Component
         $this->ouvrir('session', $session->id, $session->cours_id, [
             'jour' => (string) $session->jour,
             'heure_debut' => substr((string) $session->heure_debut, 0, 5), 'heure_fin' => substr((string) $session->heure_fin, 0, 5),
-            'salles' => $session->idsSalles(), 'moniteurs' => $session->idsMoniteurs(), 'remarque' => (string) $session->remarque,
+            'salles' => $session->idsSalles(), 'moniteurs' => $session->idsMoniteurs(), 'principaux' => $session->idsMoniteursPrincipaux(), 'remarque' => (string) $session->remarque,
         ]);
     }
 
@@ -197,6 +197,11 @@ class GestionCours extends Component
 
         if ($id > 0 && ! in_array($id, $moniteurs, true) && $this->moniteursPossibles()->contains('id', $id)) {
             $moniteurs[] = $id;
+
+            // Le premier moniteur ajouté est coché « Principal » d'office.
+            if (($this->donnees['principaux'] ?? []) === []) {
+                $this->donnees['principaux'] = [$id];
+            }
         }
 
         $this->donnees['moniteurs'] = array_values($moniteurs);
@@ -252,24 +257,10 @@ class GestionCours extends Component
     public function retirerMoniteur(int $index): void
     {
         $moniteurs = $this->donnees['moniteurs'] ?? [];
+        $retire = (int) ($moniteurs[$index] ?? 0);
         unset($moniteurs[$index]);
         $this->donnees['moniteurs'] = array_values($moniteurs);
-    }
-
-    /**
-     * Met un moniteur en premier (moniteur principal).
-     */
-    public function rendrePrincipal(int $index): void
-    {
-        $moniteurs = $this->donnees['moniteurs'] ?? [];
-
-        if (isset($moniteurs[$index])) {
-            $id = $moniteurs[$index];
-            unset($moniteurs[$index]);
-            array_unshift($moniteurs, $id);
-        }
-
-        $this->donnees['moniteurs'] = array_values($moniteurs);
+        $this->donnees['principaux'] = array_values(array_diff(array_map('intval', $this->donnees['principaux'] ?? []), [$retire]));
     }
 
     public function enregistrer(): void
@@ -520,6 +511,8 @@ class GestionCours extends Component
             'donnees.salles.*' => ['integer', 'distinct', 'exists:salles,id'],
             'donnees.moniteurs' => ['array', 'max:10'],
             'donnees.moniteurs.*' => ['integer', 'distinct', 'exists:users,id'],
+            'donnees.principaux' => ['array'],
+            'donnees.principaux.*' => ['integer', Rule::in(array_map('intval', $this->donnees['moniteurs'] ?? []))],
             'donnees.remarque' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -536,6 +529,7 @@ class GestionCours extends Component
             'heure_fin' => $this->texteOuNull($d['heure_fin'] ?? null),
             'salles' => array_values(array_map('intval', $d['salles'] ?? [])),
             'moniteurs' => array_values(array_map('intval', $d['moniteurs'] ?? [])),
+            'moniteurs_principaux' => array_values(array_intersect(array_map('intval', $d['principaux'] ?? []), array_map('intval', $d['moniteurs'] ?? []))),
             'remarque' => $this->texteRiche($d['remarque'] ?? null),
         ];
     }

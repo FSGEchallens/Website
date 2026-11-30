@@ -312,7 +312,9 @@ class ImporterGroupes extends Command
                     'heure_debut' => $creneau['debut'],
                     'heure_fin' => $creneau['fin'],
                     'salles' => $this->idsSalles($creneau['salle']),
-                    'moniteurs' => $this->relierMoniteurs($creneau['moniteurs'], $page['contacts'], $groupe->nom),
+                    // Moniteurs indiqués sur le créneau : principaux.
+                    'moniteurs' => $equipe = $this->relierMoniteurs($creneau['moniteurs'], $page['contacts'], $groupe->nom),
+                    'moniteurs_principaux' => $equipe,
                     'remarque' => $this->paragraphe($creneau['remarque']),
                     'actif' => true,
                 ]);
@@ -332,7 +334,8 @@ class ImporterGroupes extends Command
         $cours = new Cours([
             'groupe_id' => $groupe->id,
             'salles' => $this->idsSalles($salleCommune),
-            'moniteurs' => $moniteursCommuns ? $this->relierMoniteurs($creneaux[0]['moniteurs'], $page['contacts'], $groupe->nom) : [],
+            'moniteurs' => $equipe = ($moniteursCommuns ? $this->relierMoniteurs($creneaux[0]['moniteurs'], $page['contacts'], $groupe->nom) : []),
+            'moniteurs_principaux' => $equipe,
             'remarque' => count($remarques) === 1 ? $this->paragraphe($creneaux[0]['remarque']) : null,
             'actif' => true,
         ]);
@@ -344,7 +347,8 @@ class ImporterGroupes extends Command
                 'heure_debut' => $creneau['debut'],
                 'heure_fin' => $creneau['fin'],
                 'salles' => $salleCommune === null ? $this->idsSalles($creneau['salle']) : [],
-                'moniteurs' => $moniteursCommuns ? [] : $this->relierMoniteurs($creneau['moniteurs'], $page['contacts'], $groupe->nom),
+                'moniteurs' => $equipe = ($moniteursCommuns ? [] : $this->relierMoniteurs($creneau['moniteurs'], $page['contacts'], $groupe->nom)),
+                'moniteurs_principaux' => $equipe,
                 'remarque' => count($remarques) === 1 ? null : $this->paragraphe($creneau['remarque']),
             ]);
             $session->forceFill(['ordre' => $index + 1])->save();
@@ -377,6 +381,7 @@ class ImporterGroupes extends Command
 
             if ($cible->idsMoniteurs() === []) {
                 $cible->moniteurs = $this->relierMoniteurs($creneau['moniteurs'], $page['contacts'], $groupe->nom);
+                $cible->moniteurs_principaux = $cible->moniteurs;
 
                 if ($cible->moniteurs !== []) {
                     $cible->save();

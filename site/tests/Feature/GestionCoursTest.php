@@ -105,13 +105,31 @@ class GestionCoursTest extends TestCase
             ->set('donnees.heure_fin', '18:30')
             ->set('donnees.salle', 'Echallens, Court-Champ 4')
             ->set('moniteurAAjouter', $second->id)->call('ajouterMoniteur')
+            // Le premier ajouté est coché « Principal » d'office.
+            ->assertSet('donnees.principaux', [$second->id])
             ->set('moniteurAAjouter', $principal->id)->call('ajouterMoniteur')
-            ->call('rendrePrincipal', 1)
+            ->assertSee('Principal')
+            // Plusieurs moniteurs principaux possibles.
+            ->set('donnees.principaux', [(string) $second->id, (string) $principal->id])
             ->call('enregistrer')
             ->assertHasNoErrors();
 
         $cours = Cours::firstOrFail();
-        $this->assertSame([$principal->id, $second->id], $cours->moniteurs);
+        $this->assertSame([$second->id, $principal->id], $cours->moniteurs);
+        $this->assertSame([$second->id, $principal->id], $cours->idsMoniteursPrincipaux());
+        $this->assertTrue($cours->estMoniteurPrincipal($principal->id));
+
+        // Décocher puis retirer un moniteur.
+        $composant->call('modifierCours', $cours->id)
+            ->assertSet('donnees.principaux', [$second->id, $principal->id])
+            ->set('donnees.principaux', [(string) $principal->id])
+            ->call('retirerMoniteur', 0)
+            ->assertSet('donnees.moniteurs', [$principal->id])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertSame([$principal->id], $cours->fresh()->moniteurs);
+        $this->assertSame([$principal->id], $cours->fresh()->idsMoniteursPrincipaux());
         $this->assertSame('Lundi 17:30–18:30', $cours->libelleHoraire());
         $this->assertTrue(JournalModification::where('sujet_type', Cours::class)->exists());
     }

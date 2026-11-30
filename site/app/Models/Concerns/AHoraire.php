@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 /**
  * Jour, heures, salles et moniteurs d'un cours ou d'une session.
  * `salles` est une liste d'identifiants de salles (une ou plusieurs).
- * `moniteurs` est une liste ordonnée d'identifiants de membres : le premier est le moniteur principal.
+ * `moniteurs` est une liste ordonnée d'identifiants de membres ; `moniteurs_principaux` ceux cochés « Principal » (un ou plusieurs).
  */
 trait AHoraire
 {
@@ -50,7 +50,22 @@ trait AHoraire
     }
 
     /**
-     * Moniteurs dans l'ordre enregistré (le premier est le principal).
+     * Moniteurs cochés « Principal » (il peut y en avoir plusieurs).
+     *
+     * @return array<int, int>
+     */
+    public function idsMoniteursPrincipaux(): array
+    {
+        return array_values(array_intersect(array_map('intval', $this->moniteurs_principaux ?? []), $this->idsMoniteurs()));
+    }
+
+    public function estMoniteurPrincipal(int $id): bool
+    {
+        return in_array($id, $this->idsMoniteursPrincipaux(), true);
+    }
+
+    /**
+     * Moniteurs dans l'ordre enregistré.
      *
      * @param  Collection<int, User>|null  $membres  membres déjà chargés (évite une requête par ligne)
      * @return Collection<int, User>

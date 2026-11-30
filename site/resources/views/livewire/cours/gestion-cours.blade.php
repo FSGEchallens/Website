@@ -355,13 +355,10 @@
                                 <ul class="liste-moniteurs">
                                     @foreach ($donnees['moniteurs'] as $index => $id)
                                         <li wire:key="moniteur-{{ $id }}">
-                                            {{ $parId->get($id)?->nomComplet() ?? $moniteursPossibles->firstWhere('id', $id)?->nomComplet() ?? 'Membre introuvable' }}
-                                            @if ($index === 0)
-                                                <span class="badge badge--comite-page">principal</span>
-                                            @else
-                                                <span class="badge">secondaire</span>
-                                                <button type="button" class="lien" wire:click="rendrePrincipal({{ $index }})">rendre principal</button>
-                                            @endif
+                                            <span class="liste-moniteurs__nom">{{ $parId->get($id)?->nomComplet() ?? $moniteursPossibles->firstWhere('id', $id)?->nomComplet() ?? 'Membre introuvable' }}</span>
+                                            <label class="case liste-moniteurs__principal">
+                                                <input type="checkbox" value="{{ $id }}" wire:model.live="donnees.principaux"> Principal
+                                            </label>
                                             <button type="button" class="lien lien--danger" wire:click="retirerMoniteur({{ $index }})">retirer</button>
                                         </li>
                                     @endforeach
@@ -378,7 +375,7 @@
                                 </select>
                                 <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="ajouterMoniteur">Ajouter</button>
                             </div>
-                            <div class="aide">Tous les membres de la société sont proposés. Le premier est le moniteur principal.</div>
+                            <div class="aide">Tous les membres de la société sont proposés. Cochez « Principal » pour le ou les moniteurs principaux (plusieurs possibles).</div>
                             @error('donnees.moniteurs.*') <div class="erreur">{{ $message }}</div> @enderror
                         </fieldset>
 

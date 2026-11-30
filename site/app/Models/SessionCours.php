@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Session d'un cours qui a plusieurs entraînements par semaine (ex. lundi et jeudi).
  * Salle et moniteurs vides = ceux du cours.
  */
-#[Fillable(['cours_id', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'remarque'])]
+#[Fillable(['cours_id', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'moniteurs_principaux', 'remarque'])]
 class SessionCours extends Model
 {
     /** @use HasFactory<SessionCoursFactory> */
@@ -31,6 +31,7 @@ class SessionCours extends Model
             'jour' => 'integer',
             'salles' => 'array',
             'moniteurs' => 'array',
+            'moniteurs_principaux' => 'array',
             'ordre' => 'integer',
         ];
     }
@@ -71,7 +72,7 @@ class SessionCours extends Model
     {
         return [
             'jour' => 'Jour', 'heure_debut' => 'Début', 'heure_fin' => 'Fin', 'salles' => 'Salles',
-            'moniteurs' => 'Moniteurs', 'remarque' => 'Remarque', 'ordre' => 'Ordre',
+            'moniteurs' => 'Moniteurs', 'moniteurs_principaux' => 'Moniteurs principaux', 'remarque' => 'Remarque', 'ordre' => 'Ordre',
         ];
     }
 }
