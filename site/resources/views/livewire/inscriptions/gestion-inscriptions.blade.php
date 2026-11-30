@@ -127,9 +127,6 @@
                                             <p class="discret">… et {{ $proposeesEnTrop }} autres : tapez pour affiner.</p>
                                         @endif
                                     </div>
-                                    @if ($nbChoix > 0)
-                                        <p class="discret filtre-liste__aide">Valeurs cochées : seules celles-ci sont affichées. Le texte tapé sert alors à chercher dans la liste.</p>
-                                    @endif
                                 </div>
                             @endif
                         </th>

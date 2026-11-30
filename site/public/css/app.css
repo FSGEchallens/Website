@@ -865,4 +865,3 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .filtre-liste label.case:hover { background: #f6f9f2; }
 .filtre-liste label.case input[type="checkbox"] { width: auto; min-width: 0; height: auto; margin: 0; padding: 0; flex: 0 0 auto; }
 .filtre-liste label.case span:first-of-type { overflow-wrap: anywhere; }
-.filtre-liste__aide { margin: .3rem .2rem 0; font-size: .78rem; }
