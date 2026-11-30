@@ -352,14 +352,18 @@
                                     @endif
                                 </p>
                             @else
-                                <ul class="liste-moniteurs">
+                                {{-- Glisser-déposer (ou flèches) pour l'ordre des moniteurs, repris sur la page publique. --}}
+                                <ul class="liste-moniteurs liste-moniteurs--triable" wire:sort="trierMoniteurs">
                                     @foreach ($donnees['moniteurs'] as $index => $id)
-                                        <li wire:key="moniteur-{{ $id }}">
+                                        <li wire:key="moniteur-{{ $id }}" wire:sort:item="{{ $id }}">
+                                            <span class="liste-moniteurs__poignee" aria-hidden="true" title="Glissez pour changer l'ordre">⠿</span>
+                                            <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerMoniteur({{ $index }}, -1)" @disabled($loop->first) title="Monter" aria-label="Monter">↑</button>
+                                            <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerMoniteur({{ $index }}, 1)" @disabled($loop->last) title="Descendre" aria-label="Descendre">↓</button>
                                             <span class="liste-moniteurs__nom">{{ $parId->get($id)?->nomComplet() ?? $moniteursPossibles->firstWhere('id', $id)?->nomComplet() ?? 'Membre introuvable' }}</span>
-                                            <label class="case liste-moniteurs__principal">
+                                            <label class="case liste-moniteurs__principal" wire:sort:ignore>
                                                 <input type="checkbox" value="{{ $id }}" wire:model.live="donnees.principaux"> Principal
                                             </label>
-                                            <button type="button" class="lien lien--danger" wire:click="retirerMoniteur({{ $index }})">retirer</button>
+                                            <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerMoniteur({{ $index }})">retirer</button>
                                         </li>
                                     @endforeach
                                 </ul>
@@ -375,7 +379,7 @@
                                 </select>
                                 <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="ajouterMoniteur">Ajouter</button>
                             </div>
-                            <div class="aide">Tous les membres de la société sont proposés. Cochez « Principal » pour le ou les moniteurs principaux (plusieurs possibles).</div>
+                            <div class="aide">Tous les membres de la société sont proposés. Cochez « Principal » pour le ou les moniteurs principaux (plusieurs possibles). Glissez-déposez (ou ↑ ↓) pour l’ordre d’affichage.</div>
                             @error('donnees.moniteurs.*') <div class="erreur">{{ $message }}</div> @enderror
                         </fieldset>
 

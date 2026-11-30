@@ -815,3 +815,5 @@ tr.ligne-choisie td { background: #f1f7ec; }
 /* Moniteurs d'un cours : case « Principal » */
 .liste-moniteurs__nom { min-width: 10rem; font-weight: 600; }
 .liste-moniteurs__principal { font-size: .9rem; }
+.liste-moniteurs--triable li { cursor: grab; background: #fff; border: 1px solid var(--gris-clair); border-radius: 6px; padding: .3rem .5rem; margin-bottom: .3rem; }
+.liste-moniteurs__poignee { color: var(--gris); font-size: 1.1rem; cursor: grab; }

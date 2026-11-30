@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Cours;
 
+use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Cours;
 use App\Models\Groupe;
 use App\Models\Salle;
@@ -28,7 +29,7 @@ use Livewire\WithFileUploads;
 #[Title('Groupes')]
 class GestionCours extends Component
 {
-    use WithFileUploads;
+    use TrieParGlisser, WithFileUploads;
 
     /** Élément en cours de modification : « groupe », « cours » ou « session » (null = pas de fenêtre ouverte). */
     #[Locked]
@@ -252,6 +253,28 @@ class GestionCours extends Component
     {
         $this->donnees['salles'] = array_values(array_diff(array_map('intval', $this->donnees['salles'] ?? []), $this->sallesRefusees));
         $this->sallesRefusees = [];
+    }
+
+    /**
+     * Glisser-déposer d'un moniteur : il prend la place indiquée (0 = premier). L'ordre est celui de la page publique.
+     */
+    public function trierMoniteurs(int $id, int $position): void
+    {
+        $this->donnees['moniteurs'] = array_map('intval', $this->placerDansListe($this->donnees['moniteurs'] ?? [], $id, $position));
+    }
+
+    /**
+     * Monte (-1) ou descend (+1) un moniteur dans la liste.
+     */
+    public function deplacerMoniteur(int $index, int $sens): void
+    {
+        $moniteurs = $this->donnees['moniteurs'] ?? [];
+        $cible = $index + ($sens < 0 ? -1 : 1);
+
+        if (isset($moniteurs[$index], $moniteurs[$cible])) {
+            [$moniteurs[$index], $moniteurs[$cible]] = [$moniteurs[$cible], $moniteurs[$index]];
+            $this->donnees['moniteurs'] = array_values($moniteurs);
+        }
     }
 
     public function retirerMoniteur(int $index): void

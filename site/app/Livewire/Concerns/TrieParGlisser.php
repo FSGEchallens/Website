@@ -9,12 +9,13 @@ namespace App\Livewire\Concerns;
 trait TrieParGlisser
 {
     /**
-     * @param  array<int, string>  $liste
-     * @return array<int, string>
+     * @param  array<int, string|int>  $liste
+     * @return array<int, string|int>
      */
-    protected function placerDansListe(array $liste, string $element, int $position): array
+    protected function placerDansListe(array $liste, string|int $element, int $position): array
     {
-        $sans = array_values(array_filter($liste, fn ($valeur) => $valeur !== $element));
+        $sans = array_values(array_filter($liste, fn ($valeur) => (string) $valeur !== (string) $element));
+        $element = current(array_filter($liste, fn ($valeur) => (string) $valeur === (string) $element)) ?: $element;
 
         if (count($sans) === count($liste)) {
             return $liste;

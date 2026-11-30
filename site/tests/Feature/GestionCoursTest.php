@@ -230,6 +230,28 @@ class GestionCoursTest extends TestCase
         $this->assertNull($cours->fresh()->jour, 'Ignoré pour un cours avec sessions.');
     }
 
+    public function test_trier_les_moniteurs(): void
+    {
+        [$a, $b, $c] = User::factory()->count(3)->avecRole(Role::Moniteur)->create()->all();
+        $cours = Cours::factory()->create(['moniteurs' => [$a->id, $b->id, $c->id], 'moniteurs_principaux' => [$a->id]]);
+
+        Livewire::actingAs($this->comite())
+            ->test(GestionCours::class)
+            ->call('modifierCours', $cours->id)
+            ->assertSee('wire:sort="trierMoniteurs"', false)
+            // Glisser-déposer : C en premier.
+            ->call('trierMoniteurs', $c->id, 0)
+            ->assertSet('donnees.moniteurs', [$c->id, $a->id, $b->id])
+            // Flèche : A descend d'un cran.
+            ->call('deplacerMoniteur', 1, 1)
+            ->assertSet('donnees.moniteurs', [$c->id, $b->id, $a->id])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertSame([$c->id, $b->id, $a->id], $cours->fresh()->moniteurs);
+        $this->assertSame([$a->id], $cours->fresh()->idsMoniteursPrincipaux(), 'Les coches « Principal » ne bougent pas.');
+    }
+
     public function test_horaire_d_une_session_obligatoire_et_fin_apres_debut(): void
     {
         $cours = Cours::factory()->create();
