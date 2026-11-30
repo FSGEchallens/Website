@@ -108,8 +108,7 @@
                             $nbChoix = count($choix[$colonne] ?? []);
                         @endphp
                         <th wire:key="filtre-{{ $colonne }}" x-data="filtreColonne('{{ $colonne }}')"
-                            x-on:click.outside="fermer($event)" x-on:keydown.escape="fermer()"
-                            x-on:scroll.window.capture.passive="placer()" x-on:resize.window="placer()">
+                            x-on:click.outside="fermer($event)" x-on:keydown.escape="fermer()">
                             <div @class(['filtre-champ', 'filtre-champ--actif' => $nbChoix > 0 || ($filtres[$colonne] ?? '') !== ''])>
                                 <input type="search" wire:model.live.debounce.300ms="filtres.{{ $colonne }}" x-on:focus="ouvrir()"
                                        aria-label="Filtrer : {{ $libelles[$colonne] }}" placeholder="{{ $nbChoix ? $nbChoix.' choisi'.($nbChoix > 1 ? 's' : '') : 'Filtrer' }}" autocomplete="off">

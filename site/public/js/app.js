@@ -845,56 +845,65 @@ document.addEventListener('alpine:init', () => {
  * du bas. Sa largeur suit celle du tableau (colonnes affichées, filtres…). Elle disparaît si tout tient à l'écran.
  */
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('defilementDouble', () => ({
-        largeur: 0,
-        visible: false,
-        observateur: null,
+    window.Alpine.data('defilementDouble', () => {
+        // Hors de l'état réactif d'Alpine : changé à chaque mouvement, il ne doit rien redessiner.
+        const etat = { verrou: null, image: null, observateur: null };
 
-        init() {
-            const mesurer = () => {
-                const bas = this.$refs.bas;
-                this.largeur = bas.scrollWidth;
-                this.visible = bas.scrollWidth > bas.clientWidth + 1;
-                if (this.verrou === null) {
-                    this.$refs.haut.scrollLeft = bas.scrollLeft;
+        return {
+            largeur: 0,
+            visible: false,
+
+            init() {
+                const mesurer = () => {
+                    const bas = this.$refs.bas;
+                    const largeur = bas.scrollWidth;
+                    const visible = largeur > bas.clientWidth + 1;
+                    if (largeur !== this.largeur) {
+                        this.largeur = largeur;
+                    }
+                    if (visible !== this.visible) {
+                        this.visible = visible;
+                    }
+                    if (etat.verrou === null) {
+                        this.$refs.haut.scrollLeft = bas.scrollLeft;
+                    }
+                };
+
+                etat.observateur = new ResizeObserver(mesurer);
+                etat.observateur.observe(this.$refs.bas);
+                if (this.$refs.bas.firstElementChild) {
+                    etat.observateur.observe(this.$refs.bas.firstElementChild);
                 }
-            };
+                mesurer();
+            },
 
-            this.observateur = new ResizeObserver(mesurer);
-            this.observateur.observe(this.$refs.bas);
-            if (this.$refs.bas.firstElementChild) {
-                this.observateur.observe(this.$refs.bas.firstElementChild);
-            }
-            mesurer();
-        },
+            destroy() {
+                etat.observateur?.disconnect();
+            },
 
-        destroy() {
-            this.observateur?.disconnect();
-        },
+            // La barre que l'on manipule commande l'autre ; l'événement « écho » de l'autre barre est ignoré
+            // (sinon les deux se corrigent en boucle à cause des arrondis de pixels et le tableau scintille).
+            synchroniser(source, origine, cible) {
+                if (etat.verrou !== null && etat.verrou !== source) {
+                    return;
+                }
+                etat.verrou = source;
+                if (cible.scrollLeft !== origine.scrollLeft) {
+                    cible.scrollLeft = origine.scrollLeft;
+                }
+                cancelAnimationFrame(etat.image);
+                etat.image = requestAnimationFrame(() => requestAnimationFrame(() => { etat.verrou = null; }));
+            },
 
-        // La barre que l'on manipule commande l'autre ; l'événement « écho » de l'autre barre est ignoré
-        // (sinon les deux se corrigent en boucle à cause des arrondis de pixels et le tableau scintille).
-        verrou: null,
-        image: null,
+            depuisHaut() {
+                this.synchroniser('haut', this.$refs.haut, this.$refs.bas);
+            },
 
-        synchroniser(source, cible) {
-            if (this.verrou !== null && this.verrou !== source) {
-                return;
-            }
-            this.verrou = source;
-            cible.scrollLeft = source === 'haut' ? this.$refs.haut.scrollLeft : this.$refs.bas.scrollLeft;
-            cancelAnimationFrame(this.image);
-            this.image = requestAnimationFrame(() => requestAnimationFrame(() => { this.verrou = null; }));
-        },
-
-        depuisHaut() {
-            this.synchroniser('haut', this.$refs.bas);
-        },
-
-        depuisBas() {
-            this.synchroniser('bas', this.$refs.haut);
-        },
-    }));
+            depuisBas() {
+                this.synchroniser('bas', this.$refs.bas, this.$refs.haut);
+            },
+        };
+    });
 });
 
 
@@ -903,37 +912,61 @@ document.addEventListener('alpine:init', () => {
  * pour le filtre ouvert seulement). La liste est placée en position fixe pour ne pas être coupée par le tableau.
  */
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('filtreColonne', (colonne) => ({
-        position: '',
+    window.Alpine.data('filtreColonne', (colonne) => {
+        // Écoute du défilement et du redimensionnement uniquement pendant que cette liste est ouverte.
+        let ecoute = null;
 
-        ouvrir() {
-            this.placer(true);
-            if (this.$wire.filtreOuvert !== colonne) {
-                this.$wire.ouvrirFiltre(colonne);
-            }
-        },
+        return {
+            position: '',
 
-        fermer(evenement = null) {
-            // Un clic dans une autre liste ouverte (ou dans celle-ci) ne ferme pas.
-            if (evenement && this.$el.contains(evenement.target)) {
-                return;
-            }
-            if (this.$wire.filtreOuvert === colonne) {
-                this.$wire.fermerFiltre(colonne);
-            }
-        },
+            ouvrir() {
+                this.placer(true);
+                if (ecoute === null) {
+                    ecoute = () => this.placer();
+                    window.addEventListener('scroll', ecoute, { capture: true, passive: true });
+                    window.addEventListener('resize', ecoute, { passive: true });
+                }
+                if (this.$wire.filtreOuvert !== colonne) {
+                    this.$wire.ouvrirFiltre(colonne);
+                }
+            },
 
-        placer(force = false) {
-            if (! force && this.$wire.filtreOuvert !== colonne) {
-                return;
-            }
-            // Juste sous le champ du filtre, sans sortir de l'écran ; hauteur limitée à la place disponible.
-            // $root = la cellule du filtre ($el serait l'élément cliqué : le champ ou la flèche).
-            const champ = (this.$root.querySelector('.filtre-champ') || this.$root).getBoundingClientRect();
-            const largeur = Math.min(Math.max(champ.width, 260), window.innerWidth - 16);
-            const gauche = Math.max(8, Math.min(champ.left, window.innerWidth - largeur - 8));
-            const hauteur = Math.max(160, Math.min(380, window.innerHeight - champ.bottom - 12));
-            this.position = `top: ${champ.bottom + 2}px; left: ${gauche}px; width: ${largeur}px; max-height: ${hauteur}px;`;
-        },
-    }));
+            arreterEcoute() {
+                if (ecoute !== null) {
+                    window.removeEventListener('scroll', ecoute, { capture: true });
+                    window.removeEventListener('resize', ecoute);
+                    ecoute = null;
+                }
+            },
+
+            destroy() {
+                this.arreterEcoute();
+            },
+
+            fermer(evenement = null) {
+                // Un clic dans la cellule (champ, flèche ou liste) ne ferme pas.
+                if (evenement && this.$root.contains(evenement.target)) {
+                    return;
+                }
+                this.arreterEcoute();
+                if (this.$wire.filtreOuvert === colonne) {
+                    this.$wire.fermerFiltre(colonne);
+                }
+            },
+
+            placer(force = false) {
+                if (! force && this.$wire.filtreOuvert !== colonne) {
+                    this.arreterEcoute();
+
+                    return;
+                }
+                // $root = la cellule du filtre ($el serait l'élément cliqué : le champ ou la flèche).
+                const champ = (this.$root.querySelector('.filtre-champ') || this.$root).getBoundingClientRect();
+                const largeur = Math.min(Math.max(champ.width, 260), window.innerWidth - 16);
+                const gauche = Math.max(8, Math.min(champ.left, window.innerWidth - largeur - 8));
+                const hauteur = Math.max(160, Math.min(380, window.innerHeight - champ.bottom - 12));
+                this.position = `top: ${champ.bottom + 2}px; left: ${gauche}px; width: ${largeur}px; max-height: ${hauteur}px;`;
+            },
+        };
+    });
 });

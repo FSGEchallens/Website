@@ -874,3 +874,5 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .options-liste { margin: .75rem 0; }
 .case-simple { display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; }
 .case-simple input { width: auto; margin: 0; }
+/* Défilement horizontal du tableau des inscriptions : pas de geste « page précédente » ni d'effet élastique */
+.defilement-double__haut, .defilement-double .tableau-conteneur { overscroll-behavior-x: contain; }
