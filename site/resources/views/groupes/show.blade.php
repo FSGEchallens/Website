@@ -33,9 +33,6 @@
                 @endif
             </ul>
         </div>
-        <div class="actions">
-            <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
-        </div>
     </header>
 
     @can('modifier-page-groupe', $groupe)
