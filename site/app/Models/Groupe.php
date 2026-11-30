@@ -31,6 +31,11 @@ class Groupe extends Model
 
     public const LOGOS_PRESENTATION_MAX = 5;
 
+    /** Délai entre deux photos du diaporama, en secondes. */
+    public const DELAI_MIN = 1;
+
+    public const DELAI_MAX = 10;
+
     /** Catégories pour le menu « Les groupes ». */
     public const CATEGORIES = ['parents-enfants' => 'Parents-enfants', 'jeunesse' => 'Jeunesse', 'adulte' => 'Adulte'];
 
@@ -125,6 +130,7 @@ class Groupe extends Model
         return [
             'prix' => 'decimal:2',
             'photos' => 'array',
+            'delai_diaporama' => 'integer',
             'logos_presentation' => 'array',
             'ordre' => 'integer',
             'visible' => 'boolean',
@@ -175,7 +181,7 @@ class Groupe extends Model
         return [
             'nom' => 'Nom', 'slug' => 'Adresse de la page', 'categorie' => 'Catégorie', 'description' => 'Description',
             'age' => 'Âge', 'prerequis' => 'Prérequis', 'concours' => 'Concours et manifestations', 'prix' => 'Prix',
-            'infos_tarif' => 'Informations du tarif', 'logo' => 'Logo', 'photos' => 'Photos', 'logos_presentation' => 'Logos sous la présentation', 'ordre' => 'Ordre', 'visible' => 'Affiché',
+            'infos_tarif' => 'Informations du tarif', 'logo' => 'Logo', 'photos' => 'Photos', 'delai_diaporama' => 'Délai du diaporama (s)', 'logos_presentation' => 'Logos sous la présentation', 'ordre' => 'Ordre', 'visible' => 'Affiché',
         ];
     }
 }

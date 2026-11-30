@@ -33,6 +33,9 @@ class EditionPageGroupe extends Component
 
     public string $concours = '';
 
+    /** Délai entre deux photos du diaporama (secondes). */
+    public int $delai_diaporama = 5;
+
     /** @var array<int, string> photos déjà enregistrées et gardées, dans l'ordre */
     public array $photos = [];
 
@@ -55,6 +58,7 @@ class EditionPageGroupe extends Component
         $this->prerequis = (string) $groupe->prerequis;
         $this->concours = (string) $groupe->concours;
         $this->photos = $groupe->photos ?? [];
+        $this->delai_diaporama = $groupe->delai_diaporama ?? 5;
         $this->logos = $groupe->logos_presentation ?? [];
     }
 
@@ -123,6 +127,7 @@ class EditionPageGroupe extends Component
             'description' => ['nullable', 'string', 'max:50000'],
             'prerequis' => ['nullable', 'string', 'max:5000'],
             'concours' => ['nullable', 'string', 'max:10000'],
+            'delai_diaporama' => ['required', 'integer', 'between:'.Groupe::DELAI_MIN.','.Groupe::DELAI_MAX],
             'nouvellesPhotos' => ['array', 'max:'.Groupe::PHOTOS_MAX],
             'nouvellesPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
             'nouveauxLogos' => ['array', 'max:'.Groupe::LOGOS_PRESENTATION_MAX],
@@ -176,6 +181,7 @@ class EditionPageGroupe extends Component
                 'prerequis' => $this->texteRiche($this->prerequis),
                 'concours' => $this->texteRiche($this->concours),
             ]);
+            $groupe->delai_diaporama = $this->delai_diaporama;
 
             foreach (array_diff($photosExistantes, $photosGardees) as $photoRetiree) {
                 $medias->supprimerPhoto($groupe, $photoRetiree);

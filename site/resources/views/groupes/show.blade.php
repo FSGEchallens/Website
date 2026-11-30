@@ -52,7 +52,7 @@
         <div class="groupe-page__principal">
             @if ($groupe->photos)
                 @php $nombrePhotos = count($groupe->photos); @endphp
-                <div class="carrousel" x-data="carrousel({{ $nombrePhotos }})" x-on:mouseenter="arreter()" x-on:mouseleave="demarrer()"
+                <div class="carrousel" x-data="carrousel({{ $nombrePhotos }}, {{ $groupe->delai_diaporama ?? 5 }})" x-on:mouseenter="arreter()" x-on:mouseleave="demarrer()"
                      x-on:touchstart.passive="debutGlisser($event)" x-on:touchend="finGlisser($event)"
                      x-on:keydown.left="precedente()" x-on:keydown.right="suivante()" tabindex="0"
                      role="region" aria-roledescription="carrousel" aria-label="Photos du groupe {{ $groupe->nom }}">

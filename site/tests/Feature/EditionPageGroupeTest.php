@@ -79,6 +79,28 @@ class EditionPageGroupeTest extends TestCase
         $this->get($groupe->urlLogoPresentation(1))->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
+    public function test_delai_du_diaporama_de_1_a_10_secondes(): void
+    {
+        Storage::fake('local');
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $groupe = Groupe::factory()->create();
+        Cours::factory()->for($groupe)->create(['moniteurs' => [$moniteur->id]]);
+
+        Livewire::actingAs($moniteur)
+            ->test(EditionPageGroupe::class, ['groupe' => $groupe])
+            ->assertSet('delai_diaporama', 5)
+            ->set('delai_diaporama', 11)
+            ->call('enregistrer')
+            ->assertHasErrors('delai_diaporama')
+            ->set('delai_diaporama', 3)
+            ->set('nouvellesPhotos', [UploadedFile::fake()->image('a.jpg', 1600, 900), UploadedFile::fake()->image('b.jpg', 1600, 900)])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertSame(3, $groupe->fresh()->delai_diaporama);
+        $this->get(route('groupes.show', $groupe->slug))->assertSee('x-data="carrousel(2, 3)"', false);
+    }
+
     public function test_le_moniteur_d_une_session_peut_aussi_modifier(): void
     {
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();

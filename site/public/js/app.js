@@ -781,13 +781,14 @@ document.addEventListener('alpine:init', () => {
 });
 
 /*
- * Carrousel de photos (page d'un groupe) : défilement automatique toutes les 5 s, flèches, points,
+ * Carrousel de photos (page d'un groupe) : défilement automatique (délai réglable de 1 à 10 s), flèches, points,
  * glisser du doigt et clavier. Le défilement s'arrête au survol et si l'utilisateur préfère moins d'animations.
  */
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('carrousel', (nombre) => ({
+    window.Alpine.data('carrousel', (nombre, delai = 5) => ({
         index: 0,
         nombre,
+        delai,
         minuterie: null,
         departGlisser: null,
 
@@ -799,7 +800,7 @@ document.addEventListener('alpine:init', () => {
             this.arreter();
 
             if (this.nombre > 1 && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                this.minuterie = setInterval(() => this.suivante(), 5000);
+                this.minuterie = setInterval(() => this.suivante(), Math.min(10, Math.max(1, this.delai)) * 1000);
             }
         },
 

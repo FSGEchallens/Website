@@ -29,6 +29,7 @@ class GroupeFactory extends Factory
             'prix' => 200,
             'infos_tarif' => "<ul><li>3 cours d'essai</li><li>Assurance</li></ul>",
             'visible' => true,
+            'delai_diaporama' => 5,
         ];
     }
 }

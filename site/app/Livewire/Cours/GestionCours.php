@@ -50,6 +50,9 @@ class GestionCours extends Component
 
     public bool $retirerLogo = false;
 
+    /** Délai entre deux photos du diaporama (secondes). */
+    public int $delaiDiaporama = 5;
+
     /** @var array<int, string> photos du groupe déjà enregistrées et gardées, dans l'ordre */
     public array $photosGroupe = [];
 
@@ -86,6 +89,7 @@ class GestionCours extends Component
         ]);
 
         $this->photosGroupe = $groupe->photos ?? [];
+        $this->delaiDiaporama = $groupe->delai_diaporama ?? 5;
     }
 
     public function nouveauCours(int $groupeId): void
@@ -362,6 +366,7 @@ class GestionCours extends Component
             'donnees.infos_tarif' => ['nullable', 'string', 'max:10000'],
             'donnees.visible' => ['boolean'],
             'logoGroupe' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+            'delaiDiaporama' => ['required', 'integer', 'between:'.Groupe::DELAI_MIN.','.Groupe::DELAI_MAX],
             'nouvellesPhotosGroupe' => ['array', 'max:'.Groupe::PHOTOS_MAX],
             'nouvellesPhotosGroupe.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
         ]);
@@ -410,6 +415,7 @@ class GestionCours extends Component
             }
 
             $groupe->photos = $photosGardees === [] ? null : $photosGardees;
+            $groupe->delai_diaporama = $this->delaiDiaporama;
 
             if ($this->logoGroupe !== null) {
                 $groupe->logo = $medias->enregistrerLogo($groupe, $this->logoGroupe);
@@ -532,7 +538,7 @@ class GestionCours extends Component
         $this->parentId = $parentId;
         $this->donnees = $donnees;
         $this->moniteurAAjouter = null;
-        $this->reset('logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe');
+        $this->reset('logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe', 'delaiDiaporama');
     }
 
     private function terminer(string $message): void

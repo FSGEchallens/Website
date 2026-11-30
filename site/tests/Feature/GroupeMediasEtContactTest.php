@@ -45,7 +45,7 @@ class GroupeMediasEtContactTest extends TestCase
         $this->get($groupe->urlPhoto(1, miniature: true))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 
         $this->get(route('groupes.show', $groupe->slug))
-            ->assertSee('x-data="carrousel(2)"', false)
+            ->assertSee('x-data="carrousel(2, 5)"', false)
             ->assertSee($groupe->urlLogo(), false);
 
         // Photos d'un groupe masqué : réservées au comité.
