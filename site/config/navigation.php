@@ -39,6 +39,7 @@ return [
             ['libelle' => 'Bâtiments et salles', 'route' => 'salles.gestion', 'actif' => 'salles.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Mes cours', 'liens' => [
+            ['libelle' => 'Inscriptions', 'route' => 'inscriptions.gestion', 'actif' => 'inscriptions.*', 'role' => 'moniteur'],
             ['libelle' => 'Mes groupes', 'route' => 'groupes.mes-groupes', 'actif' => 'groupes.mes-groupes', 'role' => 'moniteur'],
         ]],
         ['titre' => 'Concours et photos', 'liens' => [

@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('gerer-galerie', fn (User $user) => $user->aAuMoins(Role::Moniteur));
 
         // Groupes, cours et sessions : comité et administrateur.
+        Gate::define('consulter-inscriptions', fn (User $user) => $user->aAuMoins(Role::Moniteur));
         Gate::define('gerer-cours', fn (User $user) => $user->aAuMoins(Role::Comite));
 
         // Page publique d'un groupe (sous-titre, présentation, prérequis, concours, photos) :

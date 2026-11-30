@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Http\Controllers\BoutiqueController;
 use App\Http\Controllers\DocumentMembreController;
 use App\Http\Controllers\ExportCommandesController;
+use App\Http\Controllers\ExportInscriptionsController;
 use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\FichierArchiveController;
 use App\Http\Controllers\GroupeController;
@@ -26,6 +27,7 @@ use App\Livewire\Cours\GestionSalles;
 use App\Livewire\Cours\MesGroupes;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
+use App\Livewire\Inscriptions\GestionInscriptions;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
 use App\Livewire\Profil\MonProfil;
@@ -199,6 +201,13 @@ Route::middleware(['auth', 'can:publier-resultats'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::livewire('/gestion/mes-groupes', MesGroupes::class)->name('groupes.mes-groupes');
     Route::livewire('/gestion/groupes/{groupe}/page', EditionPageGroupe::class)->whereNumber('groupe')->name('groupes.edition');
+});
+
+// Inscriptions : le comité voit tout, un moniteur responsable les inscriptions de ses cours (filtré par ListeInscriptions).
+Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
+    Route::livewire('/gestion/inscriptions', GestionInscriptions::class)->name('inscriptions.gestion');
+    Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
+        ->whereIn('format', ['xlsx', 'csv', 'subsides', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
 });
 
 // Ventes en ligne : comité et administrateur.

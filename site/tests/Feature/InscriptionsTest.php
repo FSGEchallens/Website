@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Livewire\Inscriptions\GestionInscriptions;
+use App\Models\Cours;
+use App\Models\Groupe;
+use App\Models\Inscription;
+use App\Models\Participant;
+use App\Models\Payeur;
+use App\Models\User;
+use App\Services\ListeInscriptions;
+use App\Support\EcrivainXlsx;
+use App\Support\LecteurTableur;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class InscriptionsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const ENTETES = [
+        "Date GMT d'inscription", 'Statut', 'Cours', 'Prénom adulte', 'Nom adulte', 'Mobile adulte', 'Téléphone', 'E-Mail adulte',
+        'Rue', 'N°', 'Code postal', 'Localité', 'Date de naissance adulte', "Droit d'image adulte", 'Etudiant',
+        'Nom enfant', 'Prénom enfant', 'Date de naissance enfant', 'Mobile enfant', 'E-mail enfant', "Droit d'image enfant",
+        'Autorisation soins enfant', 'No FSG', 'no_avs',
+    ];
+
+    /**
+     * @param  array<string, string>  $valeurs
+     * @return array<int, string>
+     */
+    private function ligne(array $valeurs): array
+    {
+        return array_map(fn ($entete) => $valeurs[$entete] ?? '', self::ENTETES);
+    }
+
+    /**
+     * Fichier d'import (personnes inventées) déposé dans le stockage privé.
+     */
+    private function deposerFichier(): void
+    {
+        $parent = ['Prénom adulte' => 'Paula', 'Nom adulte' => 'Fictive', 'Mobile adulte' => '079 000 00 01', 'E-Mail adulte' => 'Paula@Exemple.ch',
+            'Rue' => 'Rue du Test', 'N°' => '3', 'Code postal' => '1040', 'Localité' => 'Echallens'];
+
+        $chemin = EcrivainXlsx::ecrire(self::ENTETES, [
+            // 2 enfants du même parent, au 2e cours du mardi
+            $this->ligne($parent + ["Date GMT d'inscription" => '01/09/2025 18:30', 'Statut' => 'Inscrit', 'Cours' => 'Enfantine - Mardi 2 (Echallens)',
+                'Prénom enfant' => 'Léo', 'Nom enfant' => 'Fictive', 'Date de naissance enfant' => '15/03/2019', 'no_avs' => '7561234567897',
+                "Droit d'image enfant" => 'Oui', 'Autorisation soins enfant' => 'Non']),
+            $this->ligne($parent + ["Date GMT d'inscription" => '02/09/2025 08:00', 'Statut' => 'Inscrit (à facturer)', 'Cours' => 'Enfantine - Mardi 1 (Echallens)',
+                'Prénom enfant' => 'Mia', 'Nom enfant' => 'Fictive', 'Date de naissance enfant' => '01/01/2021', 'no_avs' => 'pas un numéro']),
+            // un adulte inscrit lui-même, cours inconnu
+            $this->ligne(['Prénom adulte' => 'Albert', 'Nom adulte' => 'Exemple', 'E-Mail adulte' => 'albert@exemple.ch', "Date GMT d'inscription" => '03/09/2025 10:00',
+                'Statut' => 'Démission', 'Cours' => 'Cours disparu - Lundi', 'Date de naissance adulte' => '10/10/1980', 'Etudiant' => 'Non', 'No FSG' => '12345']),
+        ], 'Inscriptions');
+
+        Storage::disk('local')->put('import/inscriptions.xlsx', (string) file_get_contents($chemin));
+        unlink($chemin);
+    }
+
+    public function test_l_ecrivain_xlsx_est_relu_par_le_lecteur(): void
+    {
+        $chemin = EcrivainXlsx::ecrire(['Nom', 'Texte'], [['Anna', 'é & <b>'], ['Bruno', '']]);
+        $chemin2 = $chemin.'.xlsx';
+        rename($chemin, $chemin2);
+
+        $this->assertSame([['Nom' => 'Anna', 'Texte' => 'é & <b>'], ['Nom' => 'Bruno', 'Texte' => '']], LecteurTableur::lire($chemin2));
+        unlink($chemin2);
+    }
+
+    public function test_import_des_inscriptions_de_l_ancien_site(): void
+    {
+        Storage::fake('local');
+        $groupe = Groupe::factory()->create(['nom' => 'Enfantine']);
+        $mardiTot = Cours::factory()->create(['groupe_id' => $groupe->id, 'jour' => 2, 'heure_debut' => '16:00']);
+        $mardiTard = Cours::factory()->create(['groupe_id' => $groupe->id, 'jour' => 2, 'heure_debut' => '17:00']);
+        $this->deposerFichier();
+
+        $this->artisan('inscriptions:importer')->assertSuccessful();
+
+        $this->assertSame(2, Payeur::count());
+        $this->assertSame(3, Participant::count());
+        $this->assertSame(3, Inscription::count());
+        Storage::disk('local')->assertMissing('import/inscriptions.xlsx');
+
+        $leo = Participant::where('prenom', 'Léo')->firstOrFail();
+        $this->assertSame('756.1234.5678.97', $leo->avs);
+        $this->assertTrue($leo->droit_image);
+        $this->assertFalse($leo->autorisation_soins);
+        $this->assertFalse($leo->est_le_payeur);
+        $this->assertSame('paula@exemple.ch', $leo->payeur->email);
+        $this->assertSame('+41 79 000 00 01', $leo->payeur->mobile);
+        $this->assertSame($mardiTard->id, $leo->inscriptions->first()->cours_id);
+
+        $mia = Participant::where('prenom', 'Mia')->firstOrFail();
+        $this->assertNull($mia->avs);
+        $this->assertSame($leo->payeur_id, $mia->payeur_id);
+        $inscriptionMia = $mia->inscriptions->first();
+        $this->assertSame($mardiTot->id, $inscriptionMia->cours_id);
+        $this->assertSame('inscrit', $inscriptionMia->statut);
+        $this->assertTrue($inscriptionMia->a_facturer);
+
+        $albert = Participant::where('prenom', 'Albert')->firstOrFail();
+        $this->assertTrue($albert->est_le_payeur);
+        $this->assertSame('12345', $albert->no_fsg);
+        $this->assertSame('demission', $albert->inscriptions->first()->statut);
+        $this->assertNull($albert->inscriptions->first()->cours_id);
+        $this->assertSame('Cours disparu - Lundi', $albert->inscriptions->first()->cours_origine);
+
+        // Relancée : aucun doublon.
+        $this->deposerFichier();
+        $this->artisan('inscriptions:importer')->assertSuccessful();
+        $this->assertSame(3, Inscription::count());
+        $this->assertSame(3, Participant::count());
+    }
+
+    private function inscription(Cours $cours, string $prenom, string $statut = 'inscrit'): Inscription
+    {
+        return Inscription::factory()->create([
+            'cours_id' => $cours->id,
+            'statut' => $statut,
+            'participant_id' => Participant::factory()->create(['prenom' => $prenom, 'nom' => 'Fictif'])->id,
+        ]);
+    }
+
+    public function test_le_moniteur_responsable_ne_voit_que_ses_cours_et_le_comite_tout(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $secondaire = User::factory()->avecRole(Role::Moniteur)->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $sonCours = Cours::factory()->create(['moniteurs' => [$moniteur->id, $secondaire->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        $autreCours = Cours::factory()->create();
+        $this->inscription($sonCours, 'Zoé');
+        $this->inscription($autreCours, 'Hugo');
+
+        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)->assertSee('Zoé')->assertDontSee('Hugo');
+        Livewire::actingAs($secondaire)->test(GestionInscriptions::class)->assertDontSee('Zoé');
+        Livewire::actingAs($comite)->test(GestionInscriptions::class)->assertSee('Zoé')->assertSee('Hugo');
+
+        $this->actingAs(User::factory()->create())->get(route('inscriptions.gestion'))->assertForbidden();
+    }
+
+    public function test_filtres_statuts_colonnes_et_changement_de_statut(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $zoe = $this->inscription($cours, 'Zoé');
+        $this->inscription($cours, 'Hugo');
+        $this->inscription($cours, 'Ancien', 'demission');
+
+        $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
+            ->assertSee('Zoé')->assertSee('Hugo')->assertDontSee('Ancien')
+            ->set('filtres.prenom', 'zoe')
+            ->assertSee('Zoé')->assertDontSee('Hugo')
+            ->set('filtres', [])->set('statuts', [])
+            ->assertSee('Ancien')
+            ->call('trierColonnes', 'nom', 0)
+            ->call('basculerColonne', 'avs');
+
+        $this->assertSame('nom', $page->get('colonnes')[0]);
+        $this->assertNotContains('avs', $page->get('colonnes'));
+
+        $page->call('changerStatut', $zoe->id, 'demission');
+        $this->assertSame('demission', $zoe->fresh()->statut);
+    }
+
+    public function test_un_moniteur_ne_peut_pas_modifier_une_inscription_d_un_autre_cours(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        $autre = $this->inscription(Cours::factory()->create(), 'Hugo');
+
+        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)->call('changerStatut', $autre->id, 'annule')->assertNotFound();
+        $this->assertSame('inscrit', $autre->fresh()->statut);
+    }
+
+    public function test_exports(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $this->inscription(Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]), '=Zoé');
+
+        $this->actingAs($comite);
+        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'statuts' => ['inscrit']]]);
+
+        $csv = $this->get(route('inscriptions.export', 'csv'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Prénom;"N° AVS"', $csv);
+        $this->assertStringContainsString("'=Zoé;756.1234.5678.97", $csv);
+
+        $this->get(route('inscriptions.export', 'subsides'))->assertOk();
+        $this->get(route('inscriptions.export', 'xlsx'))->assertOk()->assertDownload('inscriptions-'.now()->format('Y-m-d').'.xlsx');
+        $this->get(route('inscriptions.export', 'pdf'))->assertOk()->assertSee('=Zoé');
+
+        // Le moniteur exporte ses élèves (n° AVS masqué), mais pas le fichier des subsides.
+        $this->actingAs($moniteur);
+        $this->assertStringContainsString('756.••••.••••.97', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
+        $this->get(route('inscriptions.export', 'subsides'))->assertForbidden();
+    }
+}

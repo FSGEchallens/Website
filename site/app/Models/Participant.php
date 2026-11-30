@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Journalise;
+use Database\Factories\ParticipantFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Personne qui suit un cours : un enfant (payeur = représentant légal) ou l'adulte lui-même (`est_le_payeur`).
+ * Le n° AVS est chiffré dans la base (clé APP_KEY) ; il n'est pas demandé pour le parents-enfants.
+ */
+#[Fillable([
+    'payeur_id', 'est_le_payeur', 'prenom', 'nom', 'date_naissance', 'avs', 'no_fsg', 'mobile', 'email',
+    'droit_image', 'autorisation_soins', 'etudiant',
+])]
+#[Hidden(['avs'])]
+class Participant extends Model
+{
+    /** @use HasFactory<ParticipantFactory> */
+    use HasFactory, Journalise;
+
+    /** Âge de la majorité : en dessous, un représentant légal est obligatoire (même dans un cours adulte « dès 16 ans »). */
+    public const MAJORITE = 18;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'est_le_payeur' => 'boolean',
+            'date_naissance' => 'date',
+            'avs' => 'encrypted',
+            'droit_image' => 'boolean',
+            'autorisation_soins' => 'boolean',
+            'etudiant' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Payeur, $this>
+     */
+    public function payeur(): BelongsTo
+    {
+        return $this->belongsTo(Payeur::class);
+    }
+
+    /**
+     * @return HasMany<Inscription, $this>
+     */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class);
+    }
+
+    public function nomComplet(): string
+    {
+        return trim($this->prenom.' '.$this->nom);
+    }
+
+    public function age(): ?int
+    {
+        return $this->date_naissance?->age;
+    }
+
+    public function estMineur(): bool
+    {
+        return $this->age() !== null && $this->age() < self::MAJORITE;
+    }
+
+    /**
+     * N° AVS masqué pour l'affichage (« 756.••••.••••.12 »).
+     */
+    public function avsMasque(): ?string
+    {
+        return $this->avs ? substr($this->avs, 0, 4).'••••.••••.'.substr($this->avs, -2) : null;
+    }
+
+    public function libelleJournal(): string
+    {
+        return 'Participant « '.$this->nomComplet().' »';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function libellesChampsJournal(): array
+    {
+        return [
+            'payeur_id' => 'Payeur', 'est_le_payeur' => 'Est le payeur', 'prenom' => 'Prénom', 'nom' => 'Nom',
+            'date_naissance' => 'Date de naissance', 'avs' => 'N° AVS', 'no_fsg' => 'N° FSG', 'mobile' => 'Mobile',
+            'email' => 'E-mail', 'droit_image' => 'Droit à l\'image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e',
+        ];
+    }
+}
