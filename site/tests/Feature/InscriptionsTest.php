@@ -375,4 +375,42 @@ class InscriptionsTest extends TestCase
         session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom'], 'avec_termines' => true]]);
         $this->assertStringContainsString('Partie', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
     }
+
+    public function test_parametres_du_tableau_noms_et_adresse(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $payeur = Payeur::factory()->create(['prenom' => 'Paula', 'nom' => 'Fictive', 'rue' => 'Rue du Test', 'numero' => '3', 'npa' => '1040', 'localite' => 'Echallens']);
+        Inscription::factory()->create([
+            'statut' => 'nouvelle',
+            'participant_id' => Participant::factory()->create(['prenom' => 'Léo', 'nom' => 'Fictif', 'payeur_id' => $payeur->id])->id,
+        ]);
+
+        $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
+            ->assertSee('Paramètres du tableau')->assertSee('Prénom (R)')->assertSee('Rue (R)')->assertSee('Localité (R)');
+        $colonnes = $page->get('colonnes');
+        $this->assertSame(['prenom', 'nom'], array_slice($colonnes, array_search('prenom', $colonnes, true), 2));
+
+        // « Nom Prénom » dans une colonne : remplacé à la même place, pour le gymnaste et le représentant.
+        $page->set('modeNom', 'nom_prenom');
+        $colonnes = $page->get('colonnes');
+        $this->assertSame(array_search('prenom', $page->instance()->colonnes, true), false);
+        $this->assertContains('nom_prenom', $colonnes);
+        $this->assertContains('nom_prenom_r', $colonnes);
+        $this->assertNotContains('nom_r', $colonnes);
+        $page->assertSee('Fictif Léo')->assertSee('Fictive Paula');
+
+        // Adresse en deux colonnes.
+        $page->set('modeAdresse', 'deux')->assertSee('Rue du Test 3')->assertSee('1040 Echallens');
+        $this->assertNotContains('rue_r', $page->get('colonnes'));
+        $this->assertContains('npa_localite_r', $page->get('colonnes'));
+
+        // Retour aux colonnes séparées.
+        $page->set('modeNom', 'separe')->set('modeAdresse', 'separe');
+        $this->assertContains('prenom_r', $page->get('colonnes'));
+        $this->assertContains('localite_r', $page->get('colonnes'));
+        $this->assertNotContains('nom_prenom', $page->get('colonnes'));
+
+        // Valeur inconnue : ignorée.
+        $page->set('modeNom', 'nimporte')->assertSet('modeNom', 'separe');
+    }
 }

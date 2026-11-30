@@ -876,3 +876,9 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .case-simple input { width: auto; margin: 0; }
 /* Défilement horizontal du tableau des inscriptions : pas de geste « page précédente » ni d'effet élastique */
 .defilement-double__haut, .defilement-double .tableau-conteneur { overscroll-behavior-x: contain; }
+/* Paramètres du tableau des inscriptions (roue dentée en haut à droite du tableau) */
+.tableau-outils { display: flex; justify-content: flex-end; margin-bottom: .3rem; }
+.tableau-outils .bouton-icone { display: inline-flex; align-items: center; justify-content: center; color: var(--vert-fonce); }
+.parametre-tableau { border: 1px solid var(--gris-clair); border-radius: 6px; padding: .6rem .8rem; margin: 0 0 1rem; }
+.parametre-tableau legend { font-weight: 600; color: var(--vert-fonce); padding: 0 .3rem; }
+.parametre-tableau .case-simple { display: flex; padding: .25rem 0; }

@@ -23,8 +23,9 @@ use Illuminate\Support\Str;
 class ListeInscriptions
 {
     /**
-     * Colonnes disponibles : clé => libellé. Ordre par défaut de la page.
+     * Toutes les colonnes : clé => libellé, dans l'ordre par défaut de la page.
      * (G) = gymnaste (participant), (R) = représentant légal ; sans lettre = l'inscription elle-même.
+     * Les colonnes de nom et d'adresse proposées dépendent des paramètres du tableau (MODES_NOM, MODES_ADRESSE).
      */
     public const COLONNES = [
         'date' => 'Inscrit le',
@@ -32,6 +33,8 @@ class ListeInscriptions
         'cours' => 'Groupe / cours',
         'prenom' => 'Prénom (G)',
         'nom' => 'Nom (G)',
+        'prenom_nom' => 'Prénom Nom (G)',
+        'nom_prenom' => 'Nom Prénom (G)',
         'naissance' => 'Naissance (G)',
         'avs' => 'N° AVS (G)',
         'no_fsg' => 'N° FSG (G)',
@@ -39,13 +42,66 @@ class ListeInscriptions
         'email' => 'E-mail (G)',
         'droit_image' => 'Photos (G)',
         'soins' => 'Soins (G)',
-        'payeur' => 'Représentant légal (R)',
+        'prenom_r' => 'Prénom (R)',
+        'nom_r' => 'Nom (R)',
+        'prenom_nom_r' => 'Prénom Nom (R)',
+        'nom_prenom_r' => 'Nom Prénom (R)',
         'mobile_r' => 'Mobile (R)',
         'telephone_r' => 'Téléphone (R)',
         'email_r' => 'E-mail (R)',
-        'adresse' => 'Adresse (R)',
+        'rue_r' => 'Rue (R)',
+        'numero_r' => 'N° (R)',
+        'npa_r' => 'NPA (R)',
+        'localite_r' => 'Localité (R)',
+        'rue_numero_r' => 'Rue et n° (R)',
+        'npa_localite_r' => 'NPA et localité (R)',
         'remarque' => 'Remarque',
     ];
+
+    /**
+     * Paramètre « noms » : mode => [libellé, colonnes du gymnaste, colonnes du représentant].
+     *
+     * @var array<string, array{0: string, 1: array<int, string>, 2: array<int, string>}>
+     */
+    public const MODES_NOM = [
+        'separe' => ['Prénom et nom dans deux colonnes', ['prenom', 'nom'], ['prenom_r', 'nom_r']],
+        'prenom_nom' => ['« Prénom Nom » dans une colonne', ['prenom_nom'], ['prenom_nom_r']],
+        'nom_prenom' => ['« Nom Prénom » dans une colonne', ['nom_prenom'], ['nom_prenom_r']],
+    ];
+
+    /**
+     * Paramètre « adresse » (du représentant) : mode => [libellé, colonnes].
+     *
+     * @var array<string, array{0: string, 1: array<int, string>}>
+     */
+    public const MODES_ADRESSE = [
+        'separe' => ['Rue, n°, NPA et localité dans quatre colonnes', ['rue_r', 'numero_r', 'npa_r', 'localite_r']],
+        'deux' => ['« Rue n° » et « NPA localité » dans deux colonnes', ['rue_numero_r', 'npa_localite_r']],
+    ];
+
+    /**
+     * Colonnes proposées avec ces paramètres (dans l'ordre par défaut).
+     *
+     * @return array<string, string> clé => libellé
+     */
+    public static function colonnesDisponibles(string $modeNom, string $modeAdresse): array
+    {
+        $exclues = [];
+
+        foreach (self::MODES_NOM as $mode => [, $gymnaste, $representant]) {
+            if ($mode !== $modeNom) {
+                $exclues = [...$exclues, ...$gymnaste, ...$representant];
+            }
+        }
+
+        foreach (self::MODES_ADRESSE as $mode => [, $colonnes]) {
+            if ($mode !== $modeAdresse) {
+                $exclues = [...$exclues, ...$colonnes];
+            }
+        }
+
+        return array_diff_key(self::COLONNES, array_flip($exclues));
+    }
 
     /** Libellé d'une cellule vide dans les listes de filtre. */
     public const VIDE = '(vide)';
@@ -216,17 +272,27 @@ class ListeInscriptions
             'groupe' => $inscription->cours?->groupe?->nom ?? '',
             'prenom' => (string) $participant?->prenom,
             'nom' => (string) $participant?->nom,
+            'prenom_nom' => trim($participant?->prenom.' '.$participant?->nom),
+            'nom_prenom' => trim($participant?->nom.' '.$participant?->prenom),
             'naissance' => $participant?->date_naissance?->format('d.m.Y') ?? '',
             'avs' => (string) $participant?->avs,
             'no_fsg' => (string) $participant?->no_fsg,
-            'payeur' => $participant?->est_le_payeur ? '(lui-même)' : (string) $payeur?->nomComplet(),
+            'prenom_r' => (string) $payeur?->prenom,
+            'nom_r' => (string) $payeur?->nom,
+            'prenom_nom_r' => trim($payeur?->prenom.' '.$payeur?->nom),
+            'nom_prenom_r' => trim($payeur?->nom.' '.$payeur?->prenom),
             // Un adulte inscrit lui-même a ses coordonnées sur la fiche du représentant légal (lui-même).
             'mobile' => (string) ($participant?->mobile ?: ($participant?->est_le_payeur ? $payeur?->mobile : '')),
             'email' => (string) ($participant?->email ?: ($participant?->est_le_payeur ? $payeur?->email : '')),
             'mobile_r' => (string) $payeur?->mobile,
             'telephone_r' => (string) $payeur?->telephone,
             'email_r' => (string) $payeur?->email,
-            'adresse' => (string) $payeur?->adresse(),
+            'rue_r' => (string) $payeur?->rue,
+            'numero_r' => (string) $payeur?->numero,
+            'npa_r' => (string) $payeur?->npa,
+            'localite_r' => (string) $payeur?->localite,
+            'rue_numero_r' => trim($payeur?->rue.' '.$payeur?->numero),
+            'npa_localite_r' => trim($payeur?->npa.' '.$payeur?->localite),
             'droit_image' => $ouiNon($participant?->droit_image),
             'soins' => $ouiNon($participant?->autorisation_soins),
             'remarque' => (string) $inscription->remarque,

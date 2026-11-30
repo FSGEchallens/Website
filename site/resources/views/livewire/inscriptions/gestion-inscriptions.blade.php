@@ -73,10 +73,46 @@
 
     {{-- Chargement (filtres, tri, colonnes) : affiché au milieu de l'écran après 0,2 s d'attente. --}}
     <div class="chargement-page" wire:loading.delay.flex
-         wire:target="filtres, choix, recherche, avecTermines, effacerFiltres, viderFiltre, toutCocher, trierPar, trierColonnes, basculerColonne, reinitialiserColonnes, afficherPlus"
+         wire:target="filtres, choix, recherche, avecTermines, modeNom, modeAdresse, effacerFiltres, viderFiltre, toutCocher, trierPar, trierColonnes, basculerColonne, reinitialiserColonnes, afficherPlus"
          role="status" aria-live="polite">
         <span class="chargement-page__roue" aria-hidden="true"></span>
         <span class="chargement-page__texte">Chargement…</span>
+    </div>
+
+    {{-- Paramètres du tableau (roue dentée, en haut à droite du tableau) --}}
+    <div class="tableau-outils" x-data="{ parametres: false }" x-on:keydown.escape.window="parametres = false">
+        <button type="button" class="bouton-icone" x-on:click="parametres = true" title="Paramètres du tableau" aria-label="Paramètres du tableau">
+            <x-icone nom="parametres" :taille="20" />
+        </button>
+
+        <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-parametres-tableau" x-show="parametres" x-cloak
+             x-on:click.self="parametres = false">
+            <div class="fenetre__boite">
+                <h3 id="titre-parametres-tableau">Paramètres du tableau</h3>
+
+                <fieldset class="parametre-tableau">
+                    <legend>Noms et prénoms (gymnaste et représentant légal)</legend>
+                    @foreach (\App\Services\ListeInscriptions::MODES_NOM as $mode => [$libelleMode])
+                        <label class="case-simple" wire:key="mode-nom-{{ $mode }}">
+                            <input type="radio" name="mode-nom" value="{{ $mode }}" wire:model.live="modeNom"> {{ $libelleMode }}
+                        </label>
+                    @endforeach
+                </fieldset>
+
+                <fieldset class="parametre-tableau">
+                    <legend>Adresse du représentant légal</legend>
+                    @foreach (\App\Services\ListeInscriptions::MODES_ADRESSE as $mode => [$libelleMode])
+                        <label class="case-simple" wire:key="mode-adresse-{{ $mode }}">
+                            <input type="radio" name="mode-adresse" value="{{ $mode }}" wire:model.live="modeAdresse"> {{ $libelleMode }}
+                        </label>
+                    @endforeach
+                </fieldset>
+
+                <div class="actions">
+                    <button type="button" class="bouton" x-on:click="parametres = false">Fermer</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div x-data="defilementDouble" class="defilement-double">

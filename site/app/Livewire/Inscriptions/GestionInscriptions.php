@@ -51,16 +51,31 @@ class GestionInscriptions extends Component
     /** @var array<int, int> inscriptions cochées (exports, plus tard modifications en masse) */
     public array $selection = [];
 
+    /** Paramètre du tableau : noms en colonnes séparées ou dans une colonne (ListeInscriptions::MODES_NOM). */
+    public string $modeNom = 'separe';
+
+    /** Paramètre du tableau : adresse en 4 ou 2 colonnes (ListeInscriptions::MODES_ADRESSE). */
+    public string $modeAdresse = 'separe';
+
     /** Nombre maximal de valeurs affichées dans la liste d'un filtre (au-delà : affiner en tapant). */
     private const VALEURS_MAX = 200;
 
-    /** Colonnes masquées par défaut (affichables par « Colonnes »). */
-    private const MASQUEES_PAR_DEFAUT = ['no_fsg', 'mobile', 'email', 'droit_image', 'soins', 'telephone_r', 'adresse', 'remarque'];
+    /** Colonnes affichées par défaut (avec les noms et l'adresse en colonnes séparées). */
+    private const VISIBLES_PAR_DEFAUT = [
+        'date', 'statut', 'cours', 'prenom', 'nom', 'naissance', 'avs',
+        'prenom_r', 'nom_r', 'mobile_r', 'email_r', 'rue_r', 'numero_r', 'npa_r', 'localite_r',
+    ];
 
     public function mount(): void
     {
         $vue = session(ListeInscriptions::CLE_SESSION, []);
-        $this->colonnes = $vue['colonnes'] ?? array_values(array_diff(array_keys(ListeInscriptions::COLONNES), self::MASQUEES_PAR_DEFAUT));
+        $this->modeNom = (string) ($vue['mode_nom'] ?? 'separe');
+        $this->modeAdresse = (string) ($vue['mode_adresse'] ?? 'separe');
+        $this->validerModes();
+        $this->colonnes = $vue['colonnes'] ?? $this->colonnesParDefaut();
+        // Anciennes colonnes « Représentant légal » et « Adresse » (avant les colonnes séparées).
+        $this->colonnes = $this->remplacerGroupe($this->colonnes, ['payeur'], ListeInscriptions::MODES_NOM[$this->modeNom][2]);
+        $this->colonnes = $this->remplacerGroupe($this->colonnes, ['adresse'], ListeInscriptions::MODES_ADRESSE[$this->modeAdresse][1]);
         $this->filtres = $vue['filtres'] ?? [];
         $this->choix = $vue['choix'] ?? self::choixParDefaut();
         $this->recherche = $vue['recherche'] ?? '';
@@ -80,9 +95,36 @@ class GestionInscriptions extends Component
         $this->colonnes = array_values(array_map('strval', $this->placerDansListe($this->colonnes, $colonne, $position)));
     }
 
+    /**
+     * Paramètres du tableau : les colonnes de nom (ou d'adresse) affichées sont remplacées à la même place.
+     */
+    public function updatingModeNom(mixed $nouveau): void
+    {
+        if (! is_string($nouveau) || ! array_key_exists($nouveau, ListeInscriptions::MODES_NOM)) {
+            return;
+        }
+
+        [, $ancienG, $ancienR] = ListeInscriptions::MODES_NOM[$this->modeNom] ?? ListeInscriptions::MODES_NOM['separe'];
+        [, $nouveauG, $nouveauR] = ListeInscriptions::MODES_NOM[$nouveau];
+        $this->colonnes = $this->remplacerGroupe($this->remplacerGroupe($this->colonnes, $ancienG, $nouveauG), $ancienR, $nouveauR);
+        $this->trierNomParDefaut($ancienG, $nouveauG, $ancienR, $nouveauR);
+    }
+
+    public function updatingModeAdresse(mixed $nouveau): void
+    {
+        if (! is_string($nouveau) || ! array_key_exists($nouveau, ListeInscriptions::MODES_ADRESSE)) {
+            return;
+        }
+
+        $ancien = (ListeInscriptions::MODES_ADRESSE[$this->modeAdresse] ?? ListeInscriptions::MODES_ADRESSE['separe'])[1];
+        $nouvelles = ListeInscriptions::MODES_ADRESSE[$nouveau][1];
+        $this->colonnes = $this->remplacerGroupe($this->colonnes, $ancien, $nouvelles);
+        $this->trierNomParDefaut($ancien, $nouvelles);
+    }
+
     public function basculerColonne(string $colonne): void
     {
-        if (! array_key_exists($colonne, ListeInscriptions::COLONNES)) {
+        if (! array_key_exists($colonne, $this->disponibles())) {
             return;
         }
 
@@ -93,7 +135,7 @@ class GestionInscriptions extends Component
 
     public function trierPar(string $colonne): void
     {
-        if (! array_key_exists($colonne, ListeInscriptions::COLONNES)) {
+        if (! array_key_exists($colonne, $this->disponibles())) {
             return;
         }
 
@@ -110,7 +152,7 @@ class GestionInscriptions extends Component
 
     public function ouvrirFiltre(string $colonne): void
     {
-        $this->filtreOuvert = array_key_exists($colonne, ListeInscriptions::COLONNES) ? $colonne : null;
+        $this->filtreOuvert = array_key_exists($colonne, $this->disponibles()) ? $colonne : null;
     }
 
     /**
@@ -128,7 +170,7 @@ class GestionInscriptions extends Component
      */
     public function toutCocher(string $colonne, ListeInscriptions $liste): void
     {
-        if (! array_key_exists($colonne, ListeInscriptions::COLONNES)) {
+        if (! array_key_exists($colonne, $this->disponibles())) {
             return;
         }
 
@@ -162,7 +204,7 @@ class GestionInscriptions extends Component
 
     public function reinitialiserColonnes(): void
     {
-        $this->colonnes = array_values(array_diff(array_keys(ListeInscriptions::COLONNES), self::MASQUEES_PAR_DEFAUT));
+        $this->colonnes = $this->colonnesParDefaut();
     }
 
     /**
@@ -204,6 +246,7 @@ class GestionInscriptions extends Component
         session([ListeInscriptions::CLE_SESSION => [
             'colonnes' => $this->colonnes, 'filtres' => $this->filtres, 'choix' => $this->choix,
             'recherche' => $this->recherche, 'tri' => $this->tri, 'sens' => $this->sens, 'selection' => $this->selection,
+            'mode_nom' => $this->modeNom, 'mode_adresse' => $this->modeAdresse,
             'avec_termines' => $this->avecTermines,
         ]]);
 
@@ -216,7 +259,7 @@ class GestionInscriptions extends Component
             'lignes' => $lignes->take($this->limite),
             'total' => $lignes->count(),
             'toutCoche' => $ids !== [] && array_diff($ids, $this->selection) === [],
-            'libelles' => ListeInscriptions::COLONNES,
+            'libelles' => $this->disponibles(),
             'voitTout' => $liste->voitTout(auth()->user()),
             'nombreTermines' => $this->avecTermines ? null : $liste->requete(auth()->user())->whereIn('statut', Inscription::STATUTS_TERMINES)->count(),
             'proposees' => array_slice($proposees, 0, self::VALEURS_MAX, true),
@@ -233,25 +276,93 @@ class GestionInscriptions extends Component
     }
 
     /**
+     * Colonnes proposées avec les paramètres actuels du tableau.
+     *
+     * @return array<string, string>
+     */
+    private function disponibles(): array
+    {
+        return ListeInscriptions::colonnesDisponibles($this->modeNom, $this->modeAdresse);
+    }
+
+    private function validerModes(): void
+    {
+        $this->modeNom = array_key_exists($this->modeNom, ListeInscriptions::MODES_NOM) ? $this->modeNom : 'separe';
+        $this->modeAdresse = array_key_exists($this->modeAdresse, ListeInscriptions::MODES_ADRESSE) ? $this->modeAdresse : 'separe';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function colonnesParDefaut(): array
+    {
+        $colonnes = $this->remplacerGroupe(self::VISIBLES_PAR_DEFAUT, ['prenom', 'nom'], ListeInscriptions::MODES_NOM[$this->modeNom][1]);
+        $colonnes = $this->remplacerGroupe($colonnes, ['prenom_r', 'nom_r'], ListeInscriptions::MODES_NOM[$this->modeNom][2]);
+
+        return $this->remplacerGroupe($colonnes, ListeInscriptions::MODES_ADRESSE['separe'][1], ListeInscriptions::MODES_ADRESSE[$this->modeAdresse][1]);
+    }
+
+    /**
+     * Remplace les colonnes $anciennes affichées par $nouvelles, à la place de la première d'entre elles.
+     * Si aucune n'est affichée, rien n'est ajouté.
+     *
+     * @param  array<int, string>  $colonnes
+     * @param  array<int, string>  $anciennes
+     * @param  array<int, string>  $nouvelles
+     * @return array<int, string>
+     */
+    private function remplacerGroupe(array $colonnes, array $anciennes, array $nouvelles): array
+    {
+        $colonnes = array_values($colonnes);
+        $positions = array_keys(array_intersect($colonnes, $anciennes));
+
+        if ($positions === [] || $anciennes === $nouvelles) {
+            return $colonnes;
+        }
+
+        $sans = array_values(array_diff($colonnes, $anciennes, $nouvelles));
+        $place = count(array_diff(array_slice($colonnes, 0, $positions[0]), $anciennes, $nouvelles));
+        array_splice($sans, $place, 0, $nouvelles);
+
+        return $sans;
+    }
+
+    /**
+     * Si le tableau était trié sur une colonne remplacée, le tri passe sur la première nouvelle colonne.
+     *
+     * @param  array<int, string>  ...$groupes  paires (anciennes, nouvelles)
+     */
+    private function trierNomParDefaut(array ...$groupes): void
+    {
+        foreach (array_chunk($groupes, 2) as [$anciennes, $nouvelles]) {
+            if (in_array($this->tri, $anciennes, true)) {
+                $this->tri = $nouvelles[0];
+            }
+        }
+    }
+
+    /**
      * Garde uniquement des valeurs connues (les propriétés publiques peuvent être modifiées par le navigateur).
      */
     private function nettoyer(): void
     {
-        $this->colonnes = array_values(array_intersect(array_unique(array_map('strval', $this->colonnes)), array_keys(ListeInscriptions::COLONNES)));
-        $this->filtres = array_map(fn ($texte) => mb_substr((string) $texte, 0, 100), array_intersect_key($this->filtres, ListeInscriptions::COLONNES));
+        $this->validerModes();
+        $disponibles = $this->disponibles();
+        $this->colonnes = array_values(array_intersect(array_unique(array_map('strval', $this->colonnes)), array_keys($disponibles)));
+        $this->filtres = array_map(fn ($texte) => mb_substr((string) $texte, 0, 100), array_intersect_key($this->filtres, $disponibles));
         // Chaque filtre est une liste de valeurs (texte). Une valeur non-texte (ex. « true ») est écartée.
         $this->choix = array_filter(array_map(
             fn ($valeurs) => array_values(array_unique(array_map(fn ($v) => mb_substr($v, 0, 200), array_filter((array) $valeurs, 'is_string')))),
-            array_intersect_key($this->choix, ListeInscriptions::COLONNES),
+            array_intersect_key($this->choix, $disponibles),
         ), fn ($valeurs) => $valeurs !== []);
-        $this->filtreOuvert = array_key_exists((string) $this->filtreOuvert, ListeInscriptions::COLONNES) ? $this->filtreOuvert : null;
+        $this->filtreOuvert = array_key_exists((string) $this->filtreOuvert, $disponibles) ? $this->filtreOuvert : null;
 
         // La liste ouverte doit exister (même vide) : sinon les cases à cocher seraient liées à une seule valeur oui/non
         // et se cocheraient toutes ensemble.
         if ($this->filtreOuvert !== null) {
             $this->choix[$this->filtreOuvert] ??= [];
         }
-        $this->tri = array_key_exists($this->tri, ListeInscriptions::COLONNES) ? $this->tri : 'date';
+        $this->tri = array_key_exists($this->tri, $disponibles) ? $this->tri : 'date';
         $this->sens = $this->sens === 'asc' ? 'asc' : 'desc';
         $this->recherche = mb_substr($this->recherche, 0, 100);
         $this->selection = array_values(array_unique(array_filter(array_map('intval', $this->selection))));
