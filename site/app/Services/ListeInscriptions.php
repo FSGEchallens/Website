@@ -33,7 +33,7 @@ class ListeInscriptions
         'age' => 'Âge',
         'avs' => 'N° AVS',
         'no_fsg' => 'N° FSG',
-        'payeur' => 'Payeur',
+        'payeur' => 'Représentant légal',
         'mobile' => 'Mobile',
         'email' => 'E-mail',
         'adresse' => 'Adresse',

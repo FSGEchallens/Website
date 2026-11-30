@@ -66,7 +66,7 @@
         </section>
 
         <section class="carte">
-            <h2>{{ $participant?->est_le_payeur ? 'Payeur (la personne elle-même)' : 'Payeur / représentant légal' }}</h2>
+            <h2>{{ $participant?->est_le_payeur ? 'Adresse et coordonnées' : 'Représentant légal' }}</h2>
             @if ($payeur)
                 <dl class="details">
                     <dt>Nom</dt><dd>{{ $payeur->nomComplet() }}</dd>
@@ -90,7 +90,7 @@
 
     @if ($famille->isNotEmpty())
         <section class="carte">
-            <h2>Autres inscriptions de la famille (même payeur)</h2>
+            <h2>Autres inscriptions de la famille (même représentant légal)</h2>
             <div class="tableau-conteneur">
                 <table>
                     <thead><tr><th>Participant·e</th><th>Groupe / cours</th><th>Statut</th><th>Inscrit le</th></tr></thead>
