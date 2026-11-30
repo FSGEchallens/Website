@@ -131,9 +131,25 @@ class GestionInscriptions extends Component
             return;
         }
 
-        $this->colonnes = in_array($colonne, $this->colonnes, true)
-            ? array_values(array_diff($this->colonnes, [$colonne]))
-            : [...$this->colonnes, $colonne];
+        if (in_array($colonne, $this->colonnes, true)) {
+            $this->colonnes = array_values(array_diff($this->colonnes, [$colonne]));
+
+            return;
+        }
+
+        // Une colonne ajoutée prend sa place habituelle : juste après la colonne affichée qui la précède
+        // dans l'ordre par défaut (ex. « À facturer » après « Statut »), sinon au début.
+        $ordre = array_keys(ListeInscriptions::COLONNES);
+        $precedentes = array_slice($ordre, 0, (int) array_search($colonne, $ordre, true));
+        $position = 0;
+
+        foreach ($this->colonnes as $index => $affichee) {
+            if (in_array($affichee, $precedentes, true)) {
+                $position = $index + 1;
+            }
+        }
+
+        array_splice($this->colonnes, $position, 0, [$colonne]);
     }
 
     public function trierPar(string $colonne): void

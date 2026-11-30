@@ -184,6 +184,11 @@ class InscriptionsTest extends TestCase
         $this->assertSame('nom', $page->get('colonnes')[1]);
         $this->assertNotContains('avs', $page->get('colonnes'));
 
+        // Une colonne ajoutée reprend sa place habituelle (« À facturer » juste après « Statut »).
+        $page->call('basculerColonne', 'a_facturer')->call('basculerColonne', 'a_facturer');
+        $colonnes = $page->get('colonnes');
+        $this->assertSame('a_facturer', $colonnes[array_search('statut', $colonnes, true) + 1]);
+
         $page->call('changerStatut', $zoe->id, 'demission');
         $this->assertSame('demission', $zoe->fresh()->statut);
     }
