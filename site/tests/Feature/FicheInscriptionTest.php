@@ -114,4 +114,21 @@ class FicheInscriptionTest extends TestCase
 
         $this->assertSame('Mariée', $payeur->fresh()->nom);
     }
+
+    public function test_la_famille_n_affiche_pas_les_demissions_ni_annulations(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $inscription = $this->inscription($cours);
+        $payeurId = $inscription->participant->payeur_id;
+
+        foreach (['inscrit' => 'Active', 'demission' => 'Partie', 'annule' => 'Annulee'] as $statut => $prenom) {
+            Inscription::factory()->create(['cours_id' => $cours->id, 'statut' => $statut,
+                'participant_id' => Participant::factory()->create(['prenom' => $prenom, 'payeur_id' => $payeurId])->id]);
+        }
+
+        Livewire::actingAs($comite)->test(FicheInscription::class, ['inscription' => $inscription->id])
+            ->assertSee('Autres inscriptions de la famille')
+            ->assertSee('Active')->assertDontSee('Partie')->assertDontSee('Annulee');
+    }
 }

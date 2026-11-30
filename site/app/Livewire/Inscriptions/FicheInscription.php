@@ -238,6 +238,8 @@ class FicheInscription extends Component
         $famille = $payeur === null ? collect() : $liste->requete(auth()->user())
             ->whereHas('participant', fn ($q) => $q->where('payeur_id', $payeur->id))
             ->whereKeyNot($inscription->id)
+            // Démissions et annulations : pas affichées.
+            ->whereNotIn('statut', Inscription::STATUTS_TERMINES)
             ->latest('date_inscription')->get();
 
         return view('livewire.inscriptions.fiche-inscription', [
