@@ -68,11 +68,12 @@ class GestionInscriptions extends Component
     }
 
     /**
-     * Glisser-déposer d'un en-tête de colonne. La position reçue compte aussi la colonne des cases à cocher (la 1re).
+     * Glisser-déposer d'un en-tête de colonne. Livewire donne la position parmi les en-têtes déplaçables
+     * (la colonne des cases à cocher n'est pas comptée).
      */
     public function trierColonnes(string $colonne, int $position): void
     {
-        $this->colonnes = array_values(array_map('strval', $this->placerDansListe($this->colonnes, $colonne, max(0, $position - 1))));
+        $this->colonnes = array_values(array_map('strval', $this->placerDansListe($this->colonnes, $colonne, $position)));
     }
 
     public function basculerColonne(string $colonne): void

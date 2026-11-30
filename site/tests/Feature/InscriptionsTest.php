@@ -176,10 +176,10 @@ class InscriptionsTest extends TestCase
             ->assertSee('Ancien')
             ->call('effacerFiltres')
             ->assertSet('choix', [])
-            ->call('trierColonnes', 'nom', 0)
+            ->call('trierColonnes', 'nom', 1)
             ->call('basculerColonne', 'avs');
 
-        $this->assertSame('nom', $page->get('colonnes')[0]);
+        $this->assertSame('nom', $page->get('colonnes')[1]);
         $this->assertNotContains('avs', $page->get('colonnes'));
 
         $page->call('changerStatut', $zoe->id, 'demission');
