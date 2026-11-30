@@ -4,110 +4,204 @@
     <div class="barre">
         <h1>{{ $participant?->nomComplet() ?? 'Inscription' }}</h1>
         <div class="actions">
-            <span class="badge badge--statut-{{ $inscription->statut }}">{{ $inscription->libelleStatut() }}</span>
-            @can('supprimer-inscription')
-                <button type="button" class="bouton bouton--danger bouton--petit" wire:click="supprimer"
-                        wire:confirm="Supprimer définitivement cette inscription de {{ $participant?->nomComplet() }} ? (Le participant et son représentant légal sont aussi supprimés s’ils n’ont pas d’autre inscription.)">
-                    Supprimer
-                </button>
-            @endcan
+            @unless ($edition)
+                <button type="button" class="bouton bouton--petit" wire:click="modifier">✎ Modifier</button>
+                @can('supprimer-inscription')
+                    <button type="button" class="bouton bouton--danger bouton--petit" wire:click="supprimer"
+                            wire:confirm="Supprimer définitivement cette inscription de {{ $participant?->nomComplet() }} ? (Le participant et son représentant légal sont aussi supprimés s’ils n’ont pas d’autre inscription.)">
+                        Supprimer
+                    </button>
+                @endcan
+            @endunless
         </div>
     </div>
 
-    <div class="grille fiche-inscription">
-        <section class="carte">
-            <h2>Inscription</h2>
-            <dl class="details">
-                <dt>Groupe</dt><dd>{{ $inscription->cours?->groupe?->nom ?? '—' }}</dd>
-                <dt>Cours</dt>
-                <dd>
-                    @if ($inscription->cours)
-                        {{ $inscription->cours->libelle() }}
-                        @foreach ($inscription->cours->sessions as $session)
-                            <br><span class="discret">Session {{ $loop->iteration }} : {{ $session->libelleHoraire() }}</span>
-                        @endforeach
-                    @else
-                        <span class="discret">Pas encore relié à un cours</span>
-                    @endif
-                </dd>
-                @if ($inscription->cours_origine)
-                    <dt>Ancien site</dt><dd>{{ $inscription->cours_origine }}</dd>
-                @endif
-                <dt>Statut</dt><dd>{{ $inscription->libelleStatut() }}</dd>
-                <dt>À facturer</dt><dd>{{ $inscription->a_facturer ? 'Oui' : 'Non' }}</dd>
-                <dt>Inscrit le</dt><dd>{{ $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y à H:i') ?? '—' }}</dd>
-                <dt>Conditions générales</dt><dd>{{ $ouiNon($inscription->conditions_acceptees) }}</dd>
-                <dt>Bénévolat</dt><dd>{{ $ouiNon($inscription->benevolat_accepte) }}</dd>
-                @if ($inscription->remarque)
-                    <dt>Remarque</dt><dd>{!! nl2br(e($inscription->remarque)) !!}</dd>
-                @endif
-            </dl>
-        </section>
+    @if ($confirmation)
+        <div class="alerte alerte--succes" role="status">{{ $confirmation }}</div>
+    @endif
 
-        <section class="carte">
-            <h2>Participant·e</h2>
-            @if ($participant)
+    @if ($edition)
+        {{-- Mode modification --}}
+        @php
+            $listeOuiNon = ['' => '—', '1' => 'Oui', '0' => 'Non'];
+        @endphp
+        <form wire:submit="enregistrer" novalidate>
+            <div class="grille fiche-inscription">
+                <section class="carte">
+                    <h2>Inscription</h2>
+                    <div @class(['champ', 'champ--erreur' => $errors->has('inscriptionForm.cours_id')])>
+                        <label for="champ-cours">Groupe / cours</label>
+                        <select id="champ-cours" wire:model="inscriptionForm.cours_id">
+                            @if ($inscription->cours_id === null)
+                                <option value="">— Pas encore relié à un cours —</option>
+                            @endif
+                            @foreach ($coursPossibles->groupBy(fn ($c) => (string) $c->groupe?->nom) as $nomGroupe => $coursDuGroupe)
+                                <optgroup label="{{ $nomGroupe ?: 'Sans groupe' }}">
+                                    @foreach ($coursDuGroupe as $unCours)
+                                        <option value="{{ $unCours->id }}" wire:key="choix-cours-{{ $unCours->id }}">
+                                            {{ $unCours->libelle() }}{{ $unCours->actif ? '' : ' (inactif)' }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        @cannot('gerer-cours')
+                            <div class="aide">Vous pouvez choisir un autre cours de ce groupe.</div>
+                        @endcannot
+                        @error('inscriptionForm.cours_id') <div class="erreur">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="champ">
+                        <label for="champ-statut">Statut</label>
+                        <select id="champ-statut" wire:model="inscriptionForm.statut">
+                            @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
+                                <option value="{{ $cle }}">{{ $libelle }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <label class="case-simple"><input type="checkbox" wire:model="inscriptionForm.a_facturer"> À facturer</label>
+                </section>
+
+                <section class="carte">
+                    <h2>Gymnaste</h2>
+                    <x-champ nom="gymnaste.prenom" libelle="Prénom" requis maxlength="100" />
+                    <x-champ nom="gymnaste.nom" libelle="Nom" requis maxlength="100" />
+                    <x-champ nom="gymnaste.date_naissance" libelle="Date de naissance" type="date" />
+                    <x-champ nom="gymnaste.avs" libelle="N° AVS" placeholder="756.1234.5678.97" maxlength="20" />
+                    <x-champ nom="gymnaste.no_fsg" libelle="N° FSG" maxlength="20" />
+                    <x-champ nom="gymnaste.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
+                    <x-champ nom="gymnaste.email" libelle="E-mail" type="email" maxlength="255" />
+                    @foreach (['droit_image' => 'Droit à l’image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e / apprenti·e'] as $champ => $libelle)
+                        @if ($champ !== 'autorisation_soins' || ! $participant?->est_le_payeur)
+                            <div class="champ">
+                                <label for="champ-gymnaste-{{ $champ }}">{{ $libelle }}</label>
+                                <select id="champ-gymnaste-{{ $champ }}" wire:model="gymnaste.{{ $champ }}">
+                                    @foreach ($listeOuiNon as $valeur => $texte)
+                                        <option value="{{ $valeur }}">{{ $texte }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+                    @endforeach
+                </section>
+
+                <section class="carte">
+                    <h2>{{ $participant?->est_le_payeur ? 'Adresse et coordonnées' : 'Représentant légal' }}</h2>
+                    @if ($famille->isNotEmpty())
+                        <p class="discret">Ces coordonnées sont communes à toute la famille ({{ $famille->count() + 1 }} inscriptions).</p>
+                    @endif
+                    @unless ($participant?->est_le_payeur)
+                        <x-champ nom="representant.prenom" libelle="Prénom" requis maxlength="100" />
+                        <x-champ nom="representant.nom" libelle="Nom" requis maxlength="100" />
+                    @endunless
+                    <x-champ nom="representant.rue" libelle="Rue" maxlength="150" />
+                    <x-champ nom="representant.numero" libelle="N°" maxlength="20" />
+                    <x-champ nom="representant.npa" libelle="NPA" maxlength="10" />
+                    <x-champ nom="representant.localite" libelle="Localité" maxlength="100" />
+                    <x-champ nom="representant.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
+                    <x-champ nom="representant.telephone" libelle="Téléphone" type="tel" maxlength="30" />
+                    <x-champ nom="representant.email" libelle="E-mail" type="email" maxlength="255" />
+                    @unless ($participant?->est_le_payeur)
+                        <x-champ nom="representant.date_naissance" libelle="Date de naissance" type="date" />
+                    @endunless
+                </section>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="bouton">Enregistrer</button>
+                <button type="button" class="bouton bouton--secondaire" wire:click="annuler">Annuler</button>
+            </div>
+        </form>
+    @else
+        {{-- Mode lecture : un champ par ligne --}}
+        <div class="grille fiche-inscription">
+            <section class="carte">
+                <h2>Inscription</h2>
                 <dl class="details">
-                    <dt>Nom</dt><dd>{{ $participant->nomComplet() }}</dd>
-                    <dt>Naissance</dt>
+                    <dt>Groupe</dt><dd>{{ $inscription->cours?->groupe?->nom ?? '—' }}</dd>
+                    <dt>Cours</dt>
                     <dd>
-                        {{ $participant->date_naissance?->format('d.m.Y') ?? '—' }}
-                        @if ($participant->age() !== null)
-                            <span class="discret">({{ $participant->age() }} ans{{ $participant->estMineur() ? ', mineur·e' : '' }})</span>
+                        @if ($inscription->cours)
+                            {{ $inscription->cours->libelle() }}
+                            @foreach ($inscription->cours->sessions as $session)
+                                <br><span class="discret">Session {{ $loop->iteration }} : {{ $session->libelleHoraire() }}</span>
+                            @endforeach
+                        @else
+                            <span class="discret">Pas encore relié à un cours</span>
                         @endif
                     </dd>
-                    <dt>N° AVS</dt><dd>{{ $participant->avs ?? '—' }}</dd>
-                    <dt>N° FSG</dt><dd>{{ $participant->no_fsg ?? '—' }}</dd>
-                    @if ($participant->mobile)
-                        <dt>Mobile</dt><dd><a href="tel:{{ str_replace(' ', '', $participant->mobile) }}">{{ $participant->mobile }}</a></dd>
-                    @endif
-                    @if ($participant->email)
-                        <dt>E-mail</dt><dd><a href="mailto:{{ $participant->email }}">{{ $participant->email }}</a></dd>
-                    @endif
-                    <dt>Droit à l’image</dt><dd>{{ $ouiNon($participant->droit_image) }}</dd>
-                    @if (! $participant->est_le_payeur)
-                        <dt>Autorisation de soins</dt><dd>{{ $ouiNon($participant->autorisation_soins) }}</dd>
-                    @else
-                        <dt>Étudiant·e / apprenti·e</dt><dd>{{ $ouiNon($participant->etudiant) }}</dd>
+                    <dt>Statut</dt><dd>{{ $inscription->libelleStatut() }}</dd>
+                    <dt>À facturer</dt><dd>{{ $inscription->a_facturer ? 'Oui' : 'Non' }}</dd>
+                    <dt>Inscrit le</dt><dd>{{ $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y à H:i') ?? '—' }}</dd>
+                    <dt>Conditions générales</dt><dd>{{ $ouiNon($inscription->conditions_acceptees) }}</dd>
+                    <dt>Bénévolat</dt><dd>{{ $ouiNon($inscription->benevolat_accepte) }}</dd>
+                    @if ($inscription->remarque)
+                        <dt>Remarque</dt><dd>{!! nl2br(e($inscription->remarque)) !!}</dd>
                     @endif
                 </dl>
-            @endif
-        </section>
+            </section>
 
-        <section class="carte">
-            <h2>{{ $participant?->est_le_payeur ? 'Adresse et coordonnées' : 'Représentant légal' }}</h2>
-            @if ($payeur)
-                <dl class="details">
-                    <dt>Nom</dt><dd>{{ $payeur->nomComplet() }}</dd>
-                    <dt>Adresse</dt><dd>{{ $payeur->rue }} {{ $payeur->numero }}<br>{{ $payeur->npa }} {{ $payeur->localite }}</dd>
-                    @if ($payeur->mobile)
-                        <dt>Mobile</dt><dd><a href="tel:{{ str_replace(' ', '', $payeur->mobile) }}">{{ $payeur->mobile }}</a></dd>
-                    @endif
-                    @if ($payeur->telephone)
-                        <dt>Téléphone</dt><dd><a href="tel:{{ str_replace(' ', '', $payeur->telephone) }}">{{ $payeur->telephone }}</a></dd>
-                    @endif
-                    @if ($payeur->email)
-                        <dt>E-mail</dt><dd><a href="mailto:{{ $payeur->email }}">{{ $payeur->email }}</a></dd>
-                    @endif
-                    @if ($participant?->est_le_payeur === false && $payeur->date_naissance)
-                        <dt>Naissance</dt><dd>{{ $payeur->date_naissance->format('d.m.Y') }}</dd>
-                    @endif
-                </dl>
-            @endif
-        </section>
-    </div>
+            <section class="carte">
+                <h2>Gymnaste</h2>
+                @if ($participant)
+                    <dl class="details">
+                        <dt>Prénom</dt><dd>{{ $participant->prenom }}</dd>
+                        <dt>Nom</dt><dd>{{ $participant->nom }}</dd>
+                        <dt>Naissance</dt>
+                        <dd>
+                            {{ $participant->date_naissance?->format('d.m.Y') ?? '—' }}
+                            @if ($participant->age() !== null)
+                                <span class="discret">({{ $participant->age() }} ans{{ $participant->estMineur() ? ', mineur·e' : '' }})</span>
+                            @endif
+                        </dd>
+                        <dt>N° AVS</dt><dd>{{ $participant->avs ?? '—' }}</dd>
+                        <dt>N° FSG</dt><dd>{{ $participant->no_fsg ?? '—' }}</dd>
+                        <dt>Mobile</dt><dd>@if ($participant->mobile)<a href="tel:{{ str_replace(' ', '', $participant->mobile) }}">{{ $participant->mobile }}</a>@else — @endif</dd>
+                        <dt>E-mail</dt><dd>@if ($participant->email)<a href="mailto:{{ $participant->email }}">{{ $participant->email }}</a>@else — @endif</dd>
+                        <dt>Droit à l’image</dt><dd>{{ $ouiNon($participant->droit_image) }}</dd>
+                        @unless ($participant->est_le_payeur)
+                            <dt>Autorisation de soins</dt><dd>{{ $ouiNon($participant->autorisation_soins) }}</dd>
+                        @endunless
+                        <dt>Étudiant·e / apprenti·e</dt><dd>{{ $ouiNon($participant->etudiant) }}</dd>
+                    </dl>
+                @endif
+            </section>
+
+            <section class="carte">
+                <h2>{{ $participant?->est_le_payeur ? 'Adresse et coordonnées' : 'Représentant légal' }}</h2>
+                @if ($payeur)
+                    <dl class="details">
+                        @unless ($participant?->est_le_payeur)
+                            <dt>Prénom</dt><dd>{{ $payeur->prenom }}</dd>
+                            <dt>Nom</dt><dd>{{ $payeur->nom }}</dd>
+                        @endunless
+                        <dt>Rue</dt><dd>{{ $payeur->rue ?? '—' }}</dd>
+                        <dt>N°</dt><dd>{{ $payeur->numero ?? '—' }}</dd>
+                        <dt>NPA</dt><dd>{{ $payeur->npa ?? '—' }}</dd>
+                        <dt>Localité</dt><dd>{{ $payeur->localite ?? '—' }}</dd>
+                        <dt>Mobile</dt><dd>@if ($payeur->mobile)<a href="tel:{{ str_replace(' ', '', $payeur->mobile) }}">{{ $payeur->mobile }}</a>@else — @endif</dd>
+                        <dt>Téléphone</dt><dd>@if ($payeur->telephone)<a href="tel:{{ str_replace(' ', '', $payeur->telephone) }}">{{ $payeur->telephone }}</a>@else — @endif</dd>
+                        <dt>E-mail</dt><dd>@if ($payeur->email)<a href="mailto:{{ $payeur->email }}">{{ $payeur->email }}</a>@else — @endif</dd>
+                        @unless ($participant?->est_le_payeur)
+                            <dt>Naissance</dt><dd>{{ $payeur->date_naissance?->format('d.m.Y') ?? '—' }}</dd>
+                        @endunless
+                    </dl>
+                @endif
+            </section>
+        </div>
+    @endif
 
     @if ($famille->isNotEmpty())
         <section class="carte">
             <h2>Autres inscriptions de la famille (même représentant légal)</h2>
             <div class="tableau-conteneur">
                 <table>
-                    <thead><tr><th>Participant·e</th><th>Groupe / cours</th><th>Statut</th><th>Inscrit le</th></tr></thead>
+                    <thead><tr><th>Prénom</th><th>Nom</th><th>Groupe / cours</th><th>Statut</th><th>Inscrit le</th></tr></thead>
                     <tbody>
                         @foreach ($famille as $autre)
                             <tr wire:key="famille-{{ $autre->id }}">
-                                <td data-label="Participant·e"><a href="{{ route('inscriptions.fiche', $autre->id) }}">{{ $autre->participant?->nomComplet() }}</a></td>
-                                <td data-label="Groupe / cours">{{ $autre->cours ? $autre->cours->groupe?->nom.' – '.$autre->cours->libelle() : $autre->cours_origine }}</td>
+                                <td data-label="Prénom"><a href="{{ route('inscriptions.fiche', $autre->id) }}">{{ $autre->participant?->prenom }}</a></td>
+                                <td data-label="Nom">{{ $autre->participant?->nom }}</td>
+                                <td data-label="Groupe / cours">{{ $autre->cours ? $autre->cours->groupe?->nom.' – '.$autre->cours->libelle() : '—' }}</td>
                                 <td data-label="Statut">{{ $autre->libelleStatut() }}</td>
                                 <td data-label="Inscrit le">{{ $autre->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y H:i') }}</td>
                             </tr>

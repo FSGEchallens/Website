@@ -262,7 +262,7 @@ class InscriptionsTest extends TestCase
 
         $this->actingAs($moniteur)->get(route('inscriptions.fiche', $zoe->id))
             ->assertOk()->assertSee('Zoé Fictif')->assertSee('756.1234.5678.97')->assertSee('Lou')
-            ->assertSee($zoe->participant->payeur->nomComplet());
+            ->assertSee($zoe->participant->payeur->prenom)->assertSee($zoe->participant->payeur->nom);
         $this->assertNotNull($soeur);
         $this->get(route('inscriptions.fiche', $autre->id))->assertNotFound();
     }

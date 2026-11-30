@@ -2,19 +2,33 @@
 
 namespace App\Livewire\Inscriptions;
 
+use App\Models\Cours;
 use App\Models\Inscription;
+use App\Rules\NumeroAvs;
 use App\Services\ListeInscriptions;
+use App\Support\NumeroMobile;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Visualisation d'une inscription (ouverte par un double-clic dans la liste) : cours et statut, participant,
- * payeur, et les autres inscriptions de la famille (même payeur) que la personne a le droit de voir.
- * L'administrateur peut supprimer l'inscription (ex. inscriptions de test) : le participant et le payeur qui n'ont
- * plus rien sont supprimés avec elle. Tout est inscrit au journal.
+ * Fiche d'une inscription (ouverte par un double-clic dans la liste) : inscription, gymnaste, représentant légal
+ * et autres inscriptions de la famille que la personne a le droit de voir.
+ *
+ * « Modifier » (moniteur responsable, comité, administrateur) :
+ * - inscription : statut, à facturer et cours (un moniteur ne change de cours qu'au sein du même groupe) ;
+ * - gymnaste et représentant légal : tous les champs. Le représentant est commun à toute la famille.
+ * Un n° AVS ou un mobile n'est vérifié que s'il est modifié (des données reprises de l'ancien site peuvent
+ * être incomplètes). Chaque modification est inscrite au journal.
+ *
+ * L'administrateur peut supprimer l'inscription (ex. inscriptions de test) : le participant et le représentant
+ * qui n'ont plus rien sont supprimés avec elle.
  */
 #[Title('Inscription')]
 class FicheInscription extends Component
@@ -22,16 +36,179 @@ class FicheInscription extends Component
     #[Locked]
     public int $inscriptionId;
 
+    public bool $edition = false;
+
+    /** @var array{statut: string, a_facturer: bool, cours_id: string} */
+    public array $inscriptionForm = ['statut' => '', 'a_facturer' => false, 'cours_id' => ''];
+
+    /** @var array<string, string> */
+    public array $gymnaste = [];
+
+    /** @var array<string, string> */
+    public array $representant = [];
+
+    public ?string $confirmation = null;
+
+    private const CHAMPS_GYMNASTE = ['prenom', 'nom', 'date_naissance', 'avs', 'no_fsg', 'mobile', 'email', 'droit_image', 'autorisation_soins', 'etudiant'];
+
+    private const CHAMPS_REPRESENTANT = ['prenom', 'nom', 'rue', 'numero', 'npa', 'localite', 'mobile', 'telephone', 'email', 'date_naissance'];
+
+    /** Champs oui / non / non renseigné (listes « — / Oui / Non »). */
+    private const CHAMPS_OUI_NON = ['droit_image', 'autorisation_soins', 'etudiant'];
+
     public function mount(int $inscription, ListeInscriptions $liste): void
     {
         $this->inscriptionId = $liste->requete(auth()->user())->findOrFail($inscription)->id;
+    }
+
+    public function modifier(ListeInscriptions $liste): void
+    {
+        $inscription = $this->inscription($liste);
+        $participant = $inscription->participant;
+        $payeur = $participant?->payeur;
+
+        $this->inscriptionForm = [
+            'statut' => $inscription->statut,
+            'a_facturer' => (bool) $inscription->a_facturer,
+            'cours_id' => (string) ($inscription->cours_id ?? ''),
+        ];
+
+        $this->gymnaste = [];
+        foreach (self::CHAMPS_GYMNASTE as $champ) {
+            $valeur = $participant?->getAttribute($champ);
+            $this->gymnaste[$champ] = match (true) {
+                in_array($champ, self::CHAMPS_OUI_NON, true) => $valeur === null ? '' : ($valeur ? '1' : '0'),
+                $champ === 'date_naissance' => (string) $participant?->date_naissance?->format('Y-m-d'),
+                default => (string) $valeur,
+            };
+        }
+
+        $this->representant = [];
+        foreach (self::CHAMPS_REPRESENTANT as $champ) {
+            $this->representant[$champ] = $champ === 'date_naissance'
+                ? (string) $payeur?->date_naissance?->format('Y-m-d')
+                : (string) $payeur?->getAttribute($champ);
+        }
+
+        $this->confirmation = null;
+        $this->resetValidation();
+        $this->edition = true;
+    }
+
+    public function annuler(): void
+    {
+        $this->edition = false;
+        $this->resetValidation();
+    }
+
+    public function enregistrer(ListeInscriptions $liste): void
+    {
+        $this->resetValidation();
+        $inscription = $this->inscription($liste);
+        $participant = $inscription->participant;
+        $payeur = $participant?->payeur;
+        abort_if($participant === null || $payeur === null, 404);
+
+        $coursPossibles = $this->coursPossibles($inscription, $liste)->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        $donnees = Validator::make([
+            'inscriptionForm' => $this->inscriptionForm, 'gymnaste' => $this->gymnaste, 'representant' => $this->representant,
+        ], [
+            'inscriptionForm.statut' => ['required', Rule::in(array_keys(Inscription::STATUTS))],
+            'inscriptionForm.a_facturer' => ['boolean'],
+            'inscriptionForm.cours_id' => [$liste->voitTout(auth()->user()) ? 'nullable' : 'required', Rule::in($coursPossibles)],
+            'gymnaste.prenom' => ['required', 'string', 'max:100'],
+            'gymnaste.nom' => ['required', 'string', 'max:100'],
+            'gymnaste.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'gymnaste.avs' => ['nullable', 'string', 'max:20'],
+            'gymnaste.no_fsg' => ['nullable', 'string', 'max:20'],
+            'gymnaste.mobile' => ['nullable', 'string', 'max:30'],
+            'gymnaste.email' => ['nullable', 'email', 'max:255'],
+            'gymnaste.droit_image' => ['nullable', Rule::in(['', '0', '1'])],
+            'gymnaste.autorisation_soins' => ['nullable', Rule::in(['', '0', '1'])],
+            'gymnaste.etudiant' => ['nullable', Rule::in(['', '0', '1'])],
+            'representant.prenom' => ['required', 'string', 'max:100'],
+            'representant.nom' => ['required', 'string', 'max:100'],
+            'representant.rue' => ['nullable', 'string', 'max:150'],
+            'representant.numero' => ['nullable', 'string', 'max:20'],
+            'representant.npa' => ['nullable', 'string', 'max:10'],
+            'representant.localite' => ['nullable', 'string', 'max:100'],
+            'representant.mobile' => ['nullable', 'string', 'max:30'],
+            'representant.telephone' => ['nullable', 'string', 'max:30'],
+            'representant.email' => ['nullable', 'email', 'max:255'],
+            'representant.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+        ], [
+            'inscriptionForm.cours_id.in' => 'Choisissez un cours de la liste.',
+            'inscriptionForm.cours_id.required' => 'Choisissez un cours de la liste.',
+        ], [
+            'gymnaste.prenom' => 'prénom', 'gymnaste.nom' => 'nom', 'representant.prenom' => 'prénom', 'representant.nom' => 'nom',
+            'gymnaste.date_naissance' => 'date de naissance', 'representant.date_naissance' => 'date de naissance',
+            'gymnaste.email' => 'e-mail', 'representant.email' => 'e-mail',
+        ])->validate();
+
+        // N° AVS et mobiles : vérifiés et mis en forme seulement s'ils ont été modifiés.
+        $avs = $this->texte($donnees['gymnaste']['avs'] ?? null);
+        if ($avs !== $participant->avs && $avs !== null) {
+            Validator::make(['gymnaste' => ['avs' => $avs]], ['gymnaste.avs' => [new NumeroAvs]])->validate();
+            $avs = NumeroAvs::formater($avs);
+        }
+
+        $mobileGymnaste = $this->mobile($donnees['gymnaste']['mobile'] ?? null, $participant->mobile, 'gymnaste.mobile');
+        $mobileRepresentant = $this->mobile($donnees['representant']['mobile'] ?? null, $payeur->mobile, 'representant.mobile');
+        $ouiNon = fn (?string $valeur) => $valeur === null || $valeur === '' ? null : $valeur === '1';
+        $g = $donnees['gymnaste'];
+        $r = $donnees['representant'];
+
+        DB::transaction(function () use ($inscription, $participant, $payeur, $donnees, $avs, $mobileGymnaste, $mobileRepresentant, $ouiNon, $g, $r): void {
+            $inscription->update([
+                'statut' => $donnees['inscriptionForm']['statut'],
+                'a_facturer' => (bool) ($donnees['inscriptionForm']['a_facturer'] ?? false),
+                'cours_id' => ($donnees['inscriptionForm']['cours_id'] ?? '') !== '' ? (int) $donnees['inscriptionForm']['cours_id'] : null,
+            ]);
+
+            $participant->update([
+                'prenom' => $g['prenom'], 'nom' => $g['nom'],
+                'date_naissance' => $this->texte($g['date_naissance'] ?? null),
+                'avs' => $avs,
+                'no_fsg' => $this->texte($g['no_fsg'] ?? null),
+                'mobile' => $mobileGymnaste,
+                'email' => $this->texte(mb_strtolower((string) ($g['email'] ?? ''))),
+                'droit_image' => $ouiNon($g['droit_image'] ?? null),
+                'autorisation_soins' => $ouiNon($g['autorisation_soins'] ?? null),
+                'etudiant' => $ouiNon($g['etudiant'] ?? null),
+            ]);
+
+            $payeur->update([
+                // Adulte inscrit lui-même : un seul nom (celui du gymnaste).
+                'prenom' => $participant->est_le_payeur ? $g['prenom'] : $r['prenom'],
+                'nom' => $participant->est_le_payeur ? $g['nom'] : $r['nom'],
+                'rue' => $this->texte($r['rue'] ?? null), 'numero' => $this->texte($r['numero'] ?? null),
+                'npa' => $this->texte($r['npa'] ?? null), 'localite' => $this->texte($r['localite'] ?? null),
+                'mobile' => $mobileRepresentant,
+                'telephone' => $this->texte($r['telephone'] ?? null),
+                'email' => $this->texte(mb_strtolower((string) ($r['email'] ?? ''))),
+                'date_naissance' => $this->texte($r['date_naissance'] ?? null),
+            ]);
+        });
+
+        $this->edition = false;
+
+        // Un moniteur qui a mis l'inscription dans un cours dont il n'est pas responsable ne la voit plus.
+        if (! $liste->requete(auth()->user())->whereKey($this->inscriptionId)->exists()) {
+            session()->flash('confirmation', 'L’inscription de '.$participant->nomComplet().' a été enregistrée (elle est maintenant dans un autre cours).');
+            $this->redirectRoute('inscriptions.gestion');
+
+            return;
+        }
+
+        $this->confirmation = 'Les modifications ont été enregistrées.';
     }
 
     public function supprimer(ListeInscriptions $liste): void
     {
         $this->authorize('supprimer-inscription');
 
-        $inscription = $liste->requete(auth()->user())->findOrFail($this->inscriptionId);
+        $inscription = $this->inscription($liste);
         $nom = $inscription->participant?->nomComplet();
 
         DB::transaction(function () use ($inscription): void {
@@ -54,7 +231,7 @@ class FicheInscription extends Component
 
     public function render(ListeInscriptions $liste): View
     {
-        $inscription = $liste->requete(auth()->user())->with('cours.sessions')->findOrFail($this->inscriptionId);
+        $inscription = $this->inscription($liste);
         $participant = $inscription->participant;
         $payeur = $participant?->payeur;
 
@@ -68,7 +245,49 @@ class FicheInscription extends Component
             'participant' => $participant,
             'payeur' => $payeur,
             'famille' => $famille,
+            'coursPossibles' => $this->edition ? $this->coursPossibles($inscription, $liste) : collect(),
             'ouiNon' => fn (?bool $valeur) => $valeur === null ? '—' : ($valeur ? 'Oui' : 'Non'),
         ]);
+    }
+
+    private function inscription(ListeInscriptions $liste): Inscription
+    {
+        return $liste->requete(auth()->user())->with('cours.sessions')->findOrFail($this->inscriptionId);
+    }
+
+    /**
+     * Cours proposés : tous pour le comité ; pour un moniteur, ceux du même groupe que le cours actuel.
+     *
+     * @return Collection<int, Cours>
+     */
+    private function coursPossibles(Inscription $inscription, ListeInscriptions $liste): Collection
+    {
+        return Cours::with('groupe')
+            ->when(! $liste->voitTout(auth()->user()), fn ($q) => $q->where('groupe_id', $inscription->cours?->groupe_id ?? 0))
+            ->get()
+            ->sortBy(fn (Cours $cours) => [(string) $cours->groupe?->nom, $cours->ordre, $cours->id])
+            ->values();
+    }
+
+    private function texte(mixed $valeur): ?string
+    {
+        $valeur = trim((string) $valeur);
+
+        return $valeur === '' ? null : $valeur;
+    }
+
+    /**
+     * Mobile au format international ; vérifié seulement s'il a été modifié.
+     */
+    private function mobile(mixed $saisie, ?string $actuel, string $champ): ?string
+    {
+        $saisie = $this->texte($saisie);
+
+        if ($saisie === null || $saisie === $actuel) {
+            return $saisie;
+        }
+
+        return NumeroMobile::normaliser($saisie)
+            ?? throw ValidationException::withMessages([$champ => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67, ou +33… pour l’étranger).']);
     }
 }
