@@ -162,8 +162,8 @@
                                     @endif
                                 @elseif ($colonne === 'naissance' && $ligne['valeurs']['age'] !== '')
                                     {{ $ligne['valeurs']['naissance'] }} <span class="discret">({{ $ligne['valeurs']['age'] }} ans)</span>
-                                @elseif ($colonne === 'email' && $ligne['valeurs']['email'] !== '')
-                                    <a href="mailto:{{ $ligne['valeurs']['email'] }}">{{ $ligne['valeurs']['email'] }}</a>
+                                @elseif (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
+                                    <a href="mailto:{{ $ligne['valeurs'][$colonne] }}">{{ $ligne['valeurs'][$colonne] }}</a>
                                 @else
                                     {{ $ligne['valeurs'][$colonne] }}
                                 @endif

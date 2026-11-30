@@ -22,23 +22,29 @@ use Illuminate\Support\Str;
  */
 class ListeInscriptions
 {
-    /** Colonnes disponibles : clé => libellé. Ordre par défaut de la page. */
+    /**
+     * Colonnes disponibles : clé => libellé. Ordre par défaut de la page.
+     * (G) = gymnaste (participant), (R) = représentant légal ; sans lettre = l'inscription elle-même.
+     */
     public const COLONNES = [
         'date' => 'Inscrit le',
         'statut' => 'Statut',
         'cours' => 'Groupe / cours',
-        'prenom' => 'Prénom',
-        'nom' => 'Nom',
-        'naissance' => 'Naissance',
-        'age' => 'Âge',
-        'avs' => 'N° AVS',
-        'no_fsg' => 'N° FSG',
-        'payeur' => 'Représentant légal',
-        'mobile' => 'Mobile',
-        'email' => 'E-mail',
-        'adresse' => 'Adresse',
-        'droit_image' => 'Photos',
-        'soins' => 'Soins',
+        'prenom' => 'Prénom (G)',
+        'nom' => 'Nom (G)',
+        'naissance' => 'Naissance (G)',
+        'age' => 'Âge (G)',
+        'avs' => 'N° AVS (G)',
+        'no_fsg' => 'N° FSG (G)',
+        'mobile' => 'Mobile (G)',
+        'email' => 'E-mail (G)',
+        'droit_image' => 'Photos (G)',
+        'soins' => 'Soins (G)',
+        'payeur' => 'Représentant légal (R)',
+        'mobile_r' => 'Mobile (R)',
+        'telephone_r' => 'Téléphone (R)',
+        'email_r' => 'E-mail (R)',
+        'adresse' => 'Adresse (R)',
         'remarque' => 'Remarque',
     ];
 
@@ -217,8 +223,12 @@ class ListeInscriptions
             'avs' => (string) $participant?->avs,
             'no_fsg' => (string) $participant?->no_fsg,
             'payeur' => $participant?->est_le_payeur ? '(lui-même)' : (string) $payeur?->nomComplet(),
-            'mobile' => (string) ($participant?->mobile ?: $payeur?->mobile),
-            'email' => (string) ($participant?->email ?: $payeur?->email),
+            // Un adulte inscrit lui-même a ses coordonnées sur la fiche du représentant légal (lui-même).
+            'mobile' => (string) ($participant?->mobile ?: ($participant?->est_le_payeur ? $payeur?->mobile : '')),
+            'email' => (string) ($participant?->email ?: ($participant?->est_le_payeur ? $payeur?->email : '')),
+            'mobile_r' => (string) $payeur?->mobile,
+            'telephone_r' => (string) $payeur?->telephone,
+            'email_r' => (string) $payeur?->email,
             'adresse' => (string) $payeur?->adresse(),
             'droit_image' => $ouiNon($participant?->droit_image),
             'soins' => $ouiNon($participant?->autorisation_soins),

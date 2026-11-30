@@ -208,7 +208,7 @@ class InscriptionsTest extends TestCase
         session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'choix' => ['statut' => ['Nouvelle']]]]);
 
         $csv = $this->get(route('inscriptions.export', 'csv'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('Prénom;"N° AVS"', $csv);
+        $this->assertStringContainsString('"Prénom (G)";"N° AVS (G)"', $csv);
         $this->assertStringContainsString("'=Zoé;756.1234.5678.97", $csv);
 
         $this->get(route('inscriptions.export', 'subsides'))->assertOk();
