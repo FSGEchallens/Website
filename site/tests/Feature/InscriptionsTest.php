@@ -92,6 +92,12 @@ class InscriptionsTest extends TestCase
             ->expectsOutputToContain('Cours disparu - Lundi => NON RELIÉ (1)')
             ->assertSuccessful();
 
+        $this->artisan('inscriptions:bilan', ['--non-relies' => true])
+            ->expectsOutputToContain('1 inscription(s) sans cours relié :')
+            ->expectsOutputToContain('Cours disparu - Lundi (1)')
+            ->doesntExpectOutputToContain('Enfantine')
+            ->assertSuccessful();
+
         $this->assertSame(2, Payeur::count());
         $this->assertSame(3, Participant::count());
         $this->assertSame(3, Inscription::count());
