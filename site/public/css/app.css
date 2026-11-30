@@ -903,3 +903,5 @@ tr.ligne-choisie td { background: #f1f7ec; }
     .plan-horaire th { background: #c4c4c4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .plan-horaire tr { break-inside: avoid; }
 }
+.selection-inscriptions__masse { display: inline-flex; gap: .4rem; align-items: center; margin-left: auto; }
+.selection-inscriptions__masse select { padding: .25rem .4rem; font: inherit; border: 1px solid #ccc; border-radius: 4px; background: #fff; }

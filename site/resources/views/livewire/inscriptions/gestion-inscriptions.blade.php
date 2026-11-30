@@ -68,6 +68,17 @@
             <strong>{{ count($selection) }} ligne{{ count($selection) > 1 ? 's' : '' }} sélectionnée{{ count($selection) > 1 ? 's' : '' }}</strong>
             — les exports ne contiendront que celles-ci.
             <button type="button" class="lien" wire:click="viderSelection">Vider la sélection</button>
+            <span class="selection-inscriptions__masse">
+                <select wire:model="statutEnMasse" aria-label="Nouveau statut des lignes sélectionnées">
+                    <option value="">Nouveau statut…</option>
+                    @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
+                        <option value="{{ $cle }}">{{ $libelle }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="bouton bouton--petit" wire:click="changerStatutEnMasse"
+                        wire:confirm="Changer le statut des {{ count($selection) }} ligne(s) sélectionnée(s) ?">Appliquer</button>
+            </span>
+            @error('statutEnMasse') <span class="erreur">{{ $message }}</span> @enderror
         </div>
     @endif
 

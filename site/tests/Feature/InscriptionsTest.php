@@ -418,4 +418,31 @@ class InscriptionsTest extends TestCase
         // Valeur inconnue : ignorée.
         $page->set('modeNom', 'nimporte')->assertSet('modeNom', 'separe');
     }
+
+    public function test_changement_de_statut_en_masse_des_lignes_cochees(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $sonCours = Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        $zoe = $this->inscription($sonCours, 'Zoé');
+        $hugo = $this->inscription($sonCours, 'Hugo');
+        $autre = $this->inscription($sonCours, 'Lou');
+        $ailleurs = $this->inscription(Cours::factory()->create(), 'Inconnu');
+
+        // Un moniteur ne peut pas modifier une inscription d'un autre cours, même en trichant sur la sélection.
+        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
+            ->set('selection', [$zoe->id, $hugo->id, $ailleurs->id])
+            ->assertSee('Appliquer')
+            ->call('changerStatutEnMasse')
+            ->assertHasErrors('statutEnMasse')
+            ->set('statutEnMasse', 'inscrit')
+            ->call('changerStatutEnMasse')
+            ->assertHasNoErrors()
+            ->assertSee('2 inscriptions passées au statut « Inscrit ».')
+            ->assertSet('statutEnMasse', '');
+
+        $this->assertSame('inscrit', $zoe->fresh()->statut);
+        $this->assertSame('inscrit', $hugo->fresh()->statut);
+        $this->assertSame('nouvelle', $autre->fresh()->statut);
+        $this->assertSame('nouvelle', $ailleurs->fresh()->statut);
+    }
 }

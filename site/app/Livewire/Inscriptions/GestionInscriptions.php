@@ -45,6 +45,9 @@ class GestionInscriptions extends Component
 
     public ?string $confirmation = null;
 
+    /** Statut choisi pour la modification en masse des lignes cochées. */
+    public string $statutEnMasse = '';
+
     /** Charger aussi les démissions et annulations (non chargées par défaut, pour la rapidité). */
     public bool $avecTermines = false;
 
@@ -227,6 +230,36 @@ class GestionInscriptions extends Component
     public function afficherPlus(): void
     {
         $this->limite += 100;
+    }
+
+    /**
+     * Change le statut de toutes les lignes cochées (seulement celles que la personne a le droit de voir).
+     * Chaque inscription est inscrite au journal. La sélection est gardée (ex. pour un export ensuite).
+     */
+    public function changerStatutEnMasse(ListeInscriptions $liste): void
+    {
+        $this->resetErrorBag('statutEnMasse');
+        $statut = $this->statutEnMasse;
+
+        if (! array_key_exists($statut, Inscription::STATUTS) || $this->selection === []) {
+            $this->addError('statutEnMasse', 'Choisissez un statut et cochez au moins une ligne.');
+
+            return;
+        }
+
+        $modifiees = 0;
+
+        foreach ($liste->requete(auth()->user())->whereIn('id', $this->selection)->get() as $inscription) {
+            $inscription->fill(['statut' => $statut, 'a_facturer' => $statut === 'inscrit' && $inscription->a_facturer]);
+
+            if ($inscription->isDirty()) {
+                $inscription->save();
+                $modifiees++;
+            }
+        }
+
+        $this->statutEnMasse = '';
+        $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' passée'.($modifiees > 1 ? 's' : '').' au statut « '.Inscription::STATUTS[$statut].' ».';
     }
 
     public function changerStatut(int $id, string $statut, ListeInscriptions $liste): void
