@@ -293,6 +293,8 @@ class InscriptionsTest extends TestCase
         $page->call('viderFiltre', 'prenom')->call('ouvrirFiltre', 'statut')->call('fermerFiltre', 'prenom')
             ->assertSet('filtreOuvert', 'statut')
             ->set('choix', []);
+        $this->assertSame(['Nouvelle' => 4], $page->viewData('proposees'));
+        $page->set('avecTermines', true);
         $this->assertSame(['Nouvelle' => 4, 'Démission' => 1], $page->viewData('proposees'));
         $page->call('fermerFiltre', 'statut')->assertSet('filtreOuvert', null);
 
@@ -347,5 +349,30 @@ class InscriptionsTest extends TestCase
         Livewire::actingAs($admin)->test(FicheInscription::class, ['inscription' => $soeur->id])->call('supprimer');
         $this->assertSame(0, Payeur::count());
         $this->assertSame(0, Participant::count());
+    }
+
+    public function test_demissions_et_annulations_chargees_seulement_sur_demande(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $this->inscription($cours, 'Active', 'inscrit');
+        $this->inscription($cours, 'Partie', 'demission');
+        $this->inscription($cours, 'Annulee', 'annule');
+
+        $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)->set('choix', [])
+            ->assertSee('Active')->assertDontSee('Partie')->assertDontSee('Annulee')
+            ->assertSee('Afficher aussi les démissions et annulations')
+            ->assertSeeHtml('<span class="discret">(2)</span>');
+        $this->assertSame(1, $page->viewData('total'));
+
+        $page->set('avecTermines', true)->assertSee('Partie')->assertSee('Annulee');
+        $this->assertSame(3, $page->viewData('total'));
+
+        // Les exports suivent le même choix.
+        $this->actingAs($comite);
+        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom']]]);
+        $this->assertStringNotContainsString('Partie', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
+        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom'], 'avec_termines' => true]]);
+        $this->assertStringContainsString('Partie', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
     }
 }

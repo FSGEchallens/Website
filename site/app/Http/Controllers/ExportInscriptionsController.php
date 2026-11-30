@@ -33,7 +33,8 @@ class ExportInscriptionsController extends Controller
         $colonnes = array_values(array_intersect($vue['colonnes'] ?? array_keys(ListeInscriptions::COLONNES), array_keys(ListeInscriptions::COLONNES)));
         $selection = array_values(array_map('intval', (array) ($vue['selection'] ?? [])));
         $lignes = $liste->lignes($user, (array) ($vue['filtres'] ?? []), (array) ($vue['choix'] ?? []), (string) ($vue['recherche'] ?? ''),
-            (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $selection !== [] ? $selection : null);
+            (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $selection !== [] ? $selection : null,
+            (bool) ($vue['avec_termines'] ?? false));
         $entetes = array_map(fn ($colonne) => ListeInscriptions::COLONNES[$colonne], $colonnes);
         $tableau = $lignes->map(fn (array $ligne) => array_map(fn ($colonne) => $ligne['valeurs'][$colonne] ?? '', $colonnes))->all();
         $nom = 'inscriptions-'.now()->format('Y-m-d');

@@ -73,7 +73,7 @@
 
     {{-- Chargement (filtres, tri, colonnes) : affiché au milieu de l'écran après 0,2 s d'attente. --}}
     <div class="chargement-page" wire:loading.delay.flex
-         wire:target="filtres, choix, recherche, effacerFiltres, viderFiltre, toutCocher, trierPar, trierColonnes, basculerColonne, reinitialiserColonnes, afficherPlus"
+         wire:target="filtres, choix, recherche, avecTermines, effacerFiltres, viderFiltre, toutCocher, trierPar, trierColonnes, basculerColonne, reinitialiserColonnes, afficherPlus"
          role="status" aria-live="polite">
         <span class="chargement-page__roue" aria-hidden="true"></span>
         <span class="chargement-page__texte">Chargement…</span>
@@ -177,6 +177,16 @@
         </table>
     </div>
     </div>
+
+    <p class="options-liste">
+        <label class="case-simple">
+            <input type="checkbox" wire:model.live="avecTermines">
+            Afficher aussi les démissions et annulations
+            @if ($nombreTermines !== null)
+                <span class="discret">({{ $nombreTermines }})</span>
+            @endif
+        </label>
+    </p>
 
     @if ($total > $lignes->count())
         <p><button type="button" class="bouton bouton--secondaire" wire:click="afficherPlus">Afficher plus ({{ $total - $lignes->count() }} restantes)</button></p>

@@ -871,3 +871,6 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .chargement-page__texte { font-weight: 600; color: var(--vert-fonce); background: #fff; padding: .2rem .7rem; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 @keyframes chargement-rotation { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .chargement-page__roue { animation-duration: 2.5s; } }
+.options-liste { margin: .75rem 0; }
+.case-simple { display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; }
+.case-simple input { width: auto; margin: 0; }

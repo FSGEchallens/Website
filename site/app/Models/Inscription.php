@@ -32,6 +32,9 @@ class Inscription extends Model
     /** Statuts « en cours ». */
     public const STATUTS_ACTIFS = ['nouvelle', 'en_attente', 'essai', 'inscrit', 'en_arret'];
 
+    /** Inscriptions terminées : pas chargées dans la gestion, sauf si on coche « Afficher aussi… ». */
+    public const STATUTS_TERMINES = ['demission', 'annule'];
+
     /** Filtre par défaut de la gestion : les nouvelles inscriptions, à traiter. */
     public const STATUTS_PAR_DEFAUT = ['nouvelle'];
 

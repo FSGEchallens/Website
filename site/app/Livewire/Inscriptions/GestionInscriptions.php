@@ -45,6 +45,9 @@ class GestionInscriptions extends Component
 
     public ?string $confirmation = null;
 
+    /** Charger aussi les démissions et annulations (non chargées par défaut, pour la rapidité). */
+    public bool $avecTermines = false;
+
     /** @var array<int, int> inscriptions cochées (exports, plus tard modifications en masse) */
     public array $selection = [];
 
@@ -64,6 +67,7 @@ class GestionInscriptions extends Component
         $this->tri = $vue['tri'] ?? 'date';
         $this->sens = $vue['sens'] ?? 'desc';
         $this->selection = $vue['selection'] ?? [];
+        $this->avecTermines = (bool) ($vue['avec_termines'] ?? false);
         $this->nettoyer();
     }
 
@@ -153,7 +157,7 @@ class GestionInscriptions extends Component
      */
     private function valeursProposees(ListeInscriptions $liste, string $colonne): array
     {
-        return $liste->valeursDistinctes($liste->toutesLesLignes(auth()->user()), $colonne, $this->filtres, $this->choix, $this->recherche);
+        return $liste->valeursDistinctes($liste->toutesLesLignes(auth()->user(), null, $this->avecTermines), $colonne, $this->filtres, $this->choix, $this->recherche);
     }
 
     public function reinitialiserColonnes(): void
@@ -200,9 +204,10 @@ class GestionInscriptions extends Component
         session([ListeInscriptions::CLE_SESSION => [
             'colonnes' => $this->colonnes, 'filtres' => $this->filtres, 'choix' => $this->choix,
             'recherche' => $this->recherche, 'tri' => $this->tri, 'sens' => $this->sens, 'selection' => $this->selection,
+            'avec_termines' => $this->avecTermines,
         ]]);
 
-        $toutes = $liste->toutesLesLignes(auth()->user());
+        $toutes = $liste->toutesLesLignes(auth()->user(), null, $this->avecTermines);
         $lignes = $liste->trier($liste->filtrer($toutes, $this->filtres, $this->choix, $this->recherche), $this->tri, $this->sens);
         $ids = $lignes->map(fn (array $ligne) => $ligne['inscription']->id)->all();
         $proposees = $this->filtreOuvert === null ? [] : $liste->valeursDistinctes($toutes, $this->filtreOuvert, $this->filtres, $this->choix, $this->recherche);
@@ -213,6 +218,7 @@ class GestionInscriptions extends Component
             'toutCoche' => $ids !== [] && array_diff($ids, $this->selection) === [],
             'libelles' => ListeInscriptions::COLONNES,
             'voitTout' => $liste->voitTout(auth()->user()),
+            'nombreTermines' => $this->avecTermines ? null : $liste->requete(auth()->user())->whereIn('statut', Inscription::STATUTS_TERMINES)->count(),
             'proposees' => array_slice($proposees, 0, self::VALEURS_MAX, true),
             'proposeesEnTrop' => max(0, count($proposees) - self::VALEURS_MAX),
         ]);
@@ -223,7 +229,7 @@ class GestionInscriptions extends Component
      */
     private function lignesFiltrees(ListeInscriptions $liste): Collection
     {
-        return $liste->lignes(auth()->user(), $this->filtres, $this->choix, $this->recherche, $this->tri, $this->sens);
+        return $liste->lignes(auth()->user(), $this->filtres, $this->choix, $this->recherche, $this->tri, $this->sens, null, $this->avecTermines);
     }
 
     /**

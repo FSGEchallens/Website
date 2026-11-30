@@ -84,11 +84,12 @@ class ListeInscriptions
      * @param  array<string, string>  $filtres  colonne => texte cherché (« contient »)
      * @param  array<string, array<int, string>>  $choix  colonne => valeurs cochées (liste déroulante du filtre)
      * @param  array<int, int>|null  $ids  inscriptions choisies (cases cochées) : remplacent les filtres
+     * @param  bool  $avecTermines  charger aussi les démissions et annulations
      * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
      */
-    public function lignes(User $user, array $filtres = [], array $choix = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', ?array $ids = null): Collection
+    public function lignes(User $user, array $filtres = [], array $choix = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', ?array $ids = null, bool $avecTermines = true): Collection
     {
-        $lignes = $this->toutesLesLignes($user, $ids);
+        $lignes = $this->toutesLesLignes($user, $ids, $avecTermines);
 
         if ($ids === null) {
             $lignes = $this->filtrer($lignes, $filtres, $choix, $recherche);
@@ -98,15 +99,17 @@ class ListeInscriptions
     }
 
     /**
-     * Toutes les lignes visibles par la personne, sans filtre.
+     * Toutes les lignes visibles par la personne, sans filtre. Sans $avecTermines, les démissions et annulations
+     * ne sont pas lues dans la base (chargement plus rapide). Des inscriptions cochées ($ids) sont toujours lues.
      *
      * @param  array<int, int>|null  $ids
      * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
      */
-    public function toutesLesLignes(User $user, ?array $ids = null): Collection
+    public function toutesLesLignes(User $user, ?array $ids = null, bool $avecTermines = true): Collection
     {
         return $this->requete($user)
             ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->when($ids === null && ! $avecTermines, fn ($q) => $q->whereNotIn('statut', Inscription::STATUTS_TERMINES))
             ->get()
             ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'valeurs' => $this->valeurs($inscription)]);
     }
