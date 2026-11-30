@@ -184,6 +184,34 @@ class GestionCoursTest extends TestCase
             ->assertHasErrors(['donnees.moniteurs.0', 'donnees.salles.0']);
     }
 
+    public function test_un_cours_avec_sessions_n_a_plus_d_horaire_propre(): void
+    {
+        $cours = Cours::factory()->create(['jour' => 2, 'heure_debut' => '18:00', 'heure_fin' => '19:00']);
+
+        $composant = Livewire::actingAs($this->comite())
+            ->test(GestionCours::class)
+            ->call('modifierCours', $cours->id)
+            ->assertSee('Début')
+            // Première session : l'horaire du cours est vidé.
+            ->call('nouvelleSession', $cours->id)
+            ->set('donnees.jour', '4')->set('donnees.heure_debut', '18:00')->set('donnees.heure_fin', '20:00')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertNull($cours->fresh()->jour);
+        $this->assertNull($cours->fresh()->heure_debut);
+
+        // Dans la fiche du cours, le jour et les heures ne sont plus proposés.
+        $composant->call('modifierCours', $cours->id)
+            ->assertSee('Ce cours a')
+            ->assertDontSee('id="champ-jour"', false)
+            ->set('donnees.jour', '1')->set('donnees.heure_debut', '10:00')->set('donnees.heure_fin', '11:00')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $this->assertNull($cours->fresh()->jour, 'Ignoré pour un cours avec sessions.');
+    }
+
     public function test_horaire_d_une_session_obligatoire_et_fin_apres_debut(): void
     {
         $cours = Cours::factory()->create();

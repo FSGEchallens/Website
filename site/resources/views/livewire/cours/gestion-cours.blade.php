@@ -254,6 +254,13 @@
                             <x-champ nom="donnees.nom" libelle="Nom du cours (facultatif)" aide="Sinon, c’est l’horaire qui est affiché." />
                         @endif
 
+                        {{-- Un cours qui a des sessions n'a pas d'horaire propre : jour et heures se saisissent dans chaque session. --}}
+                        @if ($type === 'cours' && $nombreSessions > 0)
+                            <p class="alerte alerte--info">
+                                Ce cours a <strong>{{ $nombreSessions }} sessions</strong> par semaine : le jour et les horaires se saisissent dans chaque session
+                                (bouton « Modifier » de la session dans la liste).
+                            </p>
+                        @else
                         <div class="grille grille--trois">
                             <div @class(['champ', 'champ--erreur' => $errors->has('donnees.jour')])>
                                 <label for="champ-jour">Jour @if ($type === 'session')<span aria-hidden="true">*</span>@endif</label>
@@ -270,6 +277,7 @@
                         </div>
                         @if ($type === 'cours')
                             <div class="aide">Laissez le jour et les heures vides si le cours a plusieurs sessions par semaine.</div>
+                        @endif
                         @endif
 
                         @php

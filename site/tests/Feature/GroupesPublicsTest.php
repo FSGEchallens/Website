@@ -76,7 +76,7 @@ class GroupesPublicsTest extends TestCase
             ->assertSee('Écrire un message')
             ->assertDontSee('Tous les tarifs et conditions')
             // Une fiche par cours : les deux sessions, puis la salle et le moniteur (communs) une seule fois.
-            ->assertSeeInOrder(['Mardi 18:00–20:00', 'Jeudi 18:00–20:00', 'Echallens, Court-Champ 3-4 – Salle 3 + Salle 4', 'Léa Fictive'])
+            ->assertSeeInOrder(['2 entraînements par semaine', 'Session 1', 'Mardi 18:00–20:00', 'Session 2', 'Jeudi 18:00–20:00', 'Echallens, Court-Champ 3-4 – Salle 3 + Salle 4', 'Léa Fictive'])
             ->assertSee('COMPLET pour 2026-2027')
             ->assertSee('Divers concours.')
             ->assertSee('CHF 300.–')

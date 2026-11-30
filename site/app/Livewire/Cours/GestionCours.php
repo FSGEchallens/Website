@@ -435,7 +435,14 @@ class GestionCours extends Component
         $d = $this->donnees;
         $cours = $this->editionId ? Cours::findOrFail($this->editionId) : new Cours(['groupe_id' => Groupe::findOrFail($this->parentId)->id]);
 
-        $cours->fill($this->valeursHoraire($d) + [
+        $valeurs = $this->valeursHoraire($d);
+
+        // Un cours avec des sessions n'a pas d'horaire propre (ils sont dans les sessions).
+        if ($cours->exists && $cours->sessions()->exists()) {
+            $valeurs = array_merge($valeurs, ['jour' => null, 'heure_debut' => null, 'heure_fin' => null]);
+        }
+
+        $cours->fill($valeurs + [
             'nom' => $this->texteOuNull($d['nom'] ?? null),
             'actif' => (bool) ($d['actif'] ?? true),
         ]);
@@ -460,6 +467,14 @@ class GestionCours extends Component
         }
 
         $session->save();
+
+        // Dès qu'un cours a des sessions, son propre horaire n'est plus utilisé : on le vide.
+        $cours = $session->cours;
+
+        if ($cours->jour !== null || $cours->heure_debut !== null || $cours->heure_fin !== null) {
+            $cours->forceFill(['jour' => null, 'heure_debut' => null, 'heure_fin' => null])->save();
+        }
+
         $this->terminer('La session « '.$session->libelleHoraire().' » a été enregistrée.');
     }
 
@@ -575,6 +590,7 @@ class GestionCours extends Component
             'salles' => Salle::with('batiment')->get()->sortBy(fn (Salle $s) => [$s->batiment?->nom, $s->ordre, $s->nom])->values(),
             'parent' => $parent instanceof Model ? $parent : null,
             'groupeEdite' => $this->type === 'groupe' && $this->editionId ? Groupe::find($this->editionId) : null,
+            'nombreSessions' => $this->type === 'cours' && $this->editionId ? SessionCours::where('cours_id', $this->editionId)->count() : 0,
         ]);
     }
 }

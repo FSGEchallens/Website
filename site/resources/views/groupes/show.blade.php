@@ -100,23 +100,31 @@
                         @php
                             // Une ligne par session (ou une seule ligne) ; salles et moniteurs de la session, sinon ceux du cours.
                             $lignes = $unCours->sessions->isNotEmpty()
-                                ? $unCours->sessions->map(fn ($s) => [
+                                ? $unCours->sessions->values()->map(fn ($s, $i) => [
+                                    'session' => 'Session '.($i + 1),
                                     'horaire' => $s->libelleHoraire(),
                                     'salles' => $s->idsSalles() ?: $unCours->idsSalles(),
                                     'moniteurs' => $s->idsMoniteurs() ?: $unCours->idsMoniteurs(),
                                 ])
-                                : collect([['horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs()]]);
+                                : collect([['session' => null, 'horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs()]]);
 
                             // Mêmes salles et mêmes moniteurs pour toutes les sessions : affichés une seule fois.
                             $commun = $lignes->unique(fn ($l) => implode(',', $l['salles']).'|'.implode(',', $l['moniteurs']))->count() === 1;
                             $blocs = $commun
-                                ? collect([['horaires' => $lignes->pluck('horaire')->filter(), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs']]])
-                                : $lignes->map(fn ($l) => ['horaires' => collect([$l['horaire']])->filter(), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs']]);
+                                ? collect([['horaires' => $lignes->filter(fn ($l) => $l['horaire']), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs']]])
+                                : $lignes->map(fn ($l) => ['horaires' => collect([$l])->filter(fn ($x) => $x['horaire']), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs']]);
                         @endphp
 
                         <article class="cours-fiche">
-                            @if ($unCours->nom)
-                                <h3 class="cours-fiche__titre">{{ $unCours->nom }}</h3>
+                            @if ($unCours->nom || $unCours->sessions->count() > 1)
+                                <div class="cours-fiche__entete">
+                                    @if ($unCours->nom)
+                                        <h3 class="cours-fiche__titre">{{ $unCours->nom }}</h3>
+                                    @endif
+                                    @if ($unCours->sessions->count() > 1)
+                                        <span class="cours-fiche__nb-sessions">{{ $unCours->sessions->count() }} entraînements par semaine</span>
+                                    @endif
+                                </div>
                             @endif
 
                             @foreach ($blocs as $bloc)
@@ -126,8 +134,13 @@
                                         <div class="cours-fiche__quand">
                                             @if ($bloc['horaires']->isNotEmpty())
                                                 <ul class="cours-fiche__horaires">
-                                                    @foreach ($bloc['horaires'] as $horaire)
-                                                        <li><x-icone nom="horloge" :taille="18" /> {{ $horaire }}</li>
+                                                    @foreach ($bloc['horaires'] as $ligne)
+                                                        <li>
+                                                            @if ($ligne['session'])
+                                                                <span class="cours-fiche__session">{{ $ligne['session'] }}</span>
+                                                            @endif
+                                                            <x-icone nom="horloge" :taille="18" /> {{ $ligne['horaire'] }}
+                                                        </li>
                                                     @endforeach
                                                 </ul>
                                             @endif
