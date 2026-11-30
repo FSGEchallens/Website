@@ -53,6 +53,31 @@ class InformationsATelechargerTest extends TestCase
         $this->actingAs($membre)->get(route('documents.fichier', $document))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_le_comite_change_l_ordre(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $composant = Livewire::actingAs($comite)->test(InformationsATelecharger::class);
+
+        foreach (['Premier', 'Deuxième', 'Troisième'] as $titre) {
+            $composant->call('ajouter')->set('titre', $titre)->call('enregistrer')->assertHasNoErrors();
+        }
+
+        // Les nouvelles informations se placent en haut.
+        $this->assertSame(['Troisième', 'Deuxième', 'Premier'], DocumentMembre::dansLOrdre()->pluck('titre')->all());
+
+        $premier = DocumentMembre::where('titre', 'Premier')->sole();
+        $composant->call('deplacer', $premier->id, -1)->assertSee('Monter');
+        $this->assertSame(['Troisième', 'Premier', 'Deuxième'], DocumentMembre::dansLOrdre()->pluck('titre')->all());
+
+        $this->actingAs(User::factory()->create())->get(route('documents.index'))
+            ->assertSeeInOrder(['Troisième', 'Premier', 'Deuxième'])
+            ->assertDontSee('aria-label="Monter"', false);
+
+        Livewire::actingAs(User::factory()->create())->test(InformationsATelecharger::class)
+            ->call('deplacer', $premier->id, -1)
+            ->assertForbidden();
+    }
+
     public function test_les_visiteurs_ne_voient_rien(): void
     {
         $document = DocumentMembre::factory()->create();

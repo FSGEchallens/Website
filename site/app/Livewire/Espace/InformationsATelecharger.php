@@ -94,6 +94,11 @@ class InformationsATelecharger extends Component
                 'description' => NettoyeurHtml::estVide($this->description) ? null : NettoyeurHtml::nettoyer($this->description),
                 'lien' => trim($this->lien) ?: null,
             ]);
+            if (! $document->exists) {
+                // Une nouvelle information se place en haut de la liste.
+                $document->forceFill(['ordre' => (int) DocumentMembre::min('ordre') - 1]);
+            }
+
             $document->save();
 
             if ($this->fichier !== null || ($this->retirerFichier && $document->fichier !== null)) {
@@ -115,6 +120,36 @@ class InformationsATelecharger extends Component
         $titre = $document->titre;
         $this->viderFormulaire();
         $this->confirmation = '« '.$titre.' » a été enregistré.';
+    }
+
+    /**
+     * Monte (-1) ou descend (+1) une information dans la liste.
+     */
+    public function deplacer(int $id, int $sens): void
+    {
+        $this->authorize('gerer-contenu');
+
+        $documents = DocumentMembre::dansLOrdre()->get();
+        $ids = $documents->pluck('id')->all();
+        $position = array_search($id, $ids, true);
+        $cible = $position === false ? false : $position + ($sens < 0 ? -1 : 1);
+
+        if ($position === false || $cible < 0 || $cible >= count($ids)) {
+            return;
+        }
+
+        [$ids[$position], $ids[$cible]] = [$ids[$cible], $ids[$position]];
+        $parId = $documents->keyBy('id');
+
+        DB::transaction(function () use ($ids, $parId): void {
+            foreach ($ids as $rang => $identifiant) {
+                if ($parId[$identifiant]->ordre !== $rang + 1) {
+                    $parId[$identifiant]->forceFill(['ordre' => $rang + 1])->save();
+                }
+            }
+        });
+
+        $this->confirmation = null;
     }
 
     public function supprimer(int $id): void
@@ -157,7 +192,7 @@ class InformationsATelecharger extends Component
     public function render(): View
     {
         return view('livewire.espace.informations-a-telecharger', [
-            'documents' => DocumentMembre::latest('id')->get(),
+            'documents' => DocumentMembre::dansLOrdre()->get(),
             'documentEdite' => $this->edition ? DocumentMembre::find($this->edition) : null,
         ]);
     }

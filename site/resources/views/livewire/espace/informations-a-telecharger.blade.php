@@ -30,6 +30,8 @@
             </div>
             @can('gerer-contenu')
                 <div class="document-membre__gestion">
+                    <button type="button" class="bouton-icone" wire:click="deplacer({{ $document->id }}, -1)" @disabled($loop->first) title="Monter" aria-label="Monter">↑</button>
+                    <button type="button" class="bouton-icone" wire:click="deplacer({{ $document->id }}, 1)" @disabled($loop->last) title="Descendre" aria-label="Descendre">↓</button>
                     <button type="button" class="lien" wire:click="modifier({{ $document->id }})">Modifier</button>
                     <button type="button" class="lien lien--danger" wire:click="supprimer({{ $document->id }})"
                             wire:confirm="Supprimer « {{ $document->titre }} » ?">Supprimer</button>

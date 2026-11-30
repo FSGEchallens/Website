@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Journalise;
 use Database\Factories\DocumentMembreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +26,22 @@ class DocumentMembre extends Model
 
     protected $table = 'documents_membres';
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['ordre' => 'integer'];
+    }
+
+    /**
+     * @param  Builder<DocumentMembre>  $query
+     */
+    public function scopeDansLOrdre(Builder $query): void
+    {
+        $query->orderBy('ordre')->orderByDesc('id');
+    }
+
     public function cheminFichier(): ?string
     {
         return $this->fichier === null ? null : self::DOSSIER.'/'.basename($this->fichier);
@@ -40,6 +57,6 @@ class DocumentMembre extends Model
      */
     public static function libellesChampsJournal(): array
     {
-        return ['titre' => 'Titre', 'description' => 'Descriptif', 'lien' => 'Lien', 'fichier' => 'Fichier PDF', 'nom_fichier' => 'Nom du fichier'];
+        return ['titre' => 'Titre', 'description' => 'Descriptif', 'lien' => 'Lien', 'fichier' => 'Fichier PDF', 'nom_fichier' => 'Nom du fichier', 'ordre' => 'Ordre'];
     }
 }

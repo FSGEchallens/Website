@@ -803,5 +803,5 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .document-membre { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .document-membre h2 { margin: 0 0 .4rem; font-size: 1.15rem; color: var(--vert-fonce); }
 .document-membre .texte-riche { margin-bottom: .75rem; }
-.document-membre__gestion { display: flex; gap: .75rem; flex: 0 0 auto; }
+.document-membre__gestion { display: flex; align-items: center; gap: .5rem .75rem; flex: 0 0 auto; }
 @media (max-width: 40rem) { .document-membre { flex-direction: column; } }
