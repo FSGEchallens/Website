@@ -48,7 +48,7 @@ class PlanHoraireTest extends TestCase
 
         $mardi = $plan['colonnes'][2][1];
         $this->assertSame('CC4', $mardi['salles']);
-        $this->assertSame('1-2 Harmos', $mardi['age']);
+        $this->assertArrayNotHasKey('age', $mardi);
         $this->assertSame(['Odile Fictive', 'Kim Exemple'], $mardi['moniteurs']);
         $this->assertSame('COMPLET', $mardi['remarque']);
 

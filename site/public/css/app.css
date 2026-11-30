@@ -891,7 +891,6 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .plan-horaire td { border: 1px solid #555; text-align: center; vertical-align: top; padding: .45rem .35rem; line-height: 1.35; }
 .plan-horaire tr:hover td { background: inherit; }
 .plan-horaire__titre { overflow-wrap: anywhere; }
-.plan-horaire__age { display: block; }
 .plan-horaire__remarque { color: #e00000; text-transform: uppercase; }
 @media (max-width: 40rem) {
     .plan-horaire thead { display: table-header-group; }

@@ -18,7 +18,7 @@ class PlanHoraire
     public const JOURS = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
 
     /**
-     * @return array{jours: array<int, string>, colonnes: array<int, array<int, array{horaire: string, salles: ?string, titre: string, age: ?string, moniteurs: array<int, string>, remarque: ?string}>>, lignes: int}
+     * @return array{jours: array<int, string>, colonnes: array<int, array<int, array{horaire: string, salles: ?string, titre: string, moniteurs: array<int, string>, remarque: ?string}>>, lignes: int}
      */
     public function construire(): array
     {
@@ -70,7 +70,6 @@ class PlanHoraire
         // Responsables d'abord, puis les autres moniteurs, dans l'ordre enregistré.
         $ids = [...$principaux, ...array_diff($source->idsMoniteurs(), $principaux)];
         $remarque = trim(html_entity_decode(strip_tags((string) ($session?->remarque ?: $cours->remarque))));
-        $age = trim(html_entity_decode(strip_tags((string) $cours->groupe?->age)));
 
         return [
             'jour' => (int) $horaire->jour,
@@ -78,7 +77,6 @@ class PlanHoraire
             'horaire' => $this->heure($horaire->heure_debut).' - '.$this->heure($horaire->heure_fin),
             'salles' => Salle::acronymesPour($idsSalles, $salles),
             'titre' => trim($cours->groupe?->nom.($cours->nom ? ' – '.$cours->nom : '')),
-            'age' => $age !== '' ? $age : null,
             'moniteurs' => collect($ids)->map(fn ($id) => $membres->firstWhere('id', $id)?->nomComplet())->filter()->values()->all(),
             'remarque' => $remarque !== '' ? $remarque : null,
         ];

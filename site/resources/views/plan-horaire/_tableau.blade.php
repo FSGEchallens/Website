@@ -17,7 +17,7 @@
                     <td>
                         @if ($creneau)
                             <div class="plan-horaire__heure">{{ $creneau['horaire'] }} @if ($creneau['salles']) <strong>{{ $creneau['salles'] }}</strong> @endif</div>
-                            <div class="plan-horaire__titre">{{ $creneau['titre'] }}@if ($creneau['age']) <span class="plan-horaire__age">{{ $creneau['age'] }}</span>@endif</div>
+                            <div class="plan-horaire__titre">{{ $creneau['titre'] }}</div>
                             @foreach ($creneau['moniteurs'] as $moniteur)
                                 <div class="plan-horaire__moniteur">{{ $moniteur }}</div>
                             @endforeach
