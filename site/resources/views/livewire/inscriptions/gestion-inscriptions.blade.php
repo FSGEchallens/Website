@@ -69,16 +69,22 @@
             — les exports ne contiendront que celles-ci.
             <button type="button" class="lien" wire:click="viderSelection">Vider la sélection</button>
             <span class="selection-inscriptions__masse">
-                <select wire:model="statutEnMasse" aria-label="Nouveau statut des lignes sélectionnées">
-                    <option value="">Nouveau statut…</option>
-                    @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
-                        <option value="{{ $cle }}">{{ $libelle }}</option>
-                    @endforeach
+                <select wire:model="modificationEnMasse" aria-label="Modification des lignes sélectionnées">
+                    <option value="">Modifier…</option>
+                    <optgroup label="Statut">
+                        @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
+                            <option value="statut:{{ $cle }}">{{ $libelle }}</option>
+                        @endforeach
+                    </optgroup>
+                    <optgroup label="À facturer">
+                        <option value="a_facturer:1">À facturer : oui</option>
+                        <option value="a_facturer:0">À facturer : non</option>
+                    </optgroup>
                 </select>
-                <button type="button" class="bouton bouton--petit" wire:click="changerStatutEnMasse"
-                        wire:confirm="Changer le statut des {{ count($selection) }} ligne(s) sélectionnée(s) ?">Appliquer</button>
+                <button type="button" class="bouton bouton--petit" wire:click="modifierEnMasse"
+                        wire:confirm="Modifier les {{ count($selection) }} ligne(s) sélectionnée(s) ?">Appliquer</button>
             </span>
-            @error('statutEnMasse') <span class="erreur">{{ $message }}</span> @enderror
+            @error('modificationEnMasse') <span class="erreur">{{ $message }}</span> @enderror
         </div>
     @endif
 
@@ -203,9 +209,6 @@
                                             <option value="{{ $cle }}" @selected($ligne['inscription']->statut === $cle)>{{ $libelle }}</option>
                                         @endforeach
                                     </select>
-                                    @if ($ligne['inscription']->a_facturer)
-                                        <span class="badge">à facturer</span>
-                                    @endif
                                 @elseif (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
                                     <a href="mailto:{{ $ligne['valeurs'][$colonne] }}">{{ $ligne['valeurs'][$colonne] }}</a>
                                 @else

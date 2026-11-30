@@ -69,7 +69,7 @@ class Inscription extends Model
 
     public function libelleStatut(): string
     {
-        return (self::STATUTS[$this->statut] ?? $this->statut).($this->a_facturer ? ' (à facturer)' : '');
+        return self::STATUTS[$this->statut] ?? $this->statut;
     }
 
     public function libelleJournal(): string

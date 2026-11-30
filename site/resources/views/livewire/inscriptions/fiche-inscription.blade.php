@@ -34,6 +34,7 @@
                     <dt>Ancien site</dt><dd>{{ $inscription->cours_origine }}</dd>
                 @endif
                 <dt>Statut</dt><dd>{{ $inscription->libelleStatut() }}</dd>
+                <dt>À facturer</dt><dd>{{ $inscription->a_facturer ? 'Oui' : 'Non' }}</dd>
                 <dt>Inscrit le</dt><dd>{{ $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y à H:i') ?? '—' }}</dd>
                 <dt>Conditions générales</dt><dd>{{ $ouiNon($inscription->conditions_acceptees) }}</dd>
                 <dt>Bénévolat</dt><dd>{{ $ouiNon($inscription->benevolat_accepte) }}</dd>

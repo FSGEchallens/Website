@@ -432,15 +432,29 @@ class InscriptionsTest extends TestCase
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
             ->set('selection', [$zoe->id, $hugo->id, $ailleurs->id])
             ->assertSee('Appliquer')
-            ->call('changerStatutEnMasse')
-            ->assertHasErrors('statutEnMasse')
-            ->set('statutEnMasse', 'inscrit')
-            ->call('changerStatutEnMasse')
+            ->call('modifierEnMasse')
+            ->assertHasErrors('modificationEnMasse')
+            ->set('modificationEnMasse', 'statut:inscrit')
+            ->call('modifierEnMasse')
             ->assertHasNoErrors()
-            ->assertSee('2 inscriptions passées au statut « Inscrit ».')
-            ->assertSet('statutEnMasse', '');
+            ->assertSee('2 inscriptions modifiées : au statut « Inscrit ».')
+            ->assertSet('modificationEnMasse', '')
+            ->set('modificationEnMasse', 'a_facturer:1')
+            ->call('modifierEnMasse')
+            ->assertSee('2 inscriptions modifiées : « À facturer : oui ».');
+        $this->assertTrue($zoe->fresh()->a_facturer);
+        $this->assertFalse($ailleurs->fresh()->a_facturer);
 
-        $this->assertSame('inscrit', $zoe->fresh()->statut);
+        // « À facturer » est indépendant du statut, et a sa propre colonne Oui / Non.
+        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
+            ->set('choix', [])->call('changerStatut', $zoe->id, 'demission');
+        $this->assertTrue($zoe->fresh()->a_facturer);
+        $this->assertSame('Démission', $zoe->fresh()->libelleStatut());
+        $valeurs = app(ListeInscriptions::class)->valeurs($hugo->fresh());
+        $this->assertSame('Oui', $valeurs['a_facturer']);
+        $this->assertSame('Inscrit', $valeurs['statut']);
+
+        $this->assertSame('demission', $zoe->fresh()->statut);
         $this->assertSame('inscrit', $hugo->fresh()->statut);
         $this->assertSame('nouvelle', $autre->fresh()->statut);
         $this->assertSame('nouvelle', $ailleurs->fresh()->statut);

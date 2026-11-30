@@ -45,8 +45,8 @@ class GestionInscriptions extends Component
 
     public ?string $confirmation = null;
 
-    /** Statut choisi pour la modification en masse des lignes cochées. */
-    public string $statutEnMasse = '';
+    /** Modification en masse choisie pour les lignes cochées (« statut:inscrit », « a_facturer:1 »…). */
+    public string $modificationEnMasse = '';
 
     /** Charger aussi les démissions et annulations (non chargées par défaut, pour la rapidité). */
     public bool $avecTermines = false;
@@ -65,7 +65,7 @@ class GestionInscriptions extends Component
 
     /** Colonnes affichées par défaut (avec les noms et l'adresse en colonnes séparées). */
     private const VISIBLES_PAR_DEFAUT = [
-        'date', 'statut', 'cours', 'prenom', 'nom', 'naissance', 'avs',
+        'date', 'statut', 'a_facturer', 'cours', 'prenom', 'nom', 'naissance', 'avs',
         'prenom_r', 'nom_r', 'mobile_r', 'email_r', 'rue_r', 'numero_r', 'npa_r', 'localite_r',
     ];
 
@@ -233,16 +233,23 @@ class GestionInscriptions extends Component
     }
 
     /**
-     * Change le statut de toutes les lignes cochées (seulement celles que la personne a le droit de voir).
+     * Modification en masse des lignes cochées (seulement celles que la personne a le droit de voir) :
+     * « statut:inscrit » change le statut, « a_facturer:1 » / « a_facturer:0 » met « À facturer » à oui / non.
      * Chaque inscription est inscrite au journal. La sélection est gardée (ex. pour un export ensuite).
      */
-    public function changerStatutEnMasse(ListeInscriptions $liste): void
+    public function modifierEnMasse(ListeInscriptions $liste): void
     {
-        $this->resetErrorBag('statutEnMasse');
-        $statut = $this->statutEnMasse;
+        $this->resetErrorBag('modificationEnMasse');
+        [$champ, $valeur] = array_pad(explode(':', $this->modificationEnMasse, 2), 2, '');
 
-        if (! array_key_exists($statut, Inscription::STATUTS) || $this->selection === []) {
-            $this->addError('statutEnMasse', 'Choisissez un statut et cochez au moins une ligne.');
+        $modification = match (true) {
+            $champ === 'statut' && array_key_exists($valeur, Inscription::STATUTS) => ['statut' => $valeur],
+            $champ === 'a_facturer' && in_array($valeur, ['0', '1'], true) => ['a_facturer' => $valeur === '1'],
+            default => null,
+        };
+
+        if ($modification === null || $this->selection === []) {
+            $this->addError('modificationEnMasse', 'Choisissez une modification et cochez au moins une ligne.');
 
             return;
         }
@@ -250,7 +257,7 @@ class GestionInscriptions extends Component
         $modifiees = 0;
 
         foreach ($liste->requete(auth()->user())->whereIn('id', $this->selection)->get() as $inscription) {
-            $inscription->fill(['statut' => $statut, 'a_facturer' => $statut === 'inscrit' && $inscription->a_facturer]);
+            $inscription->fill($modification);
 
             if ($inscription->isDirty()) {
                 $inscription->save();
@@ -258,8 +265,9 @@ class GestionInscriptions extends Component
             }
         }
 
-        $this->statutEnMasse = '';
-        $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' passée'.($modifiees > 1 ? 's' : '').' au statut « '.Inscription::STATUTS[$statut].' ».';
+        $ce = $champ === 'statut' ? 'au statut « '.Inscription::STATUTS[$valeur].' »' : '« À facturer : '.($valeur === '1' ? 'oui' : 'non').' »';
+        $this->modificationEnMasse = '';
+        $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' modifiée'.($modifiees > 1 ? 's' : '').' : '.$ce.'.';
     }
 
     public function changerStatut(int $id, string $statut, ListeInscriptions $liste): void
@@ -269,7 +277,7 @@ class GestionInscriptions extends Component
         }
 
         $inscription = $liste->requete(auth()->user())->findOrFail($id);
-        $inscription->update(['statut' => $statut, 'a_facturer' => $statut === 'inscrit' && $inscription->a_facturer]);
+        $inscription->update(['statut' => $statut]);
         $this->confirmation = 'Statut de '.$inscription->participant?->nomComplet().' : '.$inscription->libelleStatut().'.';
     }
 
