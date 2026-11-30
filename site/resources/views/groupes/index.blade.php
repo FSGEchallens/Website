@@ -9,7 +9,6 @@
         <p>Du baby gym aux adultes, trouvez le cours qui vous convient. Chaque groupe propose des cours d’essai.</p>
         <div class="actions">
             <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
-            <a class="bouton bouton--secondaire" href="#tarifs">Tarifs et conditions</a>
         </div>
     </header>
 
@@ -66,7 +65,6 @@
                     @include('partials.bloc-contenu', ['bloc' => $blocTarifs, 'presentation' => 'texte'])
                 @endif
             </div>
-            <p class="actions"><a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a></p>
         </section>
     @endif
 @endsection
