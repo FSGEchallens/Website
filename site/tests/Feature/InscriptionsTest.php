@@ -466,4 +466,20 @@ class InscriptionsTest extends TestCase
         $this->assertSame('nouvelle', $autre->fresh()->statut);
         $this->assertSame('nouvelle', $ailleurs->fresh()->statut);
     }
+
+    public function test_un_moniteur_non_principal_ne_voit_pas_les_inscriptions_meme_par_une_session(): void
+    {
+        $principal = User::factory()->avecRole(Role::Moniteur)->create();
+        $secondaire = User::factory()->avecRole(Role::Moniteur)->create();
+        $cours = Cours::factory()->create(['jour' => null, 'heure_debut' => null, 'heure_fin' => null,
+            'moniteurs' => [$principal->id, $secondaire->id], 'moniteurs_principaux' => [$principal->id]]);
+        $cours->sessions()->create(['jour' => 2, 'heure_debut' => '18:00', 'heure_fin' => '19:00',
+            'moniteurs' => [$secondaire->id], 'moniteurs_principaux' => []]);
+        $cours->sessions()->create(['jour' => 4, 'heure_debut' => '18:00', 'heure_fin' => '19:00']);
+        $zoe = $this->inscription($cours, 'Zoé');
+
+        Livewire::actingAs($secondaire)->test(GestionInscriptions::class)->assertDontSee('Zoé');
+        $this->actingAs($secondaire)->get(route('inscriptions.fiche', $zoe->id))->assertNotFound();
+        Livewire::actingAs($principal)->test(GestionInscriptions::class)->assertSee('Zoé');
+    }
 }
