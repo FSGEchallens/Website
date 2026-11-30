@@ -915,10 +915,12 @@ document.addEventListener('alpine:init', () => {
             if (! force && this.$wire.filtreOuvert !== colonne) {
                 return;
             }
-            const cadre = this.$el.getBoundingClientRect();
-            const largeur = 280;
-            const gauche = Math.max(8, Math.min(cadre.left, window.innerWidth - largeur - 8));
-            this.position = `top: ${cadre.bottom + 2}px; left: ${gauche}px; width: ${largeur}px;`;
+            // Juste sous le champ du filtre, sans sortir de l'écran ; hauteur limitée à la place disponible.
+            const champ = (this.$el.querySelector('.filtre-champ') || this.$el).getBoundingClientRect();
+            const largeur = Math.min(Math.max(champ.width, 260), window.innerWidth - 16);
+            const gauche = Math.max(8, Math.min(champ.left, window.innerWidth - largeur - 8));
+            const hauteur = Math.max(160, Math.min(380, window.innerHeight - champ.bottom - 12));
+            this.position = `top: ${champ.bottom + 2}px; left: ${gauche}px; width: ${largeur}px; max-height: ${hauteur}px;`;
         },
     }));
 });
