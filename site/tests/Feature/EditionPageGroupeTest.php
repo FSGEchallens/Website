@@ -89,6 +89,10 @@ class EditionPageGroupeTest extends TestCase
         Livewire::actingAs($moniteur)
             ->test(EditionPageGroupe::class, ['groupe' => $groupe])
             ->assertSet('delai_diaporama', 5)
+            // Pas de réglage du délai tant qu'il n'y a pas au moins 2 photos.
+            ->assertDontSee('Délai du diaporama')
+            ->set('nouvellesPhotos', [UploadedFile::fake()->image('a.jpg', 1600, 900), UploadedFile::fake()->image('b.jpg', 1600, 900)])
+            ->assertSee('Délai du diaporama')
             ->set('delai_diaporama', 11)
             ->call('enregistrer')
             ->assertHasErrors('delai_diaporama')

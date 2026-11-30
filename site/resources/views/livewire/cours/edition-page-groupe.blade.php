@@ -115,10 +115,13 @@
                     </label>
                 @endif
                 <span wire:loading wire:target="nouvellesPhotos" class="discret">Envoi en cours…</span>
+                {{-- Le délai ne sert que s'il y a au moins 2 photos qui défilent. --}}
+                @if ($nombrePhotos > 1)
                 <div class="reglage-delai">
                     <label for="champ-delai-diaporama">Délai du diaporama : <strong>{{ $delai_diaporama }} s</strong> par photo</label>
                     <input id="champ-delai-diaporama" type="range" min="{{ \App\Models\Groupe::DELAI_MIN }}" max="{{ \App\Models\Groupe::DELAI_MAX }}" step="1" wire:model.live="delai_diaporama">
-                    @error('delai_diaporama') <div class="erreur">{{ $message }}</div> @enderror
+                    @error('delai_diaporama') <div class="erreur">{{ $message }}</div>
+                @endif @enderror
                 </div>
                 <div class="aide">
                     JPEG, PNG ou WebP, 15 Mo au maximum chacune ; le format paysage rend le mieux. La première photo s’affiche en premier.
