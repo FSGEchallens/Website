@@ -286,17 +286,6 @@ class GestionInscriptions extends Component
         $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' modifiée'.($modifiees > 1 ? 's' : '').' : '.$ce.'.';
     }
 
-    public function changerStatut(int $id, string $statut, ListeInscriptions $liste): void
-    {
-        if (! array_key_exists($statut, Inscription::STATUTS)) {
-            return;
-        }
-
-        $inscription = $liste->requete(auth()->user())->findOrFail($id);
-        $inscription->update(['statut' => $statut]);
-        $this->confirmation = 'Statut de '.$inscription->participant?->nomComplet().' : '.$inscription->libelleStatut().'.';
-    }
-
     public function render(ListeInscriptions $liste): View
     {
         $this->nettoyer();

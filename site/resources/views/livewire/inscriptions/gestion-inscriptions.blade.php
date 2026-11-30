@@ -203,13 +203,7 @@
                         </td>
                         @foreach ($colonnes as $colonne)
                             <td data-label="{{ $libelles[$colonne] }}" wire:key="cellule-{{ $ligne['inscription']->id }}-{{ $colonne }}">
-                                @if ($colonne === 'statut')
-                                    <select aria-label="Statut" wire:change="changerStatut({{ $ligne['inscription']->id }}, $event.target.value)">
-                                        @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
-                                            <option value="{{ $cle }}" @selected($ligne['inscription']->statut === $cle)>{{ $libelle }}</option>
-                                        @endforeach
-                                    </select>
-                                @elseif (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
+                                @if (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
                                     <a href="mailto:{{ $ligne['valeurs'][$colonne] }}">{{ $ligne['valeurs'][$colonne] }}</a>
                                 @else
                                     {{ $ligne['valeurs'][$colonne] }}

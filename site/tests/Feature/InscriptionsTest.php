@@ -189,7 +189,7 @@ class InscriptionsTest extends TestCase
         $colonnes = $page->get('colonnes');
         $this->assertSame('a_facturer', $colonnes[array_search('statut', $colonnes, true) + 1]);
 
-        $page->call('changerStatut', $zoe->id, 'demission');
+        $page->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:demission')->call('modifierEnMasse');
         $this->assertSame('demission', $zoe->fresh()->statut);
     }
 
@@ -199,7 +199,9 @@ class InscriptionsTest extends TestCase
         Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
         $autre = $this->inscription(Cours::factory()->create(), 'Hugo');
 
-        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)->call('changerStatut', $autre->id, 'annule')->assertNotFound();
+        Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
+            ->set('selection', [$autre->id])->set('modificationEnMasse', 'statut:annule')->call('modifierEnMasse')
+            ->assertSee('0 inscription modifiée');
         $this->assertSame('nouvelle', $autre->fresh()->statut);
     }
 
@@ -452,7 +454,7 @@ class InscriptionsTest extends TestCase
 
         // « À facturer » est indépendant du statut, et a sa propre colonne Oui / Non.
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
-            ->set('choix', [])->call('changerStatut', $zoe->id, 'demission');
+            ->set('choix', [])->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:demission')->call('modifierEnMasse');
         $this->assertTrue($zoe->fresh()->a_facturer);
         $this->assertSame('Démission', $zoe->fresh()->libelleStatut());
         $valeurs = app(ListeInscriptions::class)->valeurs($hugo->fresh());
