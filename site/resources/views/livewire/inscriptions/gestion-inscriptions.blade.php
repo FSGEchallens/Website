@@ -47,9 +47,6 @@
         </div>
 
         <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="effacerFiltres">Effacer les filtres</button>
-        <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="basculerSelection">
-            {{ $toutCoche ? 'Tout désélectionner' : 'Tout sélectionner' }}
-        </button>
         <span class="discret">{{ $total }} inscription{{ $total > 1 ? 's' : '' }}</span>
     </div>
 

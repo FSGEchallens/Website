@@ -229,9 +229,7 @@ class InscriptionsTest extends TestCase
         $hugo = $this->inscription($cours, 'Hugo');
 
         $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
-            ->assertSee('Tout sélectionner')
             ->call('basculerSelection')
-            ->assertSee('Tout désélectionner')
             ->assertSee('2 lignes sélectionnées');
         $this->assertEqualsCanonicalizing([$zoe->id, $hugo->id], $page->get('selection'));
 
