@@ -33,7 +33,6 @@ class ListeInscriptions
         'prenom' => 'Prénom (G)',
         'nom' => 'Nom (G)',
         'naissance' => 'Naissance (G)',
-        'age' => 'Âge (G)',
         'avs' => 'N° AVS (G)',
         'no_fsg' => 'N° FSG (G)',
         'mobile' => 'Mobile (G)',
@@ -194,7 +193,6 @@ class ListeInscriptions
         $cleTri = fn (array $ligne) => match ($tri) {
             'date' => $ligne['inscription']->date_inscription?->timestamp ?? 0,
             'naissance' => $ligne['inscription']->participant?->date_naissance?->timestamp ?? 0,
-            'age' => (int) ($ligne['valeurs']['age'] ?? 0),
             default => $this->normaliser($ligne['valeurs'][$tri] ?? ''),
         };
 
@@ -219,7 +217,6 @@ class ListeInscriptions
             'prenom' => (string) $participant?->prenom,
             'nom' => (string) $participant?->nom,
             'naissance' => $participant?->date_naissance?->format('d.m.Y') ?? '',
-            'age' => (string) ($participant?->age() ?? ''),
             'avs' => (string) $participant?->avs,
             'no_fsg' => (string) $participant?->no_fsg,
             'payeur' => $participant?->est_le_payeur ? '(lui-même)' : (string) $payeur?->nomComplet(),

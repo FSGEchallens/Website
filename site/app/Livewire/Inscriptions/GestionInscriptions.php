@@ -55,7 +55,7 @@ class GestionInscriptions extends Component
     private const VALEURS_MAX = 200;
 
     /** Colonnes masquées par défaut (affichables par « Colonnes »). */
-    private const MASQUEES_PAR_DEFAUT = ['age', 'no_fsg', 'mobile', 'email', 'droit_image', 'soins', 'telephone_r', 'adresse', 'remarque'];
+    private const MASQUEES_PAR_DEFAUT = ['no_fsg', 'mobile', 'email', 'droit_image', 'soins', 'telephone_r', 'adresse', 'remarque'];
 
     public function mount(): void
     {
