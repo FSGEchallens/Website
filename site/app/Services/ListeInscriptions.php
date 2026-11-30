@@ -26,8 +26,7 @@ class ListeInscriptions
     public const COLONNES = [
         'date' => 'Inscrit le',
         'statut' => 'Statut',
-        'groupe' => 'Groupe',
-        'cours' => 'Cours',
+        'cours' => 'Groupe / cours',
         'prenom' => 'Prénom',
         'nom' => 'Nom',
         'naissance' => 'Naissance',
@@ -72,7 +71,9 @@ class ListeInscriptions
      */
     public function requete(User $user): Builder
     {
-        $requete = Inscription::query()->with(['participant.payeur', 'cours.groupe']);
+        $requete = Inscription::query()->with([
+            'participant.payeur', 'cours.sessions', 'cours.groupe' => fn ($q) => $q->withCount('cours'),
+        ]);
 
         return $this->voitTout($user) ? $requete : $requete->whereIn('cours_id', $this->idsCoursResponsable($user));
     }
@@ -203,8 +204,9 @@ class ListeInscriptions
         return [
             'date' => $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y H:i') ?? '',
             'statut' => $inscription->libelleStatut(),
+            'cours' => $this->libelleCours($inscription),
+            // Pas une colonne du tableau : utilisé par l'export des subsides.
             'groupe' => $inscription->cours?->groupe?->nom ?? '',
-            'cours' => $inscription->cours?->libelle() ?? ($inscription->cours_origine ? $inscription->cours_origine.' (à relier)' : ''),
             'prenom' => (string) $participant?->prenom,
             'nom' => (string) $participant?->nom,
             'naissance' => $participant?->date_naissance?->format('d.m.Y') ?? '',
@@ -219,6 +221,29 @@ class ListeInscriptions
             'soins' => $ouiNon($participant?->autorisation_soins),
             'remarque' => (string) $inscription->remarque,
         ];
+    }
+
+    /**
+     * « Groupe » s'il n'a qu'un cours, sinon « Groupe – cours » (horaire, nom du cours ou horaires des sessions).
+     */
+    public function libelleCours(Inscription $inscription): string
+    {
+        $cours = $inscription->cours;
+
+        if ($cours === null) {
+            return $inscription->cours_origine ? $inscription->cours_origine.' (à relier)' : '';
+        }
+
+        $groupe = (string) $cours->groupe?->nom;
+
+        if (($cours->groupe?->cours_count ?? 2) <= 1) {
+            return $groupe;
+        }
+
+        $detail = $cours->nom ?: ($cours->libelleHoraire()
+            ?? $cours->sessions->map(fn ($session) => $session->libelleHoraire())->filter()->implode(' + ')) ?: 'cours sans horaire';
+
+        return trim($groupe.' – '.$detail, ' –');
     }
 
     private function normaliser(string $texte): string

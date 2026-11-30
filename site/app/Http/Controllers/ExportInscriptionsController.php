@@ -21,7 +21,7 @@ class ExportInscriptionsController extends Controller
     private const COLONNES_SUBSIDES = [
         'avs' => 'N° AVS', 'nom' => 'Nom', 'prenom' => 'Prénom', 'naissance' => 'Date de naissance',
         'rue' => 'Rue', 'numero' => 'N°', 'npa' => 'NPA', 'localite' => 'Localité',
-        'groupe' => 'Groupe', 'cours' => 'Cours', 'statut' => 'Statut', 'no_fsg' => 'N° FSG',
+        'groupe' => 'Groupe', 'cours' => 'Groupe / cours', 'statut' => 'Statut', 'no_fsg' => 'N° FSG',
     ];
 
     public function __invoke(Request $request, string $format, ListeInscriptions $liste): Response

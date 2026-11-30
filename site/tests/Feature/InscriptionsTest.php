@@ -300,4 +300,25 @@ class InscriptionsTest extends TestCase
         $page->set('choix', ['statut' => ['Nouvelle']])->call('basculerColonne', 'statut')
             ->assertSee('Filtre actif sur une colonne masquée');
     }
+
+    public function test_colonne_groupe_et_cours_fusionnee(): void
+    {
+        $seul = Cours::factory()->create(['groupe_id' => Groupe::factory()->create(['nom' => 'Mini'])->id]);
+        $deux = Groupe::factory()->create(['nom' => 'Enfantine']);
+        $mardi = Cours::factory()->create(['groupe_id' => $deux->id, 'jour' => 2, 'heure_debut' => '17:00', 'heure_fin' => '18:00']);
+        $sessions = Cours::factory()->create(['groupe_id' => $deux->id, 'jour' => null, 'heure_debut' => null, 'heure_fin' => null]);
+        $sessions->sessions()->create(['jour' => 1, 'heure_debut' => '18:00', 'heure_fin' => '19:00']);
+        $sessions->sessions()->create(['jour' => 4, 'heure_debut' => '18:00', 'heure_fin' => '19:30']);
+
+        $this->inscription($seul, 'Alice');
+        $this->inscription($mardi, 'Bruno');
+        $this->inscription($sessions, 'Chloé');
+
+        $libelles = app(ListeInscriptions::class)->lignes(User::factory()->avecRole(Role::Comite)->create())
+            ->mapWithKeys(fn ($ligne) => [$ligne['valeurs']['prenom'] => $ligne['valeurs']['cours']])->all();
+
+        $this->assertSame('Mini', $libelles['Alice']);
+        $this->assertSame('Enfantine – Mardi 17:00–18:00', $libelles['Bruno']);
+        $this->assertSame('Enfantine – Lundi 18:00–19:00 + Jeudi 18:00–19:30', $libelles['Chloé']);
+    }
 }
