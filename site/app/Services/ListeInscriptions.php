@@ -55,6 +55,7 @@ class ListeInscriptions
         'localite_r' => 'Localité (R)',
         'rue_numero_r' => 'Rue et n° (R)',
         'npa_localite_r' => 'NPA et localité (R)',
+        'adresse_r' => 'Adresse (R)',
         'remarque' => 'Remarque',
     ];
 
@@ -77,6 +78,7 @@ class ListeInscriptions
     public const MODES_ADRESSE = [
         'separe' => ['Rue, n°, NPA et localité dans quatre colonnes', ['rue_r', 'numero_r', 'npa_r', 'localite_r']],
         'deux' => ['« Rue n° » et « NPA localité » dans deux colonnes', ['rue_numero_r', 'npa_localite_r']],
+        'une' => ['« Rue n°, NPA localité » dans une colonne', ['adresse_r']],
     ];
 
     /**
@@ -293,6 +295,7 @@ class ListeInscriptions
             'localite_r' => (string) $payeur?->localite,
             'rue_numero_r' => trim($payeur?->rue.' '.$payeur?->numero),
             'npa_localite_r' => trim($payeur?->npa.' '.$payeur?->localite),
+            'adresse_r' => (string) $payeur?->adresse(),
             'droit_image' => $ouiNon($participant?->droit_image),
             'soins' => $ouiNon($participant?->autorisation_soins),
             'remarque' => (string) $inscription->remarque,

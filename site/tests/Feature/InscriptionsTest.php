@@ -404,6 +404,11 @@ class InscriptionsTest extends TestCase
         $this->assertNotContains('rue_r', $page->get('colonnes'));
         $this->assertContains('npa_localite_r', $page->get('colonnes'));
 
+        // Adresse dans une colonne.
+        $page->set('modeAdresse', 'une')->assertSee('Rue du Test 3, 1040 Echallens');
+        $this->assertContains('adresse_r', $page->get('colonnes'));
+        $this->assertNotContains('npa_localite_r', $page->get('colonnes'));
+
         // Retour aux colonnes séparées.
         $page->set('modeNom', 'separe')->set('modeAdresse', 'separe');
         $this->assertContains('prenom_r', $page->get('colonnes'));
