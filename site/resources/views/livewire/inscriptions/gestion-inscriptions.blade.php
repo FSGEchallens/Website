@@ -153,6 +153,8 @@
                                     @if ($ligne['inscription']->a_facturer)
                                         <span class="badge">à facturer</span>
                                     @endif
+                                @elseif ($colonne === 'naissance' && $ligne['valeurs']['age'] !== '')
+                                    {{ $ligne['valeurs']['naissance'] }} <span class="discret">({{ $ligne['valeurs']['age'] }} ans)</span>
                                 @elseif ($colonne === 'email' && $ligne['valeurs']['email'] !== '')
                                     <a href="mailto:{{ $ligne['valeurs']['email'] }}">{{ $ligne['valeurs']['email'] }}</a>
                                 @else
