@@ -78,16 +78,23 @@ class ListeInscriptions
      *
      * @param  array<string, string>  $filtres  colonne => texte cherché
      * @param  array<int, string>  $statuts  statuts gardés (vide = tous)
+     * @param  array<int, int>|null  $ids  inscriptions choisies (cases cochées) : remplacent les filtres
      * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
      */
-    public function lignes(User $user, array $filtres = [], array $statuts = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', bool $avsComplet = false): Collection
+    public function lignes(User $user, array $filtres = [], array $statuts = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', ?array $ids = null): Collection
     {
-        $requete = $this->requete($user)->when($statuts !== [], fn ($q) => $q->whereIn('statut', $statuts));
+        if ($ids !== null) {
+            [$filtres, $statuts, $recherche] = [[], [], ''];
+        }
+
+        $requete = $this->requete($user)
+            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->when($statuts !== [], fn ($q) => $q->whereIn('statut', $statuts));
         $filtres = array_filter(array_map(fn ($texte) => $this->normaliser((string) $texte), $filtres), fn ($texte) => $texte !== '');
         $recherche = $this->normaliser($recherche);
 
         $lignes = $requete->get()
-            ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'valeurs' => $this->valeurs($inscription, $avsComplet)])
+            ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'valeurs' => $this->valeurs($inscription)])
             ->filter(function (array $ligne) use ($filtres, $recherche): bool {
                 foreach ($filtres as $colonne => $texte) {
                     if (! str_contains($this->normaliser($ligne['valeurs'][$colonne] ?? ''), $texte)) {
@@ -111,14 +118,14 @@ class ListeInscriptions
     /**
      * @return array<string, string>
      */
-    public function valeurs(Inscription $inscription, bool $avsComplet = false): array
+    public function valeurs(Inscription $inscription): array
     {
         $participant = $inscription->participant;
         $payeur = $participant?->payeur;
         $ouiNon = fn (?bool $valeur) => $valeur === null ? '' : ($valeur ? 'Oui' : 'Non');
 
         return [
-            'date' => $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y') ?? '',
+            'date' => $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y H:i') ?? '',
             'statut' => $inscription->libelleStatut(),
             'groupe' => $inscription->cours?->groupe?->nom ?? '',
             'cours' => $inscription->cours?->libelle() ?? ($inscription->cours_origine ? $inscription->cours_origine.' (à relier)' : ''),
@@ -126,7 +133,7 @@ class ListeInscriptions
             'nom' => (string) $participant?->nom,
             'naissance' => $participant?->date_naissance?->format('d.m.Y') ?? '',
             'age' => (string) ($participant?->age() ?? ''),
-            'avs' => (string) ($avsComplet ? $participant?->avs : $participant?->avsMasque()),
+            'avs' => (string) $participant?->avs,
             'no_fsg' => (string) $participant?->no_fsg,
             'payeur' => $participant?->est_le_payeur ? '(lui-même)' : (string) $payeur?->nomComplet(),
             'mobile' => (string) ($participant?->mobile ?: $payeur?->mobile),

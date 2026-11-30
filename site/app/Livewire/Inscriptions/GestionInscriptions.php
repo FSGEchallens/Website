@@ -6,6 +6,7 @@ use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Inscription;
 use App\Services\ListeInscriptions;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -40,6 +41,9 @@ class GestionInscriptions extends Component
 
     public ?string $confirmation = null;
 
+    /** @var array<int, int> inscriptions cochées (exports, plus tard modifications en masse) */
+    public array $selection = [];
+
     /** Colonnes masquées par défaut (affichables par « Colonnes »). */
     private const MASQUEES_PAR_DEFAUT = ['age', 'no_fsg', 'adresse', 'droit_image', 'soins', 'remarque'];
 
@@ -52,15 +56,16 @@ class GestionInscriptions extends Component
         $this->recherche = $vue['recherche'] ?? '';
         $this->tri = $vue['tri'] ?? 'date';
         $this->sens = $vue['sens'] ?? 'desc';
+        $this->selection = $vue['selection'] ?? [];
         $this->nettoyer();
     }
 
     /**
-     * Glisser-déposer d'un en-tête de colonne.
+     * Glisser-déposer d'un en-tête de colonne. La position reçue compte aussi la colonne des cases à cocher (la 1re).
      */
     public function trierColonnes(string $colonne, int $position): void
     {
-        $this->colonnes = array_values(array_map('strval', $this->placerDansListe($this->colonnes, $colonne, $position)));
+        $this->colonnes = array_values(array_map('strval', $this->placerDansListe($this->colonnes, $colonne, max(0, $position - 1))));
     }
 
     public function basculerColonne(string $colonne): void
@@ -96,6 +101,23 @@ class GestionInscriptions extends Component
         $this->colonnes = array_values(array_diff(array_keys(ListeInscriptions::COLONNES), self::MASQUEES_PAR_DEFAUT));
     }
 
+    /**
+     * Coche toutes les lignes de la liste filtrée (y compris celles pas encore affichées), ou décoche tout si elles le sont déjà.
+     */
+    public function basculerSelection(ListeInscriptions $liste): void
+    {
+        $ids = $this->lignesFiltrees($liste)->map(fn (array $ligne) => $ligne['inscription']->id)->all();
+
+        $this->selection = $ids !== [] && array_diff($ids, $this->selection) === []
+            ? array_values(array_diff($this->selection, $ids))
+            : array_values(array_unique([...$this->selection, ...$ids]));
+    }
+
+    public function viderSelection(): void
+    {
+        $this->selection = [];
+    }
+
     public function afficherPlus(): void
     {
         $this->limite += 100;
@@ -117,17 +139,27 @@ class GestionInscriptions extends Component
         $this->nettoyer();
         session([ListeInscriptions::CLE_SESSION => [
             'colonnes' => $this->colonnes, 'filtres' => $this->filtres, 'statuts' => $this->statuts,
-            'recherche' => $this->recherche, 'tri' => $this->tri, 'sens' => $this->sens,
+            'recherche' => $this->recherche, 'tri' => $this->tri, 'sens' => $this->sens, 'selection' => $this->selection,
         ]]);
 
-        $lignes = $liste->lignes(auth()->user(), $this->filtres, $this->statuts, $this->recherche, $this->tri, $this->sens);
+        $lignes = $this->lignesFiltrees($liste);
+        $ids = $lignes->map(fn (array $ligne) => $ligne['inscription']->id)->all();
 
         return view('livewire.inscriptions.gestion-inscriptions', [
             'lignes' => $lignes->take($this->limite),
             'total' => $lignes->count(),
+            'toutCoche' => $ids !== [] && array_diff($ids, $this->selection) === [],
             'libelles' => ListeInscriptions::COLONNES,
             'voitTout' => $liste->voitTout(auth()->user()),
         ]);
+    }
+
+    /**
+     * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
+     */
+    private function lignesFiltrees(ListeInscriptions $liste): Collection
+    {
+        return $liste->lignes(auth()->user(), $this->filtres, $this->statuts, $this->recherche, $this->tri, $this->sens);
     }
 
     /**
@@ -141,5 +173,6 @@ class GestionInscriptions extends Component
         $this->tri = array_key_exists($this->tri, ListeInscriptions::COLONNES) ? $this->tri : 'date';
         $this->sens = $this->sens === 'asc' ? 'asc' : 'desc';
         $this->recherche = mb_substr($this->recherche, 0, 100);
+        $this->selection = array_values(array_unique(array_filter(array_map('intval', $this->selection))));
     }
 }

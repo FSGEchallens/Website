@@ -9,10 +9,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Exports de la liste des inscriptions, telle qu'elle est affichée dans la gestion (filtres, colonnes et ordre
- * gardés en session) :
+ * gardés en session). Si des lignes sont cochées, seules celles-ci sont exportées :
  * - xlsx : Excel ;
  * - csv : colonnes affichées (UTF-8 avec BOM, point-virgule, lisible par Excel) ;
- * - subsides : CSV pour les subventions J+S et cantonales, avec le n° AVS complet (comité et administrateur) ;
+ * - subsides : CSV pour les subventions J+S et cantonales (comité et administrateur) ;
  * - pdf : liste à imprimer (le navigateur l'enregistre en PDF).
  */
 class ExportInscriptionsController extends Controller
@@ -31,9 +31,9 @@ class ExportInscriptionsController extends Controller
 
         $vue = session(ListeInscriptions::CLE_SESSION, []);
         $colonnes = array_values(array_intersect($vue['colonnes'] ?? array_keys(ListeInscriptions::COLONNES), array_keys(ListeInscriptions::COLONNES)));
-        $avsComplet = $liste->voitTout($user);
+        $selection = array_values(array_map('intval', (array) ($vue['selection'] ?? [])));
         $lignes = $liste->lignes($user, (array) ($vue['filtres'] ?? []), (array) ($vue['statuts'] ?? []), (string) ($vue['recherche'] ?? ''),
-            (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $avsComplet);
+            (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $selection !== [] ? $selection : null);
         $entetes = array_map(fn ($colonne) => ListeInscriptions::COLONNES[$colonne], $colonnes);
         $tableau = $lignes->map(fn (array $ligne) => array_map(fn ($colonne) => $ligne['valeurs'][$colonne] ?? '', $colonnes))->all();
         $nom = 'inscriptions-'.now()->format('Y-m-d');

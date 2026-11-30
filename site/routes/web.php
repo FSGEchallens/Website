@@ -27,6 +27,7 @@ use App\Livewire\Cours\GestionSalles;
 use App\Livewire\Cours\MesGroupes;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
+use App\Livewire\Inscriptions\FicheInscription;
 use App\Livewire\Inscriptions\GestionInscriptions;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
@@ -206,6 +207,7 @@ Route::middleware('auth')->group(function () {
 // Inscriptions : le comité voit tout, un moniteur responsable les inscriptions de ses cours (filtré par ListeInscriptions).
 Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
     Route::livewire('/gestion/inscriptions', GestionInscriptions::class)->name('inscriptions.gestion');
+    Route::livewire('/gestion/inscriptions/{inscription}', FicheInscription::class)->whereNumber('inscription')->name('inscriptions.fiche');
     Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
         ->whereIn('format', ['xlsx', 'csv', 'subsides', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
 });

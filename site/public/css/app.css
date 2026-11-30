@@ -840,3 +840,12 @@ tr.ligne-choisie td { background: #f1f7ec; }
 @media (max-width: 40rem) {
     .tableau-inscriptions td { white-space: normal; }
 }
+.tableau-inscriptions .colonne-case { width: 1%; white-space: nowrap; }
+.tableau-inscriptions .colonne-case input { margin: 0; vertical-align: middle; }
+.tableau-inscriptions .ouvrir-ligne { display: inline-block; margin-left: .35rem; padding: 0 .3rem; font-weight: 700; text-decoration: none; }
+.tableau-inscriptions .ligne-ouvrable { cursor: default; }
+.selection-inscriptions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.fiche-inscription { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); align-items: start; }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+.details dt { font-weight: 600; color: var(--gris); }
+.details dd { margin: 0; overflow-wrap: anywhere; }

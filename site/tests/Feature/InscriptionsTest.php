@@ -205,9 +205,50 @@ class InscriptionsTest extends TestCase
         $this->get(route('inscriptions.export', 'xlsx'))->assertOk()->assertDownload('inscriptions-'.now()->format('Y-m-d').'.xlsx');
         $this->get(route('inscriptions.export', 'pdf'))->assertOk()->assertSee('=Zoé');
 
-        // Le moniteur exporte ses élèves (n° AVS masqué), mais pas le fichier des subsides.
+        // Le moniteur exporte ses élèves, mais pas le fichier des subsides.
         $this->actingAs($moniteur);
-        $this->assertStringContainsString('756.••••.••••.97', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
+        $this->assertStringContainsString('756.1234.5678.97', $this->get(route('inscriptions.export', 'csv'))->streamedContent());
         $this->get(route('inscriptions.export', 'subsides'))->assertForbidden();
+    }
+
+    public function test_selection_tout_selectionner_et_export_des_lignes_cochees(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $zoe = $this->inscription($cours, 'Zoé');
+        $hugo = $this->inscription($cours, 'Hugo');
+
+        $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
+            ->assertSee('Tout sélectionner')
+            ->call('basculerSelection')
+            ->assertSee('Tout désélectionner')
+            ->assertSee('2 lignes sélectionnées');
+        $this->assertEqualsCanonicalizing([$zoe->id, $hugo->id], $page->get('selection'));
+
+        $page->call('basculerSelection')->assertSet('selection', [])
+            ->set('selection', [$zoe->id])
+            ->assertSee('1 ligne sélectionnée');
+
+        $csv = $this->actingAs($comite)->get(route('inscriptions.export', 'csv'))->streamedContent();
+        $this->assertStringContainsString('Zoé', $csv);
+        $this->assertStringNotContainsString('Hugo', $csv);
+    }
+
+    public function test_fiche_d_une_inscription(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $sonCours = Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        $zoe = $this->inscription($sonCours, 'Zoé');
+        $soeur = Inscription::factory()->create([
+            'cours_id' => $sonCours->id,
+            'participant_id' => Participant::factory()->create(['prenom' => 'Lou', 'payeur_id' => $zoe->participant->payeur_id])->id,
+        ]);
+        $autre = $this->inscription(Cours::factory()->create(), 'Hugo');
+
+        $this->actingAs($moniteur)->get(route('inscriptions.fiche', $zoe->id))
+            ->assertOk()->assertSee('Zoé Fictif')->assertSee('756.1234.5678.97')->assertSee('Lou')
+            ->assertSee($zoe->participant->payeur->nomComplet());
+        $this->assertNotNull($soeur);
+        $this->get(route('inscriptions.fiche', $autre->id))->assertNotFound();
     }
 }

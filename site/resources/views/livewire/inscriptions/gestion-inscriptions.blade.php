@@ -18,7 +18,8 @@
 
     <p class="discret">
         {{ $voitTout ? 'Toutes les inscriptions.' : 'Inscriptions des cours dont vous êtes moniteur·trice responsable.' }}
-        Les exports reprennent la liste affichée (filtres, colonnes et ordre). Glissez un en-tête de colonne pour la déplacer.
+        Les exports reprennent la liste affichée (filtres, colonnes et ordre), ou seulement les lignes cochées s’il y en a.
+        Glissez un en-tête de colonne pour la déplacer ; double-cliquez sur une ligne pour l’ouvrir.
     </p>
 
     @if ($confirmation)
@@ -54,17 +55,31 @@
         </div>
 
         <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="effacerFiltres">Effacer les filtres</button>
+        <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="basculerSelection">
+            {{ $toutCoche ? 'Tout désélectionner' : 'Tout sélectionner' }}
+        </button>
         <span class="discret" wire:loading.remove>{{ $total }} inscription{{ $total > 1 ? 's' : '' }}</span>
         <span class="discret" wire:loading>Mise à jour…</span>
     </div>
+
+    @if ($selection !== [])
+        <div class="alerte alerte--info selection-inscriptions" role="status">
+            <strong>{{ count($selection) }} ligne{{ count($selection) > 1 ? 's' : '' }} sélectionnée{{ count($selection) > 1 ? 's' : '' }}</strong>
+            — les exports ne contiendront que celles-ci.
+            <button type="button" class="lien" wire:click="viderSelection">Vider la sélection</button>
+        </div>
+    @endif
 
     <div class="tableau-conteneur">
         <table class="tableau-inscriptions">
             <thead>
                 <tr wire:sort="trierColonnes">
+                    <th class="colonne-case" wire:sort:ignore>
+                        <input type="checkbox" aria-label="Tout sélectionner" title="Tout sélectionner / désélectionner" @checked($toutCoche) wire:click.prevent="basculerSelection">
+                    </th>
                     @foreach ($colonnes as $colonne)
                         <th wire:key="entete-{{ $colonne }}" wire:sort:item="{{ $colonne }}" class="entete-deplacable" title="Glisser pour déplacer la colonne">
-                            <button type="button" class="lien entete-tri" wire:click="trierPar('{{ $colonne }}')" wire:sort:ignore>
+                            <button type="button" class="lien entete-tri" wire:click="trierPar('{{ $colonne }}')">
                                 {{ $libelles[$colonne] }}
                                 @if ($tri === $colonne)
                                     <span aria-hidden="true">{{ $sens === 'asc' ? '▲' : '▼' }}</span>
@@ -74,6 +89,7 @@
                     @endforeach
                 </tr>
                 <tr class="ligne-filtres">
+                    <th class="colonne-case"></th>
                     @foreach ($colonnes as $colonne)
                         <th wire:key="filtre-{{ $colonne }}">
                             <input type="search" wire:model.live.debounce.400ms="filtres.{{ $colonne }}" aria-label="Filtrer : {{ $libelles[$colonne] }}" placeholder="Filtrer">
@@ -83,7 +99,13 @@
             </thead>
             <tbody>
                 @forelse ($lignes as $ligne)
-                    <tr wire:key="inscription-{{ $ligne['inscription']->id }}">
+                    <tr wire:key="inscription-{{ $ligne['inscription']->id }}" title="Double-clic pour ouvrir" x-data
+                        @class(['ligne-ouvrable', 'ligne-choisie' => in_array($ligne['inscription']->id, $selection, true)])
+                        x-on:dblclick="if (! $event.target.closest('input, select, a, button, label')) window.location = '{{ route('inscriptions.fiche', $ligne['inscription']->id) }}'">
+                        <td class="colonne-case">
+                            <input type="checkbox" value="{{ $ligne['inscription']->id }}" wire:model.live="selection" aria-label="Sélectionner {{ $ligne['valeurs']['prenom'] }} {{ $ligne['valeurs']['nom'] }}">
+                            <a href="{{ route('inscriptions.fiche', $ligne['inscription']->id) }}" class="ouvrir-ligne" title="Ouvrir" aria-label="Ouvrir l’inscription">›</a>
+                        </td>
                         @foreach ($colonnes as $colonne)
                             <td data-label="{{ $libelles[$colonne] }}" wire:key="cellule-{{ $ligne['inscription']->id }}-{{ $colonne }}">
                                 @if ($colonne === 'statut')
@@ -104,7 +126,7 @@
                         @endforeach
                     </tr>
                 @empty
-                    <tr><td colspan="{{ max(1, count($colonnes)) }}" class="discret">Aucune inscription ne correspond.</td></tr>
+                    <tr><td colspan="{{ count($colonnes) + 1 }}" class="discret">Aucune inscription ne correspond.</td></tr>
                 @endforelse
             </tbody>
         </table>
