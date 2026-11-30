@@ -14,6 +14,7 @@ use App\Http\Controllers\PhotoBatimentController;
 use App\Http\Controllers\PhotoGalerieController;
 use App\Http\Controllers\PhotoMembreController;
 use App\Http\Controllers\PhotoResultatController;
+use App\Http\Controllers\PlanHoraireController;
 use App\Http\Controllers\QrCodeVenteController;
 use App\Http\Controllers\StatutsController;
 use App\Livewire\Administration\JournalModifications;
@@ -207,6 +208,7 @@ Route::middleware('auth')->group(function () {
 // Inscriptions : le comité voit tout, un moniteur responsable les inscriptions de ses cours (filtré par ListeInscriptions).
 Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
     Route::livewire('/gestion/inscriptions', GestionInscriptions::class)->name('inscriptions.gestion');
+    Route::get('/gestion/plan-horaire', PlanHoraireController::class)->name('plan-horaire');
     Route::livewire('/gestion/inscriptions/{inscription}', FicheInscription::class)->whereNumber('inscription')->name('inscriptions.fiche');
     Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
         ->whereIn('format', ['xlsx', 'csv', 'subsides', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');

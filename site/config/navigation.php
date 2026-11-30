@@ -36,6 +36,7 @@ return [
         ['titre' => 'Gestion', 'liens' => [
             ['libelle' => 'Membres', 'route' => 'membres.index', 'actif' => 'membres.*', 'role' => 'comite'],
             ['libelle' => 'Groupes', 'route' => 'cours.gestion', 'actif' => 'cours.*', 'role' => 'comite'],
+            ['libelle' => 'Plan horaire', 'route' => 'plan-horaire', 'actif' => 'plan-horaire', 'role' => 'moniteur'],
             ['libelle' => 'Bâtiments et salles', 'route' => 'salles.gestion', 'actif' => 'salles.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Mes cours', 'liens' => [

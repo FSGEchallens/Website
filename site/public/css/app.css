@@ -885,3 +885,22 @@ tr.ligne-choisie td { background: #f1f7ec; }
 /* Acronyme des salles (ex. CC3) */
 .badge--acronyme { background: #e8f5dc; color: var(--vert-fonce); font-weight: 700; letter-spacing: .03em; }
 .champ-acronyme { width: 6.5rem; flex: 0 0 6.5rem; text-transform: uppercase; }
+/* Plan horaire de la semaine (occupation des salles) */
+.plan-horaire { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; font-size: .85rem; }
+.plan-horaire th { background: #c4c4c4; color: #222; text-transform: none; font-size: .95rem; font-weight: 600; text-align: center; padding: .8rem .4rem; border: 1px solid #555; }
+.plan-horaire td { border: 1px solid #555; text-align: center; vertical-align: top; padding: .45rem .35rem; line-height: 1.35; }
+.plan-horaire tr:hover td { background: inherit; }
+.plan-horaire__titre { overflow-wrap: anywhere; }
+.plan-horaire__age { display: block; }
+.plan-horaire__remarque { color: #e00000; text-transform: uppercase; }
+@media (max-width: 40rem) {
+    .plan-horaire thead { display: table-header-group; }
+    .plan-horaire, .plan-horaire tbody { display: table; }
+    .plan-horaire tr { display: table-row; }
+    .plan-horaire td { display: table-cell; width: auto; }
+}
+@media print {
+    .plan-horaire { font-size: 8pt; }
+    .plan-horaire th { background: #c4c4c4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .plan-horaire tr { break-inside: avoid; }
+}
