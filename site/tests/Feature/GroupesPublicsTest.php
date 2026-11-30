@@ -94,7 +94,8 @@ class GroupesPublicsTest extends TestCase
             ->assertSee('+41 79 000 00 01')
             ->assertDontSee('tel:', false)
             // La remarque (COMPLET) est à côté des horaires.
-            ->assertSeeInOrder(['Jeudi 18:00–20:00', 'COMPLET pour 2026-2027', 'Echallens, Court-Champ 3-4']);
+            // Plusieurs sessions : la remarque est dans l'en-tête, à côté du nombre d'entraînements.
+            ->assertSeeInOrder(['2 entraînements par semaine', 'COMPLET pour 2026-2027', 'Session 1', 'Mardi 18:00–20:00']);
     }
 
     public function test_un_groupe_masque_n_est_visible_que_par_le_comite(): void

@@ -123,6 +123,10 @@
                                     @endif
                                     @if ($unCours->sessions->count() > 1)
                                         <span class="cours-fiche__nb-sessions">{{ $unCours->sessions->count() }} entraînements par semaine</span>
+                                        {{-- Plusieurs sessions : la remarque (ex. COMPLET) concerne tout le cours, elle va dans l'en-tête. --}}
+                                        @if ($unCours->remarque)
+                                            <div class="cours-fiche__remarque texte-riche">{!! $unCours->remarque !!}</div>
+                                        @endif
                                     @endif
                                 </div>
                             @endif
@@ -130,7 +134,8 @@
                             @foreach ($blocs as $bloc)
                                 <div class="cours-fiche__bloc">
                                     {{-- Jour et horaire, avec la remarque (ex. COMPLET) juste à côté. --}}
-                                    @if ($bloc['horaires']->isNotEmpty() || ($loop->first && $unCours->remarque))
+                                    @php $remarqueIci = $loop->first && $unCours->remarque && $unCours->sessions->count() <= 1; @endphp
+                                    @if ($bloc['horaires']->isNotEmpty() || $remarqueIci)
                                         <div class="cours-fiche__quand">
                                             @if ($bloc['horaires']->isNotEmpty())
                                                 <ul class="cours-fiche__horaires">
@@ -144,7 +149,7 @@
                                                     @endforeach
                                                 </ul>
                                             @endif
-                                            @if ($loop->first && $unCours->remarque)
+                                            @if ($remarqueIci)
                                                 <div class="cours-fiche__remarque texte-riche">{!! $unCours->remarque !!}</div>
                                             @endif
                                         </div>
