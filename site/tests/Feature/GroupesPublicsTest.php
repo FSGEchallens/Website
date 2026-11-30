@@ -98,6 +98,25 @@ class GroupesPublicsTest extends TestCase
             ->assertSeeInOrder(['2 entraînements par semaine', 'COMPLET pour 2026-2027', 'Session 1', 'Mardi 18:00–20:00']);
     }
 
+    public function test_responsables_separes_des_autres_moniteurs(): void
+    {
+        $aide = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Aline', 'nom' => 'Aide']);
+        $responsable = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Rita', 'nom' => 'Responsable']);
+        $groupe = Groupe::factory()->create();
+        Cours::factory()->for($groupe)->create(['moniteurs' => [$aide->id, $responsable->id], 'moniteurs_principaux' => [$responsable->id]]);
+
+        $this->get(route('groupes.show', $groupe->slug))
+            ->assertSeeInOrder(['Responsable', 'Rita Responsable', 'Moniteur·trice', 'Aline Aide']);
+
+        // Personne n'est coché « Principal » : un seul titre.
+        $sansResponsable = Groupe::factory()->create();
+        Cours::factory()->for($sansResponsable)->create(['moniteurs' => [$aide->id, $responsable->id], 'moniteurs_principaux' => []]);
+
+        $this->get(route('groupes.show', $sansResponsable->slug))
+            ->assertSeeInOrder(['Moniteurs', 'Aline Aide', 'Rita Responsable'])
+            ->assertDontSee('>Responsable<', false);
+    }
+
     public function test_un_groupe_masque_n_est_visible_que_par_le_comite(): void
     {
         $groupe = Groupe::factory()->create(['visible' => false]);

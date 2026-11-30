@@ -817,3 +817,4 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .liste-moniteurs__principal { font-size: .9rem; }
 .liste-moniteurs--triable li { cursor: grab; background: #fff; border: 1px solid var(--gris-clair); border-radius: 6px; padding: .3rem .5rem; margin-bottom: .3rem; }
 .liste-moniteurs__poignee { color: var(--gris); font-size: 1.1rem; cursor: grab; }
+.cours-fiche__equipe .cours-fiche__moniteur + .cours-fiche__etiquette { margin-top: .9rem; }

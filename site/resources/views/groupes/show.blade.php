@@ -106,14 +106,15 @@
                                     'horaire' => $s->libelleHoraire(),
                                     'salles' => $s->idsSalles() ?: $unCours->idsSalles(),
                                     'moniteurs' => $s->idsMoniteurs() ?: $unCours->idsMoniteurs(),
+                                    'principaux' => $s->idsMoniteurs() !== [] ? $s->idsMoniteursPrincipaux() : $unCours->idsMoniteursPrincipaux(),
                                 ])
-                                : collect([['session' => null, 'horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs()]]);
+                                : collect([['session' => null, 'horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs(), 'principaux' => $unCours->idsMoniteursPrincipaux()]]);
 
                             // Mêmes salles et mêmes moniteurs pour toutes les sessions : affichés une seule fois.
                             $commun = $lignes->unique(fn ($l) => implode(',', $l['salles']).'|'.implode(',', $l['moniteurs']))->count() === 1;
                             $blocs = $commun
-                                ? collect([['horaires' => $lignes->filter(fn ($l) => $l['horaire']), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs']]])
-                                : $lignes->map(fn ($l) => ['horaires' => collect([$l])->filter(fn ($x) => $x['horaire']), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs']]);
+                                ? collect([['horaires' => $lignes->filter(fn ($l) => $l['horaire']), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs'], 'principaux' => $lignes->first()['principaux']]])
+                                : $lignes->map(fn ($l) => ['horaires' => collect([$l])->filter(fn ($x) => $x['horaire']), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs'], 'principaux' => $l['principaux']]);
                         @endphp
 
                         <article class="cours-fiche">
@@ -178,11 +179,23 @@
                                             </div>
                                         @endif
 
-                                        @php $equipe = $equipeDe($bloc['moniteurs']); @endphp
+                                        @php
+                                            // Responsables (cochés « Principal ») d'abord, puis les autres moniteurs, chacun sous son sous-titre.
+                                            $equipe = $equipeDe($bloc['moniteurs']);
+                                            $responsables = $equipe->filter(fn ($m) => in_array($m->id, $bloc['principaux'], true))->values();
+                                            $autres = $equipe->reject(fn ($m) => in_array($m->id, $bloc['principaux'], true))->values();
+                                            $sousGroupes = $responsables->isEmpty()
+                                                ? [['titre' => $equipe->count() > 1 ? 'Moniteurs' : 'Moniteur·trice', 'membres' => $equipe]]
+                                                : array_filter([
+                                                    ['titre' => $responsables->count() > 1 ? 'Responsables' : 'Responsable', 'membres' => $responsables],
+                                                    ['titre' => $autres->count() > 1 ? 'Moniteurs' : 'Moniteur·trice', 'membres' => $autres],
+                                                ], fn ($g) => $g['membres']->isNotEmpty());
+                                        @endphp
                                         @if ($equipe->isNotEmpty())
                                             <div class="cours-fiche__equipe">
-                                                <p class="cours-fiche__etiquette"><x-icone nom="personne" :taille="16" /> {{ $equipe->count() > 1 ? 'Moniteurs' : 'Moniteur·trice' }}</p>
-                                                @foreach ($equipe as $moniteur)
+                                                @foreach ($sousGroupes as $sousGroupe)
+                                                <p class="cours-fiche__etiquette"><x-icone nom="personne" :taille="16" /> {{ $sousGroupe['titre'] }}</p>
+                                                @foreach ($sousGroupe['membres'] as $moniteur)
                                                     <div class="cours-fiche__moniteur">
                                                         <img src="{{ $moniteur->urlPhoto() }}" alt="" width="56" height="56" loading="lazy">
                                                         <div>
@@ -201,6 +214,7 @@
                                                             @endif
                                                         </div>
                                                     </div>
+                                                @endforeach
                                                 @endforeach
                                             </div>
                                         @endif
