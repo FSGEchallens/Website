@@ -853,3 +853,16 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .defilement-double__haut { overflow-x: auto; overflow-y: hidden; height: 1rem; margin-bottom: 2px; }
 .defilement-double__haut > div { height: 1px; }
 @media (max-width: 40rem) { .defilement-double__haut { display: none !important; } }
+/* Filtres des colonnes (inscriptions) : champ + liste de valeurs à cocher */
+.filtre-champ { display: flex; align-items: stretch; border: 1px solid #ddd; border-radius: 3px; background: #fff; }
+.filtre-champ--actif { border-color: var(--vert-fonce); box-shadow: 0 0 0 1px var(--vert-fonce); }
+.tableau-inscriptions .ligne-filtres .filtre-champ input { border: 0; min-width: 4.5rem; }
+.filtre-champ--actif input::placeholder { color: var(--vert-fonce); font-weight: 600; }
+.filtre-champ__fleche { border: 0; background: transparent; padding: 0 .3rem; cursor: pointer; color: var(--gris); font: inherit; }
+.filtre-liste { position: fixed; z-index: 50; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); padding: .4rem; text-transform: none; font-weight: normal; color: var(--texte, #222); white-space: normal; }
+.filtre-liste__actions { display: flex; justify-content: space-between; gap: .5rem; padding: 0 .2rem .3rem; border-bottom: 1px solid var(--gris-clair); margin-bottom: .3rem; font-size: .85rem; }
+.filtre-liste__valeurs { max-height: 16rem; overflow-y: auto; }
+.filtre-liste label.case { display: flex; align-items: baseline; gap: .4rem; padding: .2rem .3rem; font-size: .85rem; font-weight: normal; cursor: pointer; border-radius: 3px; }
+.filtre-liste label.case:hover { background: #f6f9f2; }
+.filtre-liste label.case input { width: auto; margin: 0; flex: 0 0 auto; }
+.filtre-liste__aide { margin: .3rem .2rem 0; font-size: .78rem; }

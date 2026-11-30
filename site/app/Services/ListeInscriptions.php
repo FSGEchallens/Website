@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * - Moniteur : celles des cours (ou sessions) dont il est moniteur responsable (« Principal »).
  *
  * Les filtres sont faits en PHP (quelques centaines de lignes) car le n° AVS est chiffré dans la base.
+ * Chaque colonne a un filtre « contient » (texte tapé) et une liste de valeurs à cocher, comme dans Excel.
  */
 class ListeInscriptions
 {
@@ -41,6 +42,9 @@ class ListeInscriptions
         'soins' => 'Soins',
         'remarque' => 'Remarque',
     ];
+
+    /** Libellé d'une cellule vide dans les listes de filtre. */
+    public const VIDE = '(vide)';
 
     /** Session : choix de la page (colonnes, filtres), repris par les exports. */
     public const CLE_SESSION = 'inscriptions.vue';
@@ -76,35 +80,107 @@ class ListeInscriptions
     /**
      * Lignes affichées : une par inscription, valeurs en texte, filtrées et triées.
      *
-     * @param  array<string, string>  $filtres  colonne => texte cherché
-     * @param  array<int, string>  $statuts  statuts gardés (vide = tous)
+     * @param  array<string, string>  $filtres  colonne => texte cherché (« contient »)
+     * @param  array<string, array<int, string>>  $choix  colonne => valeurs cochées (liste déroulante du filtre)
      * @param  array<int, int>|null  $ids  inscriptions choisies (cases cochées) : remplacent les filtres
      * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
      */
-    public function lignes(User $user, array $filtres = [], array $statuts = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', ?array $ids = null): Collection
+    public function lignes(User $user, array $filtres = [], array $choix = [], string $recherche = '', string $tri = 'date', string $sens = 'desc', ?array $ids = null): Collection
     {
-        if ($ids !== null) {
-            [$filtres, $statuts, $recherche] = [[], [], ''];
+        $lignes = $this->toutesLesLignes($user, $ids);
+
+        if ($ids === null) {
+            $lignes = $this->filtrer($lignes, $filtres, $choix, $recherche);
         }
 
-        $requete = $this->requete($user)
+        return $this->trier($lignes, $tri, $sens);
+    }
+
+    /**
+     * Toutes les lignes visibles par la personne, sans filtre.
+     *
+     * @param  array<int, int>|null  $ids
+     * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
+     */
+    public function toutesLesLignes(User $user, ?array $ids = null): Collection
+    {
+        return $this->requete($user)
             ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
-            ->when($statuts !== [], fn ($q) => $q->whereIn('statut', $statuts));
+            ->get()
+            ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'valeurs' => $this->valeurs($inscription)]);
+    }
+
+    /**
+     * @param  Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>  $lignes
+     * @param  array<string, string>  $filtres
+     * @param  array<string, array<int, string>>  $choix
+     * @param  string|null  $sauf  colonne dont les valeurs cochées sont ignorées (pour construire sa propre liste)
+     * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
+     */
+    public function filtrer(Collection $lignes, array $filtres, array $choix, string $recherche, ?string $sauf = null): Collection
+    {
         $filtres = array_filter(array_map(fn ($texte) => $this->normaliser((string) $texte), $filtres), fn ($texte) => $texte !== '');
+        $choix = array_filter(array_diff_key($choix, [(string) $sauf => true]), fn ($valeurs) => $valeurs !== []);
+        // Une colonne avec des valeurs cochées : son texte ne sert qu'à chercher dans sa liste, pas à filtrer les lignes.
+        $filtres = array_diff_key($filtres, $choix);
         $recherche = $this->normaliser($recherche);
 
-        $lignes = $requete->get()
-            ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'valeurs' => $this->valeurs($inscription)])
-            ->filter(function (array $ligne) use ($filtres, $recherche): bool {
-                foreach ($filtres as $colonne => $texte) {
-                    if (! str_contains($this->normaliser($ligne['valeurs'][$colonne] ?? ''), $texte)) {
-                        return false;
-                    }
+        return $lignes->filter(function (array $ligne) use ($filtres, $choix, $recherche): bool {
+            foreach ($choix as $colonne => $valeurs) {
+                if (! in_array(self::libelleValeur($ligne['valeurs'][$colonne] ?? ''), $valeurs, true)) {
+                    return false;
                 }
+            }
 
-                return $recherche === '' || str_contains($this->normaliser(implode(' ', $ligne['valeurs'])), $recherche);
-            });
+            foreach ($filtres as $colonne => $texte) {
+                if (! str_contains($this->normaliser($ligne['valeurs'][$colonne] ?? ''), $texte)) {
+                    return false;
+                }
+            }
 
+            return $recherche === '' || str_contains($this->normaliser(implode(' ', $ligne['valeurs'])), $recherche);
+        })->values();
+    }
+
+    /**
+     * Valeurs proposées dans la liste déroulante d'une colonne (avec leur nombre de lignes), selon les autres filtres
+     * et le texte tapé dans ce filtre.
+     *
+     * @param  Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>  $lignes
+     * @param  array<string, string>  $filtres
+     * @param  array<string, array<int, string>>  $choix
+     * @return array<string, int> valeur => nombre
+     */
+    public function valeursDistinctes(Collection $lignes, string $colonne, array $filtres, array $choix, string $recherche): array
+    {
+        $compte = $this->filtrer($lignes, $filtres, $choix, $recherche, $colonne)
+            ->countBy(fn (array $ligne) => self::libelleValeur($ligne['valeurs'][$colonne] ?? ''))
+            ->all();
+
+        if ($colonne === 'statut') {
+            $ordre = array_flip(array_values(Inscription::STATUTS));
+            uksort($compte, fn ($a, $b) => [$ordre[$a] ?? 99, $a] <=> [$ordre[$b] ?? 99, $b]);
+        } else {
+            uksort($compte, fn ($a, $b) => strnatcmp($this->normaliser((string) $a), $this->normaliser((string) $b)));
+        }
+
+        return $compte;
+    }
+
+    /**
+     * Une cellule vide est proposée sous la forme « (vide) ».
+     */
+    public static function libelleValeur(string $valeur): string
+    {
+        return $valeur === '' ? self::VIDE : $valeur;
+    }
+
+    /**
+     * @param  Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>  $lignes
+     * @return Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>
+     */
+    public function trier(Collection $lignes, string $tri, string $sens): Collection
+    {
         $cleTri = fn (array $ligne) => match ($tri) {
             'date' => $ligne['inscription']->date_inscription?->timestamp ?? 0,
             'naissance' => $ligne['inscription']->participant?->date_naissance?->timestamp ?? 0,

@@ -31,17 +31,6 @@
 
         <div class="choix-multiple" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape="ouvert = false">
             <button type="button" class="choix-multiple__bouton" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-haspopup="true">
-                <span>Statuts ({{ $statuts === [] ? 'tous' : count($statuts) }})</span><span aria-hidden="true">▾</span>
-            </button>
-            <div class="choix-multiple__liste" x-show="ouvert" x-cloak>
-                @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
-                    <label class="case" wire:key="statut-{{ $cle }}"><input type="checkbox" value="{{ $cle }}" wire:model.live="statuts"> {{ $libelle }}</label>
-                @endforeach
-            </div>
-        </div>
-
-        <div class="choix-multiple" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape="ouvert = false">
-            <button type="button" class="choix-multiple__bouton" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-haspopup="true">
                 <span>Colonnes ({{ count($colonnes) }})</span><span aria-hidden="true">▾</span>
             </button>
             <div class="choix-multiple__liste" x-show="ouvert" x-cloak>
@@ -61,6 +50,19 @@
         <span class="discret" wire:loading.remove>{{ $total }} inscription{{ $total > 1 ? 's' : '' }}</span>
         <span class="discret" wire:loading>Mise à jour…</span>
     </div>
+
+    @php
+        $filtresCaches = array_diff(array_keys(array_filter($filtres) + $choix), $colonnes);
+    @endphp
+    @if ($filtresCaches !== [])
+        <div class="alerte alerte--info selection-inscriptions" role="status">
+            Filtre actif sur une colonne masquée :
+            @foreach ($filtresCaches as $colonne)
+                <span class="badge">{{ $libelles[$colonne] }}@if (isset($choix[$colonne])) : {{ implode(', ', $choix[$colonne]) }}@endif</span>
+                <button type="button" class="lien" wire:click="viderFiltre('{{ $colonne }}')" aria-label="Retirer le filtre {{ $libelles[$colonne] }}">retirer</button>
+            @endforeach
+        </div>
+    @endif
 
     @if ($selection !== [])
         <div class="alerte alerte--info selection-inscriptions" role="status">
@@ -95,8 +97,41 @@
                 <tr class="ligne-filtres">
                     <th class="colonne-case"></th>
                     @foreach ($colonnes as $colonne)
-                        <th wire:key="filtre-{{ $colonne }}">
-                            <input type="search" wire:model.live.debounce.400ms="filtres.{{ $colonne }}" aria-label="Filtrer : {{ $libelles[$colonne] }}" placeholder="Filtrer">
+                        @php
+                            $nbChoix = count($choix[$colonne] ?? []);
+                        @endphp
+                        <th wire:key="filtre-{{ $colonne }}" x-data="filtreColonne('{{ $colonne }}')"
+                            x-on:click.outside="fermer($event)" x-on:keydown.escape="fermer()"
+                            x-on:scroll.window.capture="placer()" x-on:resize.window="placer()">
+                            <div @class(['filtre-champ', 'filtre-champ--actif' => $nbChoix > 0 || ($filtres[$colonne] ?? '') !== ''])>
+                                <input type="search" wire:model.live.debounce.300ms="filtres.{{ $colonne }}" x-on:focus="ouvrir()"
+                                       aria-label="Filtrer : {{ $libelles[$colonne] }}" placeholder="{{ $nbChoix ? $nbChoix.' choisi'.($nbChoix > 1 ? 's' : '') : 'Filtrer' }}" autocomplete="off">
+                                <button type="button" class="filtre-champ__fleche" x-on:click="ouvrir()" aria-label="Liste des valeurs : {{ $libelles[$colonne] }}" tabindex="-1">▾</button>
+                            </div>
+                            @if ($filtreOuvert === $colonne)
+                                <div class="filtre-liste" :style="position" role="group" aria-label="Valeurs : {{ $libelles[$colonne] }}">
+                                    <div class="filtre-liste__actions">
+                                        <button type="button" class="lien" wire:click="toutCocher('{{ $colonne }}')">Tout cocher</button>
+                                        <button type="button" class="lien" wire:click="viderFiltre('{{ $colonne }}')">Vider ce filtre</button>
+                                    </div>
+                                    <div class="filtre-liste__valeurs">
+                                        @forelse ($proposees as $valeur => $nombre)
+                                            <label class="case" wire:key="valeur-{{ $colonne }}-{{ md5((string) $valeur) }}">
+                                                <input type="checkbox" value="{{ $valeur }}" wire:model.live="choix.{{ $colonne }}">
+                                                <span>{{ $valeur }}</span> <span class="discret">({{ $nombre }})</span>
+                                            </label>
+                                        @empty
+                                            <p class="discret">Aucune valeur.</p>
+                                        @endforelse
+                                        @if ($proposeesEnTrop > 0)
+                                            <p class="discret">… et {{ $proposeesEnTrop }} autres : tapez pour affiner.</p>
+                                        @endif
+                                    </div>
+                                    @if ($nbChoix > 0)
+                                        <p class="discret filtre-liste__aide">Valeurs cochées : seules celles-ci sont affichées. Le texte tapé sert alors à chercher dans la liste.</p>
+                                    @endif
+                                </div>
+                            @endif
                         </th>
                     @endforeach
                 </tr>

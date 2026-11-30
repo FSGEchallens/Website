@@ -32,7 +32,7 @@ class ExportInscriptionsController extends Controller
         $vue = session(ListeInscriptions::CLE_SESSION, []);
         $colonnes = array_values(array_intersect($vue['colonnes'] ?? array_keys(ListeInscriptions::COLONNES), array_keys(ListeInscriptions::COLONNES)));
         $selection = array_values(array_map('intval', (array) ($vue['selection'] ?? [])));
-        $lignes = $liste->lignes($user, (array) ($vue['filtres'] ?? []), (array) ($vue['statuts'] ?? []), (string) ($vue['recherche'] ?? ''),
+        $lignes = $liste->lignes($user, (array) ($vue['filtres'] ?? []), (array) ($vue['choix'] ?? []), (string) ($vue['recherche'] ?? ''),
             (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $selection !== [] ? $selection : null);
         $entetes = array_map(fn ($colonne) => ListeInscriptions::COLONNES[$colonne], $colonnes);
         $tableau = $lignes->map(fn (array $ligne) => array_map(fn ($colonne) => $ligne['valeurs'][$colonne] ?? '', $colonnes))->all();

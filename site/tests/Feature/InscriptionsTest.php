@@ -172,10 +172,10 @@ class InscriptionsTest extends TestCase
             ->assertSee('Zoé')->assertSee('Hugo')->assertDontSee('Ancien')
             ->set('filtres.prenom', 'zoe')
             ->assertSee('Zoé')->assertDontSee('Hugo')
-            ->set('filtres', [])->set('statuts', [])
+            ->set('filtres', [])->set('choix', [])
             ->assertSee('Ancien')
             ->call('effacerFiltres')
-            ->assertSet('statuts', ['nouvelle'])
+            ->assertSet('choix', ['statut' => ['Nouvelle']])
             ->call('trierColonnes', 'nom', 0)
             ->call('basculerColonne', 'avs');
 
@@ -203,7 +203,7 @@ class InscriptionsTest extends TestCase
         $this->inscription(Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]), '=Zoé');
 
         $this->actingAs($comite);
-        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'statuts' => ['nouvelle']]]);
+        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'choix' => ['statut' => ['Nouvelle']]]]);
 
         $csv = $this->get(route('inscriptions.export', 'csv'))->assertOk()->streamedContent();
         $this->assertStringContainsString('Prénom;"N° AVS"', $csv);
@@ -258,5 +258,42 @@ class InscriptionsTest extends TestCase
             ->assertSee($zoe->participant->payeur->nomComplet());
         $this->assertNotNull($soeur);
         $this->get(route('inscriptions.fiche', $autre->id))->assertNotFound();
+    }
+
+    public function test_liste_de_valeurs_a_cocher_dans_le_filtre_d_une_colonne(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $this->inscription($cours, 'Zoé');
+        $this->inscription($cours, 'Zoé');
+        $this->inscription($cours, 'Hugo');
+        $this->inscription($cours, 'Inès');
+        $this->inscription($cours, 'Ancien', 'demission');
+
+        $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
+            ->call('ouvrirFiltre', 'prenom')
+            ->assertSee('Tout cocher');
+        $this->assertSame(['Hugo' => 1, 'Inès' => 1, 'Zoé' => 2], $page->viewData('proposees'));
+
+        // La liste s'adapte au texte tapé ; « Tout cocher » coche les valeurs proposées.
+        $page->set('filtres.prenom', 'o');
+        $this->assertSame(['Hugo' => 1, 'Zoé' => 2], $page->viewData('proposees'));
+        $page->call('toutCocher', 'prenom')->assertSet('choix.prenom', ['Hugo', 'Zoé']);
+
+        // Valeurs cochées : le texte ne filtre plus les lignes, il sert à chercher dans la liste.
+        $page->set('filtres.prenom', 'in');
+        $this->assertSame(3, $page->viewData('total'));
+        $this->assertSame(['Inès' => 1], $page->viewData('proposees'));
+
+        // Liste du statut : selon les autres filtres, dans l'ordre des statuts ; fermeture propre à chaque colonne.
+        $page->call('viderFiltre', 'prenom')->call('ouvrirFiltre', 'statut')->call('fermerFiltre', 'prenom')
+            ->assertSet('filtreOuvert', 'statut')
+            ->set('choix', []);
+        $this->assertSame(['Nouvelle' => 4, 'Démission' => 1], $page->viewData('proposees'));
+        $page->call('fermerFiltre', 'statut')->assertSet('filtreOuvert', null);
+
+        // Filtre sur une colonne masquée : signalé.
+        $page->set('choix', ['statut' => ['Nouvelle']])->call('basculerColonne', 'statut')
+            ->assertSee('Filtre actif sur une colonne masquée');
     }
 }

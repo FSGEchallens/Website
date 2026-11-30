@@ -884,3 +884,41 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+
+/*
+ * Filtre d'une colonne du tableau des inscriptions : champ texte + liste de valeurs à cocher (calculée par le serveur
+ * pour le filtre ouvert seulement). La liste est placée en position fixe pour ne pas être coupée par le tableau.
+ */
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('filtreColonne', (colonne) => ({
+        position: '',
+
+        ouvrir() {
+            this.placer(true);
+            if (this.$wire.filtreOuvert !== colonne) {
+                this.$wire.ouvrirFiltre(colonne);
+            }
+        },
+
+        fermer(evenement = null) {
+            // Un clic dans une autre liste ouverte (ou dans celle-ci) ne ferme pas.
+            if (evenement && this.$el.contains(evenement.target)) {
+                return;
+            }
+            if (this.$wire.filtreOuvert === colonne) {
+                this.$wire.fermerFiltre(colonne);
+            }
+        },
+
+        placer(force = false) {
+            if (! force && this.$wire.filtreOuvert !== colonne) {
+                return;
+            }
+            const cadre = this.$el.getBoundingClientRect();
+            const largeur = 280;
+            const gauche = Math.max(8, Math.min(cadre.left, window.innerWidth - largeur - 8));
+            this.position = `top: ${cadre.bottom + 2}px; left: ${gauche}px; width: ${largeur}px;`;
+        },
+    }));
+});
