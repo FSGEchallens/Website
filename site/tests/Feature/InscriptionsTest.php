@@ -80,7 +80,17 @@ class InscriptionsTest extends TestCase
         $mardiTard = Cours::factory()->create(['groupe_id' => $groupe->id, 'jour' => 2, 'heure_debut' => '17:00']);
         $this->deposerFichier();
 
-        $this->artisan('inscriptions:importer')->assertSuccessful();
+        $this->artisan('inscriptions:importer')
+            ->expectsOutputToContain('3 inscription(s) importée(s) sur 3 ligne(s).')
+            ->expectsOutputToContain('1 n° AVS non reconnu(s)')
+            ->expectsOutputToContain('Cours disparu - Lundi')
+            ->assertSuccessful();
+
+        $this->artisan('inscriptions:bilan')
+            ->expectsOutputToContain('3 inscription(s) dans la base.')
+            ->expectsOutputToContain('Enfantine - Mardi 2 (Echallens) => Enfantine / Mardi 17:00')
+            ->expectsOutputToContain('Cours disparu - Lundi => NON RELIÉ (1)')
+            ->assertSuccessful();
 
         $this->assertSame(2, Payeur::count());
         $this->assertSame(3, Participant::count());

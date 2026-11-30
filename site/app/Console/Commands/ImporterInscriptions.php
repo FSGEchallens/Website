@@ -89,7 +89,10 @@ class ImporterInscriptions extends Command
         Journal::avecNote('Import des inscriptions de l\'ancien site', function () use ($lignes, &$compteurs): void {
             foreach ($lignes as $numero => $ligne) {
                 try {
-                    DB::transaction(fn () => $this->importerLigne($ligne, $compteurs));
+                    // Fonction classique (et non « fn ») : les compteurs doivent être modifiés par référence.
+                    DB::transaction(function () use ($ligne, &$compteurs): void {
+                        $this->importerLigne($ligne, $compteurs);
+                    });
                 } catch (Throwable $exception) {
                     $compteurs['ignorees']++;
                     $this->warn('Ligne '.($numero + 2).' ignorée : '.$exception->getMessage());
