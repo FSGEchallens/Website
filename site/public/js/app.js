@@ -846,33 +846,43 @@ document.addEventListener('alpine:init', () => {
  */
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('defilementDouble', () => {
-        // Hors de l'état réactif d'Alpine : changé à chaque mouvement, il ne doit rien redessiner.
-        const etat = { verrou: null, image: null, observateur: null };
+        // Hors de l'état réactif d'Alpine : rien ne doit être redessiné pendant le défilement.
+        // « actif » = la barre que la personne manipule (survol, clic, molette, doigt) : elle seule commande l'autre.
+        // On n'écrit jamais dans la barre active, sinon le défilement doux d'Edge/Chrome est interrompu (saccades).
+        const etat = { actif: 'bas', observateur: null };
 
         return {
             largeur: 0,
             visible: false,
 
             init() {
+                const haut = this.$refs.haut;
+                const bas = this.$refs.bas;
+
+                // Même course de défilement pour les deux barres (sinon saut en bout de course).
                 const mesurer = () => {
-                    const bas = this.$refs.bas;
-                    const largeur = bas.scrollWidth;
-                    const visible = largeur > bas.clientWidth + 1;
+                    const largeur = Math.max(0, bas.scrollWidth - bas.clientWidth + haut.clientWidth);
+                    const visible = bas.scrollWidth > bas.clientWidth + 1;
                     if (largeur !== this.largeur) {
                         this.largeur = largeur;
                     }
                     if (visible !== this.visible) {
                         this.visible = visible;
                     }
-                    if (etat.verrou === null) {
-                        this.$refs.haut.scrollLeft = bas.scrollLeft;
-                    }
+                    haut.scrollLeft = bas.scrollLeft;
                 };
 
+                for (const [element, nom] of [[haut, 'haut'], [bas, 'bas']]) {
+                    for (const evenement of ['pointerenter', 'pointerdown', 'wheel', 'touchstart', 'focusin']) {
+                        element.addEventListener(evenement, () => { etat.actif = nom; }, { passive: true });
+                    }
+                }
+
                 etat.observateur = new ResizeObserver(mesurer);
-                etat.observateur.observe(this.$refs.bas);
-                if (this.$refs.bas.firstElementChild) {
-                    etat.observateur.observe(this.$refs.bas.firstElementChild);
+                etat.observateur.observe(bas);
+                etat.observateur.observe(haut);
+                if (bas.firstElementChild) {
+                    etat.observateur.observe(bas.firstElementChild);
                 }
                 mesurer();
             },
@@ -881,26 +891,16 @@ document.addEventListener('alpine:init', () => {
                 etat.observateur?.disconnect();
             },
 
-            // La barre que l'on manipule commande l'autre ; l'événement « écho » de l'autre barre est ignoré
-            // (sinon les deux se corrigent en boucle à cause des arrondis de pixels et le tableau scintille).
-            synchroniser(source, origine, cible) {
-                if (etat.verrou !== null && etat.verrou !== source) {
-                    return;
-                }
-                etat.verrou = source;
-                if (cible.scrollLeft !== origine.scrollLeft) {
-                    cible.scrollLeft = origine.scrollLeft;
-                }
-                cancelAnimationFrame(etat.image);
-                etat.image = requestAnimationFrame(() => requestAnimationFrame(() => { etat.verrou = null; }));
-            },
-
             depuisHaut() {
-                this.synchroniser('haut', this.$refs.haut, this.$refs.bas);
+                if (etat.actif === 'haut') {
+                    this.$refs.bas.scrollLeft = this.$refs.haut.scrollLeft;
+                }
             },
 
             depuisBas() {
-                this.synchroniser('bas', this.$refs.bas, this.$refs.haut);
+                if (etat.actif === 'bas') {
+                    this.$refs.haut.scrollLeft = this.$refs.bas.scrollLeft;
+                }
             },
         };
     });
