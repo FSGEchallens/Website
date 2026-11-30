@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Cours;
 
+use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Batiment;
 use App\Models\Cours;
 use App\Models\Salle;
@@ -24,7 +25,7 @@ use Livewire\WithFileUploads;
 #[Title('Bâtiments et salles')]
 class GestionSalles extends Component
 {
-    use WithFileUploads;
+    use TrieParGlisser, WithFileUploads;
 
     /** null = pas de fenêtre ouverte ; 0 = nouveau bâtiment ; sinon identifiant du bâtiment modifié. */
     #[Locked]
@@ -346,6 +347,14 @@ class GestionSalles extends Component
         }
 
         return $comptes;
+    }
+
+    /**
+     * Glisser-déposer : l'élément déplacé prend la place indiquée (0 = premier).
+     */
+    public function trierPhotos(string $nom, int $position): void
+    {
+        $this->photos = $this->placerDansListe($this->photos, $nom, $position);
     }
 
     public function render(): View

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Site;
 
+use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Resultat;
 use App\Services\PhotosResultat;
 use App\Support\NettoyeurHtml;
@@ -22,7 +23,7 @@ use Livewire\WithPagination;
 #[Title('Résultats')]
 class GestionResultats extends Component
 {
-    use WithFileUploads, WithPagination;
+    use TrieParGlisser, WithFileUploads, WithPagination;
 
     /** null = pas de formulaire ; 0 = nouveau résultat ; sinon identifiant du résultat modifié. */
     #[Locked]
@@ -236,6 +237,14 @@ class GestionResultats extends Component
     {
         $this->reset('edition', 'date', 'date_fin', 'titre', 'contenu', 'visible', 'photos', 'nouvellesPhotos', 'confirmation');
         $this->resetErrorBag();
+    }
+
+    /**
+     * Glisser-déposer : l'élément déplacé prend la place indiquée (0 = premier).
+     */
+    public function trierPhotos(string $nom, int $position): void
+    {
+        $this->photos = $this->placerDansListe($this->photos, $nom, $position);
     }
 
     public function render(): View

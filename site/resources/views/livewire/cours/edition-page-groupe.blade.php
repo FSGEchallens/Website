@@ -25,20 +25,23 @@
                 @php $nombreLogos = count($logos) + count($nouveauxLogos); @endphp
                 <legend>Logos sous la présentation ({{ $nombreLogos }} / {{ \App\Models\Groupe::LOGOS_PRESENTATION_MAX }})</legend>
                 @if ($nombreLogos > 0)
-                    <div class="logos-edition">
+                    {{-- Glisser-déposer pour changer l'ordre (les flèches restent pour le clavier et les petits écrans). --}}
+                    <div class="logos-edition galerie-edition--triable" wire:sort="trierLogos">
                         @foreach ($logos as $index => $nom)
                             @php $indexBase = array_search($nom, $groupe->logos_presentation ?? [], true); @endphp
-                            <figure wire:key="logo-{{ $nom }}">
+                            <figure wire:key="logo-{{ $nom }}" wire:sort:item="{{ $nom }}" title="Glissez pour changer l'ordre">
                                 @if ($indexBase !== false)
                                     <img src="{{ $groupe->urlLogoPresentation($indexBase) }}" alt="Logo {{ $index + 1 }}">
                                 @endif
                                 <figcaption>
-                                    <button type="button" class="bouton-icone" wire:click="deplacerLogo({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
-                                    <button type="button" class="bouton-icone" wire:click="deplacerLogo({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                    <button type="button" class="lien lien--danger" wire:click="retirerLogo({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                    <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerLogo({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
+                                    <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerLogo({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
+                                    <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerLogo({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
                                 </figcaption>
                             </figure>
                         @endforeach
+                    </div>
+                    <div class="logos-edition">
                         @foreach ($nouveauxLogos as $index => $fichier)
                             <figure wire:key="nouveau-logo-{{ $index }}" class="galerie-edition__nouvelle">
                                 @if (! $errors->has('nouveauxLogos.'.$index))

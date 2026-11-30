@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Cours;
 
+use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Groupe;
 use App\Services\MediasGroupe;
 use App\Support\NettoyeurHtml;
@@ -20,7 +21,7 @@ use Livewire\WithFileUploads;
  */
 class EditionPageGroupe extends Component
 {
-    use WithFileUploads;
+    use TrieParGlisser, WithFileUploads;
 
     #[Locked]
     public Groupe $groupe;
@@ -228,6 +229,14 @@ class EditionPageGroupe extends Component
     private function texteRiche(string $html): ?string
     {
         return NettoyeurHtml::estVide($html) ? null : NettoyeurHtml::nettoyer($html);
+    }
+
+    /**
+     * Glisser-déposer : l'élément déplacé prend la place indiquée (0 = premier).
+     */
+    public function trierLogos(string $nom, int $position): void
+    {
+        $this->logos = $this->placerDansListe($this->logos, $nom, $position);
     }
 
     public function render(): View
