@@ -7,6 +7,7 @@
     <div class="barre">
         <h1>Plan horaire</h1>
         <div class="actions">
+            <a class="bouton bouton--secondaire" href="{{ route('plan-horaire', ['format' => 'docx']) }}">Word (.docx)</a>
             <a class="bouton" href="{{ route('plan-horaire', ['impression' => 1]) }}" target="_blank">Imprimer / PDF</a>
         </div>
     </div>

@@ -66,5 +66,17 @@ class PlanHoraireTest extends TestCase
         $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create());
         $this->get(route('plan-horaire'))->assertOk()->assertSee('Plan horaire')->assertSee('20h00 - 21h00')->assertSee('Zumba');
         $this->get(route('plan-horaire', ['impression' => 1]))->assertOk()->assertSee('size: A4 landscape', false)->assertSee('Zumba');
+
+        // Export Word : document .docx valide, en A4 paysage, avec le créneau.
+        $reponse = $this->get(route('plan-horaire', ['format' => 'docx']))->assertOk()->assertDownload('plan-horaire-'.now()->format('Y-m-d').'.docx');
+        $chemin = $reponse->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($chemin));
+        $document = (string) $zip->getFromName('word/document.xml');
+        $zip->close();
+        $this->assertNotFalse(simplexml_load_string($document));
+        $this->assertStringContainsString('w:orient="landscape"', $document);
+        $this->assertStringContainsString('20h00 - 21h00', $document);
+        $this->assertStringContainsString('Zumba', $document);
     }
 }
