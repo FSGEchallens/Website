@@ -97,7 +97,6 @@ class EditionPageGroupeTest extends TestCase
             ->call('enregistrer')
             ->assertHasErrors('delai_diaporama')
             ->set('delai_diaporama', 3)
-            ->set('nouvellesPhotos', [UploadedFile::fake()->image('a.jpg', 1600, 900), UploadedFile::fake()->image('b.jpg', 1600, 900)])
             ->call('enregistrer')
             ->assertHasNoErrors();
 

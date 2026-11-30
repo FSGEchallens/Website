@@ -200,9 +200,9 @@
                             <div class="reglage-delai">
                                 <label for="champ-delai-diaporama">Délai du diaporama : <strong>{{ $delaiDiaporama }} s</strong> par photo</label>
                                 <input id="champ-delai-diaporama" type="range" min="{{ \App\Models\Groupe::DELAI_MIN }}" max="{{ \App\Models\Groupe::DELAI_MAX }}" step="1" wire:model.live="delaiDiaporama">
-                                @error('delaiDiaporama') <div class="erreur">{{ $message }}</div>
-                            @endif @enderror
+                                @error('delaiDiaporama') <div class="erreur">{{ $message }}</div> @enderror
                             </div>
+                            @endif
                             <div class="aide">Elles défilent en haut de la page du groupe. JPEG, PNG ou WebP, 15 Mo au maximum chacune.</div>
                             <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
                             @error('nouvellesPhotosGroupe') <div class="erreur">{{ $message }}</div> @enderror
