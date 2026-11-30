@@ -52,14 +52,18 @@
                                 @if ($salleRenommee === $salle->id)
                                     <form wire:submit="enregistrerSalle" class="liste-salles__edition">
                                         <input type="text" wire:model="nomSalle" aria-label="Nom de la salle" maxlength="150" autofocus>
+                                        <input type="text" wire:model="acronymeSalle" class="champ-acronyme" aria-label="Acronyme de la salle" placeholder="Acronyme" maxlength="10">
                                         <button type="submit" class="bouton bouton--petit">OK</button>
                                         <button type="button" class="lien" wire:click="annulerSalle">Annuler</button>
                                     </form>
                                     @error('nomSalle') <div class="erreur">{{ $message }}</div> @enderror
                                 @else
+                                    @if ($salle->acronyme)
+                                        <span class="badge badge--acronyme" title="Acronyme">{{ $salle->acronyme }}</span>
+                                    @endif
                                     <span class="liste-salles__nom">{{ $salle->nom }}</span>
                                     <span class="discret">{{ $u['cours'] }} cours{{ $u['sessions'] ? ', '.$u['sessions'].' session(s)' : '' }}</span>
-                                    <button type="button" class="lien" wire:click="renommerSalle({{ $salle->id }})">Renommer</button>
+                                    <button type="button" class="lien" wire:click="renommerSalle({{ $salle->id }})">Modifier</button>
                                     <button type="button" class="lien lien--danger" wire:click="supprimerSalle({{ $salle->id }})"
                                             wire:confirm="Supprimer la salle « {{ $salle->nom }} » ?">Supprimer</button>
                                 @endif
@@ -68,6 +72,7 @@
                     </ul>
                     <form wire:submit="ajouterSalle({{ $batiment->id }})" class="liste-salles__ajout">
                         <input type="text" wire:model="nouvelleSalle.{{ $batiment->id }}" placeholder="Nom de la nouvelle salle" aria-label="Nom de la nouvelle salle" maxlength="150">
+                        <input type="text" wire:model="nouvelAcronyme.{{ $batiment->id }}" class="champ-acronyme" placeholder="Acronyme" aria-label="Acronyme de la nouvelle salle" maxlength="10">
                         <button type="submit" class="bouton bouton--secondaire bouton--petit">+ Salle</button>
                     </form>
                     @error('nouvelleSalle.'.$batiment->id) <div class="erreur">{{ $message }}</div> @enderror

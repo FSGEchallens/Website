@@ -10,6 +10,7 @@ use App\Models\SessionCours;
 use App\Services\PhotosBatiment;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -56,11 +57,16 @@ class GestionSalles extends Component
     /** Saisie « + Salle » par bâtiment (identifiant du bâtiment => nom). */
     public array $nouvelleSalle = [];
 
+    /** Saisie « + Salle » par bâtiment (identifiant du bâtiment => acronyme, ex. CC3). */
+    public array $nouvelAcronyme = [];
+
     /** Salle en cours de renommage, et son nouveau nom. */
     #[Locked]
     public ?int $salleRenommee = null;
 
     public string $nomSalle = '';
+
+    public string $acronymeSalle = '';
 
     public ?string $confirmation = null;
 
@@ -251,13 +257,15 @@ class GestionSalles extends Component
         $this->authorize('gerer-cours');
         $batiment = Batiment::findOrFail($batimentId);
         $nom = trim((string) ($this->nouvelleSalle[$batimentId] ?? ''));
+        $acronyme = $this->normaliserAcronyme((string) ($this->nouvelAcronyme[$batimentId] ?? ''));
 
         $this->validerNomSalle($nom, $batiment->id, null, 'nouvelleSalle.'.$batimentId);
+        $this->validerAcronyme($acronyme, null, 'nouvelleSalle.'.$batimentId);
 
-        $salle = new Salle(['batiment_id' => $batiment->id, 'nom' => $nom]);
+        $salle = new Salle(['batiment_id' => $batiment->id, 'nom' => $nom, 'acronyme' => $acronyme]);
         $salle->forceFill(['ordre' => (int) Salle::where('batiment_id', $batiment->id)->max('ordre') + 1])->save();
 
-        unset($this->nouvelleSalle[$batimentId]);
+        unset($this->nouvelleSalle[$batimentId], $this->nouvelAcronyme[$batimentId]);
         $this->confirmation = 'La salle « '.$salle->libelleComplet().' » a été ajoutée.';
     }
 
@@ -267,6 +275,7 @@ class GestionSalles extends Component
         $salle = Salle::findOrFail($id);
         $this->salleRenommee = $salle->id;
         $this->nomSalle = $salle->nom;
+        $this->acronymeSalle = (string) $salle->acronyme;
         $this->resetValidation();
     }
 
@@ -275,17 +284,20 @@ class GestionSalles extends Component
         $this->authorize('gerer-cours');
         $salle = Salle::findOrFail($this->salleRenommee);
         $nom = trim($this->nomSalle);
+        $acronyme = $this->normaliserAcronyme($this->acronymeSalle);
 
         $this->validerNomSalle($nom, $salle->batiment_id, $salle->id, 'nomSalle');
+        $this->validerAcronyme($acronyme, $salle->id, 'nomSalle');
 
         $salle->nom = $nom;
+        $salle->acronyme = $acronyme;
         $salle->save();
-        $this->reset('salleRenommee', 'nomSalle');
+        $this->reset('salleRenommee', 'nomSalle', 'acronymeSalle');
     }
 
     public function annulerSalle(): void
     {
-        $this->reset('salleRenommee', 'nomSalle');
+        $this->reset('salleRenommee', 'nomSalle', 'acronymeSalle');
         $this->resetValidation();
     }
 
@@ -314,6 +326,33 @@ class GestionSalles extends Component
 
         if (Salle::where('batiment_id', $batimentId)->where('nom', $nom)->when($ignorer, fn ($q) => $q->whereKeyNot($ignorer))->exists()) {
             throw ValidationException::withMessages([$champ => 'Ce bâtiment a déjà une salle de ce nom.']);
+        }
+    }
+
+    /**
+     * Acronyme en majuscules, sans espaces ni accents (ex. « cc 3 » => « CC3 ») ; vide => null.
+     */
+    private function normaliserAcronyme(string $saisie): ?string
+    {
+        $acronyme = strtoupper((string) preg_replace('/\s+/', '', Str::ascii($saisie)));
+
+        return $acronyme === '' ? null : $acronyme;
+    }
+
+    private function validerAcronyme(?string $acronyme, ?int $ignorer, string $champ): void
+    {
+        if ($acronyme === null) {
+            return;
+        }
+
+        if (preg_match('/^[A-Z0-9-]{1,10}$/', $acronyme) !== 1) {
+            throw ValidationException::withMessages([$champ => 'L’acronyme : 10 lettres ou chiffres au maximum (ex. CC3).']);
+        }
+
+        $autre = Salle::with('batiment')->where('acronyme', $acronyme)->when($ignorer, fn ($q) => $q->whereKeyNot($ignorer))->first();
+
+        if ($autre !== null) {
+            throw ValidationException::withMessages([$champ => 'L’acronyme « '.$acronyme.' » est déjà utilisé par « '.$autre->libelleComplet().' ».']);
         }
     }
 

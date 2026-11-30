@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * Salle d'un bâtiment (ex. « Salle 3 » du bâtiment « Echallens, Court-Champ »).
  * Un cours ou une session peut utiliser plusieurs salles, toujours du même bâtiment.
  */
-#[Fillable(['batiment_id', 'nom'])]
+#[Fillable(['batiment_id', 'nom', 'acronyme'])]
 class Salle extends Model
 {
     /** @use HasFactory<SalleFactory> */
@@ -88,6 +88,6 @@ class Salle extends Model
      */
     public static function libellesChampsJournal(): array
     {
-        return ['batiment_id' => 'Bâtiment', 'nom' => 'Nom', 'ordre' => 'Ordre'];
+        return ['batiment_id' => 'Bâtiment', 'nom' => 'Nom', 'acronyme' => 'Acronyme', 'ordre' => 'Ordre'];
     }
 }

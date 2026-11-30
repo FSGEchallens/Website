@@ -159,4 +159,34 @@ class GestionSallesTest extends TestCase
         $this->assertSame([46.64134, 6.63015], Batiment::lireCoordonnees('46.641340,6.630150'));
         $this->assertNull(Batiment::lireCoordonnees('146.6, 6.6'));
     }
+
+    public function test_acronyme_des_salles(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $batiment = Batiment::factory()->create(['nom' => 'Echallens, Court-Champ 3-4']);
+        $salle3 = Salle::factory()->create(['batiment_id' => $batiment->id, 'nom' => 'Salle 3', 'acronyme' => 'CC3']);
+
+        // Nouvelle salle : l'acronyme est mis en majuscules et doit être unique.
+        Livewire::actingAs($comite)->test(GestionSalles::class)
+            ->set("nouvelleSalle.{$batiment->id}", 'Salle 4')->set("nouvelAcronyme.{$batiment->id}", 'cc3')
+            ->call('ajouterSalle', $batiment->id)
+            ->assertHasErrors("nouvelleSalle.{$batiment->id}")
+            ->set("nouvelAcronyme.{$batiment->id}", ' cc 4 ')
+            ->call('ajouterSalle', $batiment->id)
+            ->assertHasNoErrors()
+            ->assertSee('CC4');
+        $this->assertSame('CC4', Salle::where('nom', 'Salle 4')->value('acronyme'));
+
+        // Modification : acronyme changé, ou retiré.
+        Livewire::actingAs($comite)->test(GestionSalles::class)
+            ->call('renommerSalle', $salle3->id)
+            ->assertSet('acronymeSalle', 'CC3')
+            ->set('acronymeSalle', 'trop-long-acronyme')
+            ->call('enregistrerSalle')
+            ->assertHasErrors('nomSalle')
+            ->set('acronymeSalle', '')
+            ->call('enregistrerSalle')
+            ->assertHasNoErrors();
+        $this->assertNull($salle3->fresh()->acronyme);
+    }
 }
