@@ -47,8 +47,7 @@
         <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="basculerSelection">
             {{ $toutCoche ? 'Tout désélectionner' : 'Tout sélectionner' }}
         </button>
-        <span class="discret" wire:loading.remove>{{ $total }} inscription{{ $total > 1 ? 's' : '' }}</span>
-        <span class="discret" wire:loading>Mise à jour…</span>
+        <span class="discret">{{ $total }} inscription{{ $total > 1 ? 's' : '' }}</span>
     </div>
 
     @php
@@ -71,6 +70,14 @@
             <button type="button" class="lien" wire:click="viderSelection">Vider la sélection</button>
         </div>
     @endif
+
+    {{-- Chargement (filtres, tri, colonnes) : affiché au milieu de l'écran après 0,2 s d'attente. --}}
+    <div class="chargement-page" wire:loading.delay.flex
+         wire:target="filtres, choix, recherche, effacerFiltres, viderFiltre, toutCocher, trierPar, trierColonnes, basculerColonne, reinitialiserColonnes, afficherPlus"
+         role="status" aria-live="polite">
+        <span class="chargement-page__roue" aria-hidden="true"></span>
+        <span class="chargement-page__texte">Chargement…</span>
+    </div>
 
     <div x-data="defilementDouble" class="defilement-double">
     <div class="defilement-double__haut" x-ref="haut" x-show="visible" x-on:scroll="depuisHaut" aria-hidden="true">
