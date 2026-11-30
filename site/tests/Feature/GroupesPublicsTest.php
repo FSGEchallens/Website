@@ -106,7 +106,7 @@ class GroupesPublicsTest extends TestCase
         Cours::factory()->for($groupe)->create(['moniteurs' => [$aide->id, $responsable->id], 'moniteurs_principaux' => [$responsable->id]]);
 
         $this->get(route('groupes.show', $groupe->slug))
-            ->assertSeeInOrder(['Responsable', 'Rita Responsable', 'Moniteur·trice', 'Aline Aide']);
+            ->assertSeeInOrder(['Moniteur·trice responsable', 'Rita Responsable', 'Moniteur·trice', 'Aline Aide']);
 
         // Personne n'est coché « Principal » : un seul titre.
         $sansResponsable = Groupe::factory()->create();
@@ -114,7 +114,7 @@ class GroupesPublicsTest extends TestCase
 
         $this->get(route('groupes.show', $sansResponsable->slug))
             ->assertSeeInOrder(['Moniteurs', 'Aline Aide', 'Rita Responsable'])
-            ->assertDontSee('>Responsable<', false);
+            ->assertDontSee('responsable</p>', false);
     }
 
     public function test_un_groupe_masque_n_est_visible_que_par_le_comite(): void

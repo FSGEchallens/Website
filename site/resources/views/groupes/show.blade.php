@@ -187,7 +187,7 @@
                                             $sousGroupes = $responsables->isEmpty()
                                                 ? [['titre' => $equipe->count() > 1 ? 'Moniteurs' : 'Moniteur·trice', 'membres' => $equipe]]
                                                 : array_filter([
-                                                    ['titre' => $responsables->count() > 1 ? 'Responsables' : 'Responsable', 'membres' => $responsables],
+                                                    ['titre' => $responsables->count() > 1 ? 'Moniteurs responsables' : 'Moniteur·trice responsable', 'membres' => $responsables],
                                                     ['titre' => $autres->count() > 1 ? 'Moniteurs' : 'Moniteur·trice', 'membres' => $autres],
                                                 ], fn ($g) => $g['membres']->isNotEmpty());
                                         @endphp
