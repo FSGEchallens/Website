@@ -52,7 +52,7 @@
     </div>
 
     @php
-        $filtresCaches = array_diff(array_keys(array_filter($filtres) + $choix), $colonnes);
+        $filtresCaches = array_diff(array_keys(array_filter($filtres) + array_filter($choix)), $colonnes);
     @endphp
     @if ($filtresCaches !== [])
         <div class="alerte alerte--info selection-inscriptions" role="status">

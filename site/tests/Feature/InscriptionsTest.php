@@ -272,7 +272,11 @@ class InscriptionsTest extends TestCase
 
         $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
             ->call('ouvrirFiltre', 'prenom')
-            ->assertSee('Tout cocher');
+            ->assertSee('Tout cocher')
+            ->assertSet('choix.prenom', []);
+
+        // Une valeur oui/non (cases liées à une seule valeur) est écartée : pas de faux « 1 choisi ».
+        $page->set('choix.nom', true)->assertSet('choix.nom', null);
         $this->assertSame(['Hugo' => 1, 'Inès' => 1, 'Zoé' => 2], $page->viewData('proposees'));
 
         // La liste s'adapte au texte tapé ; « Tout cocher » coche les valeurs proposées.

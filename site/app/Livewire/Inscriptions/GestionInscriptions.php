@@ -232,11 +232,18 @@ class GestionInscriptions extends Component
     {
         $this->colonnes = array_values(array_intersect(array_unique(array_map('strval', $this->colonnes)), array_keys(ListeInscriptions::COLONNES)));
         $this->filtres = array_map(fn ($texte) => mb_substr((string) $texte, 0, 100), array_intersect_key($this->filtres, ListeInscriptions::COLONNES));
+        // Chaque filtre est une liste de valeurs (texte). Une valeur non-texte (ex. « true ») est écartée.
         $this->choix = array_filter(array_map(
-            fn ($valeurs) => array_values(array_unique(array_map(fn ($v) => mb_substr((string) $v, 0, 200), (array) $valeurs))),
+            fn ($valeurs) => array_values(array_unique(array_map(fn ($v) => mb_substr($v, 0, 200), array_filter((array) $valeurs, 'is_string')))),
             array_intersect_key($this->choix, ListeInscriptions::COLONNES),
         ), fn ($valeurs) => $valeurs !== []);
         $this->filtreOuvert = array_key_exists((string) $this->filtreOuvert, ListeInscriptions::COLONNES) ? $this->filtreOuvert : null;
+
+        // La liste ouverte doit exister (même vide) : sinon les cases à cocher seraient liées à une seule valeur oui/non
+        // et se cocheraient toutes ensemble.
+        if ($this->filtreOuvert !== null) {
+            $this->choix[$this->filtreOuvert] ??= [];
+        }
         $this->tri = array_key_exists($this->tri, ListeInscriptions::COLONNES) ? $this->tri : 'date';
         $this->sens = $this->sens === 'asc' ? 'asc' : 'desc';
         $this->recherche = mb_substr($this->recherche, 0, 100);
