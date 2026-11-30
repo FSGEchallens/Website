@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Civilite;
 use App\Enums\Role;
 use App\Models\Concerns\Journalise;
+use App\Models\Concerns\MajusculeInitiale;
 use App\Notifications\LienMotDePasse;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -33,7 +34,10 @@ use Illuminate\Support\Facades\Password;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Journalise, Notifiable;
+    use HasFactory, Journalise, MajusculeInitiale, Notifiable;
+
+    /** Champs qui commencent toujours par une majuscule. */
+    public const CHAMPS_MAJUSCULE = ['prenom', 'nom', 'rue', 'localite'];
 
     public function libelleJournal(): string
     {

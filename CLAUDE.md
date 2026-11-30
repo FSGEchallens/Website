@@ -212,6 +212,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - Le fichier est déposé sur le serveur dans `site/storage/app/private/import/personnel.xlsx`, puis **supprimé après l'import** (sauf `--garder`).
     - Seuls les membres existants sont complétés (retrouvés par prénom et nom) : personne n'est ajouté, et les absents sont listés. Un champ déjà rempli n'est pas écrasé (sauf `--remplacer`). Le journal enregistre les modifications.
     - `.gitignore` (racine) exclut `*.xlsx`, `*.xls`, `*.csv` et `*.ods` : ces listes ne vont jamais dans Git.
+  - **Majuscule initiale** : prénom, nom, rue et localité commencent toujours par une majuscule (représentants légaux, gymnastes, membres ; trait `App\Models\Concerns\MajusculeInitiale` + constante `CHAMPS_MAJUSCULE`, calcul `App\Support\Texte::majusculeInitiale`, seule la 1re lettre est changée). Les données existantes ont été corrigées par une migration.
   - **Commandes** utilisables depuis les tâches planifiées de Plesk :
     - `mail:test adresse` : envoie un e-mail de test ;
     - `membre:admin email Prénom Nom` : crée un administrateur et lui envoie une invitation.

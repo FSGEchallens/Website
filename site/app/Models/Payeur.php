@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Journalise;
+use App\Models\Concerns\MajusculeInitiale;
 use Database\Factories\PayeurFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +18,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Payeur extends Model
 {
     /** @use HasFactory<PayeurFactory> */
-    use HasFactory, Journalise;
+    use HasFactory, Journalise, MajusculeInitiale;
+
+    /** Champs qui commencent toujours par une majuscule. */
+    public const CHAMPS_MAJUSCULE = ['prenom', 'nom', 'rue', 'localite'];
 
     /**
      * @return array<string, string>

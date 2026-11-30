@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Journalise;
+use App\Models\Concerns\MajusculeInitiale;
 use Database\Factories\ParticipantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -23,7 +24,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Participant extends Model
 {
     /** @use HasFactory<ParticipantFactory> */
-    use HasFactory, Journalise;
+    use HasFactory, Journalise, MajusculeInitiale;
+
+    /** Champs qui commencent toujours par une majuscule. */
+    public const CHAMPS_MAJUSCULE = ['prenom', 'nom'];
 
     /** Âge de la majorité : en dessous, un représentant légal est obligatoire (même dans un cours adulte « dès 16 ans »). */
     public const MAJORITE = 18;
