@@ -3,7 +3,15 @@
 
     <div class="barre">
         <h1>{{ $participant?->nomComplet() ?? 'Inscription' }}</h1>
-        <span class="badge badge--statut-{{ $inscription->statut }}">{{ $inscription->libelleStatut() }}</span>
+        <div class="actions">
+            <span class="badge badge--statut-{{ $inscription->statut }}">{{ $inscription->libelleStatut() }}</span>
+            @can('supprimer-inscription')
+                <button type="button" class="bouton bouton--danger bouton--petit" wire:click="supprimer"
+                        wire:confirm="Supprimer définitivement cette inscription de {{ $participant?->nomComplet() }} ? (Le participant et son représentant légal sont aussi supprimés s’ils n’ont pas d’autre inscription.)">
+                    Supprimer
+                </button>
+            @endcan
+        </div>
     </div>
 
     <div class="grille fiche-inscription">

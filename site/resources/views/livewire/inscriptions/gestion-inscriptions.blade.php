@@ -22,6 +22,9 @@
         Glissez un en-tête de colonne pour la déplacer ; double-cliquez sur une ligne pour l’ouvrir.
     </p>
 
+    @if (session('confirmation'))
+        <div class="alerte alerte--succes" role="status">{{ session('confirmation') }}</div>
+    @endif
     @if ($confirmation)
         <div class="alerte alerte--succes" role="status">{{ $confirmation }}</div>
     @endif

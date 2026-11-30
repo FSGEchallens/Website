@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Livewire\Inscriptions\FicheInscription;
 use App\Livewire\Inscriptions\GestionInscriptions;
 use App\Models\Cours;
 use App\Models\Groupe;
@@ -321,5 +322,32 @@ class InscriptionsTest extends TestCase
         $this->assertSame('Mini', $libelles['Alice']);
         $this->assertSame('Enfantine – Mardi 17:00–18:00', $libelles['Bruno']);
         $this->assertSame('Enfantine – Lundi 18:00–19:00 + Jeudi 18:00–19:30', $libelles['Chloé']);
+    }
+
+    public function test_seul_l_administrateur_supprime_une_inscription(): void
+    {
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $cours = Cours::factory()->create();
+        $zoe = $this->inscription($cours, 'Zoé');
+        $soeur = Inscription::factory()->create([
+            'cours_id' => $cours->id,
+            'participant_id' => Participant::factory()->create(['prenom' => 'Lou', 'payeur_id' => $zoe->participant->payeur_id])->id,
+        ]);
+
+        Livewire::actingAs($comite)->test(FicheInscription::class, ['inscription' => $zoe->id])
+            ->assertDontSee('Supprimer définitivement')->call('supprimer')->assertForbidden();
+        $this->assertModelExists($zoe);
+
+        // Le représentant légal est gardé tant qu'il a un autre enfant inscrit.
+        Livewire::actingAs($admin)->test(FicheInscription::class, ['inscription' => $zoe->id])
+            ->assertSee('Supprimer définitivement')->call('supprimer')->assertRedirect(route('inscriptions.gestion'));
+        $this->assertModelMissing($zoe);
+        $this->assertModelMissing($zoe->participant);
+        $this->assertModelExists($zoe->participant->payeur);
+
+        Livewire::actingAs($admin)->test(FicheInscription::class, ['inscription' => $soeur->id])->call('supprimer');
+        $this->assertSame(0, Payeur::count());
+        $this->assertSame(0, Participant::count());
     }
 }
