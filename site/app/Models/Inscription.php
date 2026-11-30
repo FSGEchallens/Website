@@ -29,8 +29,11 @@ class Inscription extends Model
         'annule' => 'Annulée',
     ];
 
-    /** Statuts « en cours » (affichés par défaut dans la gestion). */
+    /** Statuts « en cours ». */
     public const STATUTS_ACTIFS = ['nouvelle', 'en_attente', 'essai', 'inscrit', 'en_arret'];
+
+    /** Filtre par défaut de la gestion : les nouvelles inscriptions, à traiter. */
+    public const STATUTS_PAR_DEFAUT = ['nouvelle'];
 
     /**
      * @return array<string, string>

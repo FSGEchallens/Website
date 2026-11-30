@@ -134,7 +134,7 @@ class InscriptionsTest extends TestCase
         $this->assertSame(3, Participant::count());
     }
 
-    private function inscription(Cours $cours, string $prenom, string $statut = 'inscrit'): Inscription
+    private function inscription(Cours $cours, string $prenom, string $statut = 'nouvelle'): Inscription
     {
         return Inscription::factory()->create([
             'cours_id' => $cours->id,
@@ -166,7 +166,7 @@ class InscriptionsTest extends TestCase
         $cours = Cours::factory()->create();
         $zoe = $this->inscription($cours, 'Zoé');
         $this->inscription($cours, 'Hugo');
-        $this->inscription($cours, 'Ancien', 'demission');
+        $this->inscription($cours, 'Ancien', 'inscrit');
 
         $page = Livewire::actingAs($comite)->test(GestionInscriptions::class)
             ->assertSee('Zoé')->assertSee('Hugo')->assertDontSee('Ancien')
@@ -174,6 +174,8 @@ class InscriptionsTest extends TestCase
             ->assertSee('Zoé')->assertDontSee('Hugo')
             ->set('filtres', [])->set('statuts', [])
             ->assertSee('Ancien')
+            ->call('effacerFiltres')
+            ->assertSet('statuts', ['nouvelle'])
             ->call('trierColonnes', 'nom', 0)
             ->call('basculerColonne', 'avs');
 
@@ -191,7 +193,7 @@ class InscriptionsTest extends TestCase
         $autre = $this->inscription(Cours::factory()->create(), 'Hugo');
 
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)->call('changerStatut', $autre->id, 'annule')->assertNotFound();
-        $this->assertSame('inscrit', $autre->fresh()->statut);
+        $this->assertSame('nouvelle', $autre->fresh()->statut);
     }
 
     public function test_exports(): void
@@ -201,7 +203,7 @@ class InscriptionsTest extends TestCase
         $this->inscription(Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]), '=Zoé');
 
         $this->actingAs($comite);
-        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'statuts' => ['inscrit']]]);
+        session([ListeInscriptions::CLE_SESSION => ['colonnes' => ['prenom', 'avs'], 'statuts' => ['nouvelle']]]);
 
         $csv = $this->get(route('inscriptions.export', 'csv'))->assertOk()->streamedContent();
         $this->assertStringContainsString('Prénom;"N° AVS"', $csv);

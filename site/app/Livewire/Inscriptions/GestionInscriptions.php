@@ -29,7 +29,7 @@ class GestionInscriptions extends Component
     public array $filtres = [];
 
     /** @var array<int, string> statuts affichés (vide = tous) */
-    public array $statuts = Inscription::STATUTS_ACTIFS;
+    public array $statuts = Inscription::STATUTS_PAR_DEFAUT;
 
     public string $recherche = '';
 
@@ -52,7 +52,7 @@ class GestionInscriptions extends Component
         $vue = session(ListeInscriptions::CLE_SESSION, []);
         $this->colonnes = $vue['colonnes'] ?? array_values(array_diff(array_keys(ListeInscriptions::COLONNES), self::MASQUEES_PAR_DEFAUT));
         $this->filtres = $vue['filtres'] ?? [];
-        $this->statuts = $vue['statuts'] ?? Inscription::STATUTS_ACTIFS;
+        $this->statuts = $vue['statuts'] ?? Inscription::STATUTS_PAR_DEFAUT;
         $this->recherche = $vue['recherche'] ?? '';
         $this->tri = $vue['tri'] ?? 'date';
         $this->sens = $vue['sens'] ?? 'desc';
@@ -93,7 +93,7 @@ class GestionInscriptions extends Component
     {
         $this->filtres = [];
         $this->recherche = '';
-        $this->statuts = Inscription::STATUTS_ACTIFS;
+        $this->statuts = Inscription::STATUTS_PAR_DEFAUT;
     }
 
     public function reinitialiserColonnes(): void
