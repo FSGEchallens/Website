@@ -64,6 +64,20 @@ class Salle extends Model
     }
 
     /**
+     * Libellé court de plusieurs salles : leurs acronymes (« CC3 + CC4 »). Une salle sans acronyme garde
+     * son libellé complet.
+     *
+     * @param  array<int, int>  $ids
+     * @param  Collection<int, Salle>  $salles  salles déjà chargées (avec leur bâtiment)
+     */
+    public static function acronymesPour(array $ids, Collection $salles): ?string
+    {
+        $choisies = collect($ids)->map(fn (int $id) => $salles->firstWhere('id', $id))->filter();
+
+        return $choisies->isEmpty() ? null : $choisies->map(fn (Salle $salle) => $salle->acronyme ?: $salle->libelleComplet())->implode(' + ');
+    }
+
+    /**
      * Nombre de cours et de sessions qui utilisent cette salle.
      *
      * @return array{cours: int, sessions: int}

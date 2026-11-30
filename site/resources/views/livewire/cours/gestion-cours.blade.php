@@ -3,7 +3,8 @@
         $parId = $membres->keyBy('id');
         $noms = fn (array $ids) => collect($ids)->map(fn ($id) => $parId->get($id)?->nomComplet())->filter()->implode(', ');
         $sallesParId = $salles->keyBy('id');
-        $nomsSalles = fn (array $ids) => \App\Models\Salle::libellePour($ids, $salles);
+        // Dans l'arbre : acronymes des salles (ex. CC3 + CC4), plus courts que « bâtiment – salle ».
+        $nomsSalles = fn (array $ids) => \App\Models\Salle::acronymesPour($ids, $salles);
     @endphp
 
     <div class="barre">
@@ -293,8 +294,8 @@
 
                         @php
                             $choisies = array_map('intval', $donnees['salles'] ?? []);
-                            $resume = $choisies !== [] ? $nomsSalles($choisies) : null;
-                            $heritees = $type === 'session' && $parent && $parent->idsSalles() !== [] ? $nomsSalles($parent->idsSalles()) : null;
+                            $resume = $choisies !== [] ? \App\Models\Salle::libellePour($choisies, $salles) : null;
+                            $heritees = $type === 'session' && $parent && $parent->idsSalles() !== [] ? \App\Models\Salle::libellePour($parent->idsSalles(), $salles) : null;
                         @endphp
                         <div @class(['champ', 'champ--erreur' => $errors->has('donnees.salles') || $errors->has('donnees.salles.*')])>
                             <label id="libelle-salles">Salles</label>

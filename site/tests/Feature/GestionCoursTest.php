@@ -138,8 +138,8 @@ class GestionCoursTest extends TestCase
     {
         $membre = User::factory()->avecRole(Role::Membre)->create(['prenom' => 'Zoé', 'nom' => 'Simplemembre']);
         $courtChamp = Batiment::factory()->create(['nom' => 'Echallens, Court-Champ']);
-        $salle = Salle::factory()->for($courtChamp)->create(['nom' => 'Salle 3']);
-        $salle4 = Salle::factory()->for($courtChamp)->create(['nom' => 'Salle 4']);
+        $salle = Salle::factory()->for($courtChamp)->create(['nom' => 'Salle 3', 'acronyme' => 'CC3']);
+        $salle4 = Salle::factory()->for($courtChamp)->create(['nom' => 'Salle 4', 'acronyme' => 'CC4']);
         $ailleurs = Salle::factory()->for(Batiment::factory()->create(['nom' => 'Poliez-le-Grand']))->create(['nom' => 'Grande salle']);
         $groupe = Groupe::factory()->create();
 
@@ -173,7 +173,10 @@ class GestionCoursTest extends TestCase
         $this->assertSame([$membre->id], $cours->moniteurs);
         $this->assertSame([$salle->id, $salle4->id], $cours->salles);
 
-        Livewire::actingAs($this->comite())->test(GestionCours::class)->assertSee('Echallens, Court-Champ – Salle 3 + Salle 4');
+        // Dans l'arbre : les acronymes des salles (plus courts) ; sans acronyme, le libellé complet.
+        Livewire::actingAs($this->comite())->test(GestionCours::class)->assertSee('CC3 + CC4')->assertDontSee('Court-Champ – Salle 3');
+        $salle4->update(['acronyme' => null]);
+        Livewire::actingAs($this->comite())->test(GestionCours::class)->assertSee('CC3 + Echallens, Court-Champ – Salle 4');
     }
 
     public function test_des_salles_de_batiments_differents_sont_refusees(): void
