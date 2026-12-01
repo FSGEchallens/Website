@@ -29,6 +29,7 @@ use App\Livewire\Cours\MesGroupes;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
 use App\Livewire\Inscriptions\FicheInscription;
+use App\Livewire\Inscriptions\FormulaireInscription;
 use App\Livewire\Inscriptions\GestionInscriptions;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
@@ -92,6 +93,9 @@ Route::get('/la-societe/comite', fn () => view('comite', [
 ]))->name('societe.comite');
 
 // Contact : informations modifiables par le comité + formulaire (envoi à contact@gymechallens.ch).
+// Inscription en ligne à un cours (public). « ?groupe=slug » présélectionne le groupe.
+Route::livewire('/inscription', FormulaireInscription::class)->name('inscription');
+
 Route::get('/contact', fn () => view('contact', [
     'informations' => BlocContenu::where('cle', 'contact.informations')->firstOrFail(),
 ]))->name('contact');

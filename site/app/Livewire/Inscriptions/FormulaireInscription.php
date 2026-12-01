@@ -1,0 +1,403 @@
+<?php
+
+namespace App\Livewire\Inscriptions;
+
+use App\Mail\ConfirmationInscription;
+use App\Mail\NouvelleInscription;
+use App\Models\Cours;
+use App\Models\Groupe;
+use App\Models\Inscription;
+use App\Models\Participant;
+use App\Models\Payeur;
+use App\Models\User;
+use App\Rules\NumeroAvs;
+use App\Services\Altcha;
+use App\Support\NumeroMobile;
+use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Throwable;
+
+/**
+ * Formulaire public d'inscription à un cours (reprend celui de l'ancien site), enregistré dans les tables
+ * payeurs / participants / inscriptions avec le statut « Nouvelle ».
+ *
+ * Règles selon la catégorie du groupe :
+ * - parents-enfants : l'enfant + un parent (représentant légal), sans n° AVS ;
+ * - jeunesse : l'enfant + son représentant légal, n° AVS obligatoire (subventions J+S) ;
+ * - adulte (dès 16 ans) : la personne elle-même si elle a 18 ans ou plus, sinon avec son représentant légal ;
+ *   n° AVS facultatif.
+ *
+ * Anti-spam sans service externe : captcha ALTCHA (à usage unique), champ piège, délai minimal, 5 envois
+ * par 10 minutes et par adresse IP. Après l'envoi : e-mail de confirmation au représentant (ou à l'adulte) et
+ * information aux moniteurs responsables du cours (sans n° AVS).
+ *
+ * Un représentant déjà connu (même e-mail, prénom et nom) est réutilisé, sans écraser ses coordonnées
+ * (le formulaire est public) : seuls les champs vides sont complétés.
+ */
+#[Title('Inscription')]
+class FormulaireInscription extends Component
+{
+    public const DELAI_MINIMUM_SECONDES = 3;
+
+    public const ENVOIS_MAX = 5;
+
+    public const MAJORITE = 18;
+
+    public string $groupe_id = '';
+
+    public string $cours_id = '';
+
+    // Gymnaste
+    public string $g_prenom = '';
+
+    public string $g_nom = '';
+
+    public string $g_naissance = '';
+
+    public string $g_avs = '';
+
+    public string $g_mobile = '';
+
+    public string $g_email = '';
+
+    public string $g_droit_image = '';
+
+    public string $g_soins = '';
+
+    public bool $g_etudiant = false;
+
+    // Représentant légal, ou coordonnées de l'adulte inscrit lui-même
+    public string $r_prenom = '';
+
+    public string $r_nom = '';
+
+    public string $r_naissance = '';
+
+    public string $r_mobile = '';
+
+    public string $r_telephone = '';
+
+    public string $r_email = '';
+
+    public string $r_rue = '';
+
+    public string $r_numero = '';
+
+    public string $r_npa = '';
+
+    public string $r_localite = '';
+
+    public string $remarque = '';
+
+    public bool $conditions = false;
+
+    public bool $benevolat = false;
+
+    /** Champ piège : invisible pour les humains, rempli par les robots. */
+    public string $site_web = '';
+
+    /** Réponse du captcha ALTCHA. */
+    public string $altcha = '';
+
+    /** Récapitulatif affiché après l'envoi. */
+    public ?array $envoi = null;
+
+    public function mount(): void
+    {
+        $slug = (string) request()->query('groupe', '');
+        $groupe = $slug !== '' ? $this->groupes()->firstWhere('slug', $slug) : null;
+
+        if ($groupe !== null) {
+            $this->groupe_id = (string) $groupe->id;
+            $this->choisirCoursUnique();
+        }
+
+        session()->put('inscription.debut', now()->timestamp);
+    }
+
+    public function updatedGroupeId(): void
+    {
+        $this->cours_id = '';
+        $this->choisirCoursUnique();
+        $this->resetValidation(['groupe_id', 'cours_id']);
+    }
+
+    public function envoyer(Altcha $captcha): void
+    {
+        $this->resetValidation();
+        $groupe = $this->groupe();
+        $categorie = $groupe?->categorie;
+        $soi = $this->estAdulteSeul();
+        $avecAvs = $categorie !== 'parents-enfants';
+
+        $regles = [
+            'groupe_id' => ['required', Rule::in($this->groupes()->pluck('id')->map(fn ($id) => (string) $id)->all())],
+            'cours_id' => ['required', Rule::in($this->coursDuGroupe()->pluck('id')->map(fn ($id) => (string) $id)->all())],
+            'g_prenom' => ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
+            'g_nom' => ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
+            'g_naissance' => ['required', 'date', 'before:today', 'after:'.now()->subYears(100)->toDateString()],
+            'g_avs' => $categorie === 'jeunesse' ? ['required', new NumeroAvs] : ($avecAvs ? ['nullable', new NumeroAvs] : ['nullable']),
+            'g_mobile' => ['nullable', 'string', 'max:30'],
+            'g_email' => ['nullable', 'email', 'max:255'],
+            'g_droit_image' => ['required', Rule::in(['oui', 'non'])],
+            'g_soins' => $soi ? ['nullable'] : ['required', Rule::in(['oui', 'non'])],
+            'r_prenom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
+            'r_nom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
+            'r_naissance' => ['nullable', 'date', 'before:today', 'after:'.now()->subYears(110)->toDateString()],
+            'r_mobile' => ['required', 'string', 'max:30'],
+            'r_telephone' => ['nullable', 'string', 'max:30'],
+            'r_email' => ['required', 'email', 'max:255'],
+            'r_rue' => ['required', 'string', 'max:150'],
+            'r_numero' => ['nullable', 'string', 'max:20'],
+            'r_npa' => ['required', 'string', 'max:10'],
+            'r_localite' => ['required', 'string', 'max:100'],
+            'remarque' => ['nullable', 'string', 'max:1000'],
+            'conditions' => ['accepted'],
+            'benevolat' => ['accepted'],
+            'altcha' => ['required', 'string', 'max:2000'],
+        ];
+
+        $this->validate($regles, [
+            'groupe_id.required' => 'Choisissez un groupe.',
+            'cours_id.required' => 'Choisissez un cours.',
+            'cours_id.in' => 'Choisissez un cours de la liste.',
+            'g_avs.required' => 'Le n° AVS est obligatoire pour ce cours (subventions Jeunesse+Sport). Il figure sur la carte d’assurance maladie.',
+            'g_droit_image.required' => 'Indiquez si les photos sont autorisées.',
+            'g_soins.required' => 'Indiquez si les soins sont autorisés.',
+            'conditions.accepted' => 'Vous devez accepter les conditions générales.',
+            'benevolat.accepted' => 'Merci de prendre connaissance de l’engagement bénévole.',
+            'altcha.required' => 'Cochez la case « Je ne suis pas un robot » et attendez qu’elle affiche « Vérifié ».',
+        ], [
+            'g_prenom' => 'prénom', 'g_nom' => 'nom', 'g_naissance' => 'date de naissance', 'g_email' => 'e-mail',
+            'r_prenom' => 'prénom', 'r_nom' => 'nom', 'r_naissance' => 'date de naissance', 'r_mobile' => 'mobile',
+            'r_email' => 'e-mail', 'r_rue' => 'rue', 'r_npa' => 'NPA', 'r_localite' => 'localité', 'remarque' => 'message',
+        ]);
+
+        $mobileRepresentant = NumeroMobile::normaliser($this->r_mobile)
+            ?? throw ValidationException::withMessages(['r_mobile' => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67, ou +33… pour l’étranger).']);
+        $mobileGymnaste = $this->g_mobile === '' ? null : (NumeroMobile::normaliser($this->g_mobile)
+            ?? throw ValidationException::withMessages(['g_mobile' => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67).']));
+
+        // Robot : le champ piège est rempli. On fait comme si tout s'était bien passé, sans rien enregistrer.
+        if ($this->site_web !== '') {
+            $this->envoi = ['email' => $this->r_email, 'prenom' => $this->g_prenom, 'cours' => ''];
+
+            return;
+        }
+
+        if (now()->timestamp - (int) session('inscription.debut', 0) < self::DELAI_MINIMUM_SECONDES) {
+            throw ValidationException::withMessages(['altcha' => 'Envoi trop rapide. Patientez quelques secondes puis réessayez.']);
+        }
+
+        if (! $captcha->verifier($this->altcha)) {
+            $this->reset('altcha');
+            $this->dispatch('altcha-reinitialiser');
+
+            throw ValidationException::withMessages(['altcha' => 'La vérification « Je ne suis pas un robot » a échoué ou a expiré. Cochez à nouveau la case.']);
+        }
+
+        $cleLimite = 'inscription:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($cleLimite, self::ENVOIS_MAX)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($cleLimite) / 60);
+
+            throw ValidationException::withMessages(['altcha' => "Vous avez déjà envoyé plusieurs inscriptions. Réessayez dans {$minutes} minute(s)."]);
+        }
+
+        $cours = $this->coursDuGroupe()->firstWhere('id', (int) $this->cours_id);
+        $inscription = DB::transaction(fn () => $this->enregistrer($cours, $soi, $avecAvs, $mobileRepresentant, $mobileGymnaste));
+
+        RateLimiter::hit($cleLimite, 10 * 60);
+        $captcha->verifier($this->altcha, consommer: true);
+        $this->envoyerEmails($inscription);
+
+        $this->envoi = [
+            'email' => $inscription->participant->payeur->email,
+            'prenom' => $inscription->participant->prenom,
+            'cours' => $this->libelleCours($cours, true),
+        ];
+    }
+
+    /**
+     * Inscrire une autre personne (frère, sœur…) : les coordonnées du représentant légal sont gardées.
+     */
+    public function nouvelleInscription(): void
+    {
+        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_mobile', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
+            'remarque', 'conditions', 'benevolat', 'site_web', 'altcha', 'envoi');
+        $this->resetValidation();
+        session()->put('inscription.debut', now()->timestamp);
+    }
+
+    public function render(): View
+    {
+        $groupe = $this->groupe();
+
+        return view('livewire.inscriptions.formulaire-inscription', [
+            'groupes' => $this->groupes(),
+            'groupe' => $groupe,
+            'cours' => $this->coursDuGroupe(),
+            'libelleCours' => fn (Cours $cours) => $this->libelleCours($cours, true),
+            'adulteSeul' => $this->estAdulteSeul(),
+            'mineurCoursAdulte' => $groupe?->categorie === 'adulte' && ! $this->estAdulteSeul() && $this->age() !== null,
+        ]);
+    }
+
+    /**
+     * L'adulte s'inscrit lui-même : cours adulte et 18 ans ou plus (date de naissance saisie).
+     */
+    private function estAdulteSeul(): bool
+    {
+        $age = $this->age();
+
+        return $this->groupe()?->categorie === 'adulte' && ($age === null || $age >= self::MAJORITE);
+    }
+
+    private function age(): ?int
+    {
+        try {
+            return $this->g_naissance === '' ? null : Carbon::parse($this->g_naissance)->age;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return Collection<int, Groupe>
+     */
+    private function groupes(): Collection
+    {
+        return once(fn () => Groupe::where('visible', true)
+            ->whereHas('cours', fn ($q) => $q->where('actif', true))
+            ->dansLOrdre()->get());
+    }
+
+    private function groupe(): ?Groupe
+    {
+        return $this->groupe_id === '' ? null : $this->groupes()->firstWhere('id', (int) $this->groupe_id);
+    }
+
+    /**
+     * @return Collection<int, Cours>
+     */
+    private function coursDuGroupe(): Collection
+    {
+        $groupe = $this->groupe();
+
+        return $groupe === null ? collect() : $groupe->cours()->where('actif', true)->with('sessions')->get();
+    }
+
+    private function choisirCoursUnique(): void
+    {
+        $cours = $this->coursDuGroupe();
+
+        if ($cours->count() === 1) {
+            $this->cours_id = (string) $cours->first()->id;
+        }
+    }
+
+    /**
+     * « Mardi 17:45–18:45 », le nom du cours, ou les horaires des sessions ; avec la remarque (ex. COMPLET).
+     */
+    private function libelleCours(?Cours $cours, bool $avecRemarque = false): string
+    {
+        if ($cours === null) {
+            return '';
+        }
+
+        $libelle = $cours->nom ?: ($cours->libelleHoraire()
+            ?? $cours->sessions->map(fn ($session) => $session->libelleHoraire())->filter()->implode(' + ')) ?: 'Horaire à venir';
+        $remarque = trim(html_entity_decode(strip_tags((string) $cours->remarque)));
+
+        return $libelle.($avecRemarque && $remarque !== '' ? ' ('.Str::limit($remarque, 40).')' : '');
+    }
+
+    private function enregistrer(Cours $cours, bool $soi, bool $avecAvs, string $mobileRepresentant, ?string $mobileGymnaste): Inscription
+    {
+        $texte = fn (string $valeur) => ($valeur = trim($valeur)) === '' ? null : $valeur;
+        $email = mb_strtolower(trim($this->r_email));
+        $prenomR = $soi ? $this->g_prenom : $this->r_prenom;
+        $nomR = $soi ? $this->g_nom : $this->r_nom;
+
+        $coordonnees = [
+            'mobile' => $mobileRepresentant, 'telephone' => $texte($this->r_telephone), 'email' => $email,
+            'rue' => $texte($this->r_rue), 'numero' => $texte($this->r_numero), 'npa' => $texte($this->r_npa),
+            'localite' => $texte($this->r_localite),
+            'date_naissance' => $soi ? $this->g_naissance : $texte($this->r_naissance),
+        ];
+
+        $payeur = Payeur::where('email', $email)->where('prenom', trim($prenomR))->where('nom', trim($nomR))->first();
+
+        if ($payeur === null) {
+            $payeur = Payeur::create(['prenom' => trim($prenomR), 'nom' => trim($nomR)] + $coordonnees);
+        } else {
+            // Formulaire public : on complète seulement ce qui manque, sans écraser les coordonnées connues.
+            $payeur->fill(array_filter($coordonnees, fn ($valeur, $champ) => $valeur !== null && blank($payeur->getAttribute($champ)), ARRAY_FILTER_USE_BOTH))->save();
+        }
+
+        $details = [
+            'avs' => $avecAvs && trim($this->g_avs) !== '' ? NumeroAvs::formater($this->g_avs) : null,
+            'mobile' => $soi ? null : $mobileGymnaste,
+            'email' => $soi ? null : $texte(mb_strtolower($this->g_email)),
+            'droit_image' => $this->g_droit_image === 'oui',
+            'autorisation_soins' => $soi ? null : $this->g_soins === 'oui',
+            'etudiant' => $soi ? $this->g_etudiant : null,
+        ];
+
+        $participant = Participant::where('payeur_id', $payeur->id)->where('prenom', trim($this->g_prenom))
+            ->where('nom', trim($this->g_nom))->whereDate('date_naissance', $this->g_naissance)->first();
+
+        if ($participant === null) {
+            $participant = Participant::create([
+                'payeur_id' => $payeur->id, 'est_le_payeur' => $soi, 'prenom' => trim($this->g_prenom), 'nom' => trim($this->g_nom),
+                'date_naissance' => $this->g_naissance,
+            ] + $details);
+        } else {
+            // Autorisations : le dernier choix compte. Autres champs : complétés s'ils manquent.
+            $participant->fill(['droit_image' => $details['droit_image'], 'autorisation_soins' => $details['autorisation_soins'] ?? $participant->autorisation_soins]
+                + array_filter($details, fn ($valeur, $champ) => $valeur !== null && blank($participant->getAttribute($champ)), ARRAY_FILTER_USE_BOTH))->save();
+        }
+
+        $deja = $participant->inscriptions()->where('cours_id', $cours->id)->whereIn('statut', Inscription::STATUTS_ACTIFS)->exists();
+
+        if ($deja) {
+            throw ValidationException::withMessages(['cours_id' => $participant->prenom.' est déjà inscrit·e à ce cours. Pour une question, utilisez la page Contact.']);
+        }
+
+        return Inscription::create([
+            'participant_id' => $participant->id,
+            'cours_id' => $cours->id,
+            'statut' => 'nouvelle',
+            'a_facturer' => false,
+            'date_inscription' => now(),
+            'remarque' => $texte($this->remarque),
+            'conditions_acceptees' => true,
+            'benevolat_accepte' => true,
+        ])->load('participant.payeur', 'cours.groupe', 'cours.sessions');
+    }
+
+    private function envoyerEmails(Inscription $inscription): void
+    {
+        $libelle = $this->libelleCours($inscription->cours);
+
+        Mail::to($inscription->participant->payeur->email)->send(new ConfirmationInscription($inscription, $libelle));
+
+        // Moniteurs responsables du cours (et de ses sessions) : e-mail privé, sinon e-mail société.
+        $ids = collect([$inscription->cours->idsMoniteursPrincipaux(), ...$inscription->cours->sessions->map->idsMoniteursPrincipaux()])->flatten()->unique();
+        $adresses = User::whereIn('id', $ids)->get()->map(fn (User $moniteur) => $moniteur->email_prive ?: $moniteur->email)->filter()->unique()->values();
+
+        // Un e-mail par moniteur : les adresses privées ne sont jamais montrées aux autres.
+        foreach ($adresses->isNotEmpty() ? $adresses : collect([(string) config('site.email_contact')]) as $adresse) {
+            Mail::to($adresse)->send(new NouvelleInscription($inscription, $libelle));
+        }
+    }
+}

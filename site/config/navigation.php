@@ -9,8 +9,6 @@
  *   d'autorisation minimal (membre, moniteur, comite, administrateur).
  */
 
-$ancienSite = 'https://gymechallens.ch';
-
 return [
 
     'site' => [
@@ -24,7 +22,7 @@ return [
         // Sous-menu construit à partir des groupes de la base (App\Support\MenuGroupes), par catégorie.
         ['libelle' => 'Les groupes', 'groupes' => true],
         ['libelle' => 'Galerie', 'route' => 'galerie.index'],
-        ['libelle' => 'Inscription', 'url' => $ancienSite.'/inscription/'],
+        ['libelle' => 'Inscription', 'route' => 'inscription'],
         ['libelle' => 'Contact', 'route' => 'contact'],
     ],
 

@@ -13,7 +13,7 @@
         <div class="conteneur">
             <h1>Bienvenue sur le site de la FSG Echallens</h1>
             <p>Gymnastique de 3 à 99 ans, et volley, depuis 1921.</p>
-            <a class="bouton-blanc" href="{{ config('site.inscription') }}">S'inscrire</a>
+            <a class="bouton-blanc" href="{{ route('inscription') }}">S'inscrire</a>
         </div>
     </section>
 

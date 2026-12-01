@@ -905,3 +905,11 @@ tr.ligne-choisie td { background: #f1f7ec; }
 }
 .selection-inscriptions__masse { display: inline-flex; gap: .4rem; align-items: center; margin-left: auto; }
 .selection-inscriptions__masse select { padding: .25rem .4rem; font: inherit; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+/* Formulaire d'inscription en ligne */
+.page-inscription { max-width: 60rem; }
+.page-inscription .carte h2 { margin-bottom: .75rem; }
+.choix-oui-non { border: 0; padding: 0; margin: 0 0 1rem; }
+.choix-oui-non legend { font-weight: 600; margin-bottom: .3rem; padding: 0; }
+.choix-oui-non .case-simple { margin-right: 1.5rem; }
+.page-inscription .case-simple { align-items: flex-start; }
+.page-inscription .case-simple input { margin-top: .25rem; }

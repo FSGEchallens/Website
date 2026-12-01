@@ -243,7 +243,7 @@
                 @if ($groupe->infos_tarif)
                     <div class="texte-riche groupe-tarif__infos">{!! $groupe->infos_tarif !!}</div>
                 @endif
-                <a class="bouton groupe-tarif__bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
+                <a class="bouton groupe-tarif__bouton" href="{{ route('inscription', ['groupe' => $groupe->slug]) }}">S’inscrire</a>
             </div>
 
             @if ($groupe->prerequis)

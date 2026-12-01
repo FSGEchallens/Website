@@ -8,7 +8,7 @@
         <h1>Les groupes</h1>
         <p>Du baby gym aux adultes, trouvez le cours qui vous convient. Chaque groupe propose des cours d’essai.</p>
         <div class="actions">
-            <a class="bouton" href="{{ config('site.inscription') }}">S’inscrire</a>
+            <a class="bouton" href="{{ route('inscription') }}">S’inscrire</a>
         </div>
     </header>
 
