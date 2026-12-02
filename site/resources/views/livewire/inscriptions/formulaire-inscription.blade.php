@@ -6,6 +6,10 @@
 
     <h1>Inscription à un cours</h1>
 
+    @can('gerer-contenu')
+        <livewire:site.document-conditions />
+    @endcan
+
     @if ($envoi)
         <div class="carte">
             <div class="alerte alerte--succes" role="status">
@@ -147,7 +151,12 @@
                     <div @class(['champ', 'champ--erreur' => $errors->has('conditions')])>
                         <label class="case-simple">
                             <input type="checkbox" wire:model="conditions">
-                            <span>J’ai lu et j’accepte les <a href="{{ route('groupes.index') }}#tarifs" target="_blank">tarifs et conditions générales</a>. <span aria-hidden="true">*</span></span>
+                            <span>J’ai lu et j’accepte les
+                                @if ($conditionsPdf)
+                                    <a href="{{ route('inscription.conditions', ['v' => $conditionsPdf]) }}" target="_blank">conditions générales (PDF)</a>
+                                @else
+                                    <a href="{{ route('groupes.index') }}#tarifs" target="_blank">tarifs et conditions générales</a>
+                                @endif. <span aria-hidden="true">*</span></span>
                         </label>
                         @error('conditions') <div class="erreur">{{ $message }}</div> @enderror
                     </div>

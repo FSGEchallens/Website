@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\BoutiqueController;
+use App\Http\Controllers\ConditionsGeneralesController;
 use App\Http\Controllers\DocumentMembreController;
 use App\Http\Controllers\ExportCommandesController;
 use App\Http\Controllers\ExportInscriptionsController;
@@ -95,6 +96,7 @@ Route::get('/la-societe/comite', fn () => view('comite', [
 // Contact : informations modifiables par le comité + formulaire (envoi à contact@gymechallens.ch).
 // Inscription en ligne à un cours (public). « ?groupe=slug » présélectionne le groupe.
 Route::livewire('/inscription', FormulaireInscription::class)->name('inscription');
+Route::get('/inscription/FSG-Echallens-Conditions-generales.pdf', ConditionsGeneralesController::class)->name('inscription.conditions');
 
 Route::get('/contact', fn () => view('contact', [
     'informations' => BlocContenu::where('cle', 'contact.informations')->firstOrFail(),

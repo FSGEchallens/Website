@@ -24,6 +24,11 @@ Votre message au moniteur :
 {!! $inscription->remarque !!}
 @endif
 
+@if (\App\Livewire\Site\DocumentConditions::existe())
+Conditions générales (à conserver) :
+{!! route('inscription.conditions') !!}
+
+@endif
 Les moniteurs du cours ont été informés. Ils vous contacteront pour confirmer l'inscription et le début des cours.
 
 Une erreur dans ces informations ? Répondez simplement à ce message ou écrivez-nous depuis la page Contact du site {!! config('site.adresse_publique') !!}.

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inscriptions;
 
+use App\Livewire\Site\DocumentConditions;
 use App\Mail\ConfirmationInscription;
 use App\Mail\NouvelleInscription;
 use App\Models\Cours;
@@ -20,6 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -245,6 +247,8 @@ class FormulaireInscription extends Component
             'cours' => $this->coursDuGroupe(),
             'libelleCours' => fn (Cours $cours) => $this->libelleCours($cours),
             'adulteSeul' => $this->estAdulteSeul(),
+            // Version du PDF des conditions générales (date de mise en ligne), pour le lien ; null s'il n'y en a pas.
+            'conditionsPdf' => DocumentConditions::existe() ? Storage::disk(DocumentConditions::DISQUE)->lastModified(DocumentConditions::CHEMIN) : null,
             'mineurCoursAdulte' => $groupe?->categorie === 'adulte' && ! $this->estAdulteSeul() && $this->age() !== null,
         ]);
     }
