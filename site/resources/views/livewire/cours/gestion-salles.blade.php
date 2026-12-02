@@ -37,9 +37,9 @@
                     @endif
                     <div class="actions">
                         <a href="{{ $batiment->urlCarte() }}" target="_blank" rel="noopener">Voir sur Google Maps</a>
-                        <button type="button" class="lien" wire:click="modifier({{ $batiment->id }})">Modifier</button>
-                        <button type="button" class="lien lien--danger" wire:click="supprimer({{ $batiment->id }})"
-                                wire:confirm="Supprimer le bâtiment « {{ $batiment->nom }} » ?">Supprimer</button>
+                        <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $batiment->id }})" />
+                        <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $batiment->id }})"
+                                wire:confirm="Supprimer le bâtiment « {{ $batiment->nom }} » ?" />
                     </div>
                 </div>
 
@@ -63,9 +63,9 @@
                                     @endif
                                     <span class="liste-salles__nom">{{ $salle->nom }}</span>
                                     <span class="discret">{{ $u['cours'] }} cours{{ $u['sessions'] ? ', '.$u['sessions'].' session(s)' : '' }}</span>
-                                    <button type="button" class="lien" wire:click="renommerSalle({{ $salle->id }})">Modifier</button>
-                                    <button type="button" class="lien lien--danger" wire:click="supprimerSalle({{ $salle->id }})"
-                                            wire:confirm="Supprimer la salle « {{ $salle->nom }} » ?">Supprimer</button>
+                                    <x-bouton-icone icone="crayon" titre="Modifier" wire:click="renommerSalle({{ $salle->id }})" />
+                                    <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimerSalle({{ $salle->id }})"
+                                            wire:confirm="Supprimer la salle « {{ $salle->nom }} » ?" />
                                 @endif
                             </li>
                         @endforeach
@@ -139,7 +139,7 @@
                                         <figcaption>
                                             <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
                                             <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                            <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhoto({{ $index }})">Retirer</button>
+                                            <x-bouton-icone icone="croix" titre="Retirer" danger wire:sort:ignore wire:click="retirerPhoto({{ $index }})" />
                                         </figcaption>
                                     </figure>
                                 @endforeach
@@ -152,7 +152,7 @@
                                         @endif
                                         <figcaption>
                                             <span class="badge">nouvelle</span>
-                                            <button type="button" class="lien lien--danger" wire:click="retirerNouvellePhoto({{ $index }})">Retirer</button>
+                                            <x-bouton-icone icone="croix" titre="Retirer" danger wire:click="retirerNouvellePhoto({{ $index }})" />
                                         </figcaption>
                                     </figure>
                                 @endforeach

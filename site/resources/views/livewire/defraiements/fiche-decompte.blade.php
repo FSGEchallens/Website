@@ -15,7 +15,7 @@
             <h1>
                 {{ $decompte->titre }}
                 @if ($modifiable)
-                    <button type="button" class="lien titre-decompte__modifier" wire:click="modifierTitre" title="Modifier le titre">✎ Modifier</button>
+                    <x-bouton-icone icone="crayon" titre="Modifier le titre" class="titre-decompte__modifier" wire:click="modifierTitre" />
                 @endif
             </h1>
         @endif
@@ -182,13 +182,8 @@
                                         <td>
                                             @if ($modifiable)
                                                 <span class="actions-ligne">
-                                                    <button type="button" class="bouton-icone" wire:click="modifierLigne({{ $ligne->id }})" title="Modifier la ligne" aria-label="Modifier la ligne">
-                                                        <x-icone nom="crayon" :taille="16" />
-                                                    </button>
-                                                    <button type="button" class="bouton-icone bouton-icone--danger" wire:click="supprimerLigne({{ $ligne->id }})"
-                                                            wire:confirm="Supprimer cette ligne ?" title="Supprimer la ligne" aria-label="Supprimer la ligne">
-                                                        <x-icone nom="croix" :taille="16" />
-                                                    </button>
+                                                    <x-bouton-icone icone="crayon" titre="Modifier la ligne" wire:click="modifierLigne({{ $ligne->id }})" />
+                                                    <x-bouton-icone icone="croix" titre="Supprimer la ligne" danger wire:click="supprimerLigne({{ $ligne->id }})" wire:confirm="Supprimer cette ligne ?" />
                                                 </span>
                                             @endif
                                         </td>

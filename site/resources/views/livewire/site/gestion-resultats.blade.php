@@ -43,7 +43,7 @@
                                 <figcaption>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                    <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:sort:ignore wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()" />
                                 </figcaption>
                             </figure>
                         @endforeach
@@ -56,7 +56,7 @@
                                 @endif
                                 <figcaption>
                                     <span class="badge">nouvelle</span>
-                                    <button type="button" class="lien lien--danger" wire:click="retirerNouvellePhoto({{ $index }})">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:click="retirerNouvellePhoto({{ $index }})" />
                                 </figcaption>
                             </figure>
                         @endforeach
@@ -106,10 +106,10 @@
                         <td data-label="État">{{ $resultat->estAffichable() ? 'Publié' : 'Masqué' }}</td>
                         <td>
                             <div class="actions">
-                                <button type="button" class="lien" wire:click="modifier({{ $resultat->id }})">Modifier</button>
+                                <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $resultat->id }})" />
                                 <button type="button" class="lien" wire:click="basculerVisibilite({{ $resultat->id }})">{{ $resultat->estAffichable() ? 'Masquer' : 'Publier' }}</button>
-                                <button type="button" class="lien lien--danger" wire:click="supprimer({{ $resultat->id }})"
-                                        wire:confirm="Supprimer le résultat « {{ $resultat->titre }} » et ses photos ?">Supprimer</button>
+                                <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $resultat->id }})"
+                                        wire:confirm="Supprimer le résultat « {{ $resultat->titre }} » et ses photos ?" />
                             </div>
                         </td>
                     </tr>

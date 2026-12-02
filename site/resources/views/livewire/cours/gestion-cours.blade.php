@@ -48,10 +48,10 @@
                     <div class="arbre__actions">
                         <button type="button" class="bouton-icone" wire:click="deplacer('groupe', {{ $groupe->id }}, -1)" @disabled($loop->first) title="Monter" aria-label="Monter">↑</button>
                         <button type="button" class="bouton-icone" wire:click="deplacer('groupe', {{ $groupe->id }}, 1)" @disabled($loop->last) title="Descendre" aria-label="Descendre">↓</button>
-                        <button type="button" class="lien" wire:click="modifierGroupe({{ $groupe->id }})">Modifier</button>
+                        <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifierGroupe({{ $groupe->id }})" />
                         <button type="button" class="lien" wire:click="nouveauCours({{ $groupe->id }})" x-on:click="ouvert = true">+ Cours</button>
-                        <button type="button" class="lien lien--danger" wire:click="supprimer('groupe', {{ $groupe->id }})"
-                                wire:confirm="Supprimer le groupe « {{ $groupe->nom }} » ?">Supprimer</button>
+                        <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer('groupe', {{ $groupe->id }})"
+                                wire:confirm="Supprimer le groupe « {{ $groupe->nom }} » ?" />
                     </div>
                 </div>
 
@@ -79,10 +79,10 @@
                                 <div class="arbre__actions">
                                     <button type="button" class="bouton-icone" wire:click="deplacer('cours', {{ $cours->id }}, -1)" @disabled($loop->first) title="Monter" aria-label="Monter">↑</button>
                                     <button type="button" class="bouton-icone" wire:click="deplacer('cours', {{ $cours->id }}, 1)" @disabled($loop->last) title="Descendre" aria-label="Descendre">↓</button>
-                                    <button type="button" class="lien" wire:click="modifierCours({{ $cours->id }})">Modifier</button>
+                                    <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifierCours({{ $cours->id }})" />
                                     <button type="button" class="lien" wire:click="nouvelleSession({{ $cours->id }})" x-on:click="ouvert = true">+ Session</button>
-                                    <button type="button" class="lien lien--danger" wire:click="supprimer('cours', {{ $cours->id }})"
-                                            wire:confirm="Supprimer ce cours ?">Supprimer</button>
+                                    <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer('cours', {{ $cours->id }})"
+                                            wire:confirm="Supprimer ce cours ?" />
                                 </div>
                             </div>
 
@@ -104,9 +104,9 @@
                                             <div class="arbre__actions">
                                                 <button type="button" class="bouton-icone" wire:click="deplacer('session', {{ $session->id }}, -1)" @disabled($loop->first) title="Monter" aria-label="Monter">↑</button>
                                                 <button type="button" class="bouton-icone" wire:click="deplacer('session', {{ $session->id }}, 1)" @disabled($loop->last) title="Descendre" aria-label="Descendre">↓</button>
-                                                <button type="button" class="lien" wire:click="modifierSession({{ $session->id }})">Modifier</button>
-                                                <button type="button" class="lien lien--danger" wire:click="supprimer('session', {{ $session->id }})"
-                                                        wire:confirm="Supprimer cette session ?">Supprimer</button>
+                                                <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifierSession({{ $session->id }})" />
+                                                <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer('session', {{ $session->id }})"
+                                                        wire:confirm="Supprimer cette session ?" />
                                             </div>
                                         </div>
                                     @endforeach
@@ -173,7 +173,7 @@
                                             <figcaption>
                                                 <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhotoGroupe({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
                                                 <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhotoGroupe({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                                <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhotoGroupe({{ $index }})">Retirer</button>
+                                                <x-bouton-icone icone="croix" titre="Retirer" danger wire:sort:ignore wire:click="retirerPhotoGroupe({{ $index }})" />
                                             </figcaption>
                                         </figure>
                                     @endforeach
@@ -186,7 +186,7 @@
                                             @endif
                                             <figcaption>
                                                 <span class="badge">nouvelle</span>
-                                                <button type="button" class="lien lien--danger" wire:click="retirerNouvellePhotoGroupe({{ $index }})">Retirer</button>
+                                                <x-bouton-icone icone="croix" titre="Retirer" danger wire:click="retirerNouvellePhotoGroupe({{ $index }})" />
                                             </figcaption>
                                         </figure>
                                     @endforeach

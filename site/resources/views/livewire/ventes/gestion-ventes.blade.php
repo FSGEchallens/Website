@@ -40,7 +40,7 @@
                             <td data-label="Commandes payées">{{ $uneVente->commandes_payees }}</td>
                             <td>
                                 <a href="{{ route('boutique.vente', $uneVente->slug) }}" target="_blank">Voir la page</a>
-                                · <button type="button" class="lien" wire:click="modifier({{ $uneVente->id }})">Modifier</button>
+                                <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $uneVente->id }})" />
                             </td>
                         </tr>
                     @endforeach

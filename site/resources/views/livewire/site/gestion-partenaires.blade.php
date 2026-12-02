@@ -87,9 +87,9 @@
                         </td>
                         <td>
                             <div class="actions">
-                                <button type="button" class="lien" wire:click="modifier({{ $partenaire->id }})">Modifier</button>
-                                <button type="button" class="lien lien--danger" wire:click="supprimer({{ $partenaire->id }})"
-                                        wire:confirm="Supprimer définitivement le partenaire « {{ $partenaire->nom }} » ?">Supprimer</button>
+                                <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $partenaire->id }})" />
+                                <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $partenaire->id }})"
+                                        wire:confirm="Supprimer définitivement le partenaire « {{ $partenaire->nom }} » ?" />
                             </div>
                         </td>
                     </tr>

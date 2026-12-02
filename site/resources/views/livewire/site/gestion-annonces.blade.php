@@ -150,10 +150,10 @@
                         <td data-label="État">{{ $annonce->etat() }}</td>
                         <td>
                             <div class="actions">
-                                <button type="button" class="lien" wire:click="modifier({{ $annonce->id }})">Modifier</button>
+                                <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $annonce->id }})" />
                                 <button type="button" class="lien" wire:click="basculerVisibilite({{ $annonce->id }})">{{ $annonce->visible ? 'Masquer' : 'Activer' }}</button>
-                                <button type="button" class="lien lien--danger" wire:click="supprimer({{ $annonce->id }})"
-                                        wire:confirm="Supprimer l'annonce « {{ $annonce->titre }} » ?">Supprimer</button>
+                                <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $annonce->id }})"
+                                        wire:confirm="Supprimer l'annonce « {{ $annonce->titre }} » ?" />
                             </div>
                         </td>
                     </tr>

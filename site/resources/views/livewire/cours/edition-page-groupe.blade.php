@@ -36,7 +36,7 @@
                                 <figcaption>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerLogo({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerLogo({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                    <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerLogo({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:sort:ignore wire:click="retirerLogo({{ $index }})" x-on:click="marquerModifie()" />
                                 </figcaption>
                             </figure>
                         @endforeach
@@ -49,7 +49,7 @@
                                 @endif
                                 <figcaption>
                                     <span class="badge">nouveau</span>
-                                    <button type="button" class="lien lien--danger" wire:click="retirerNouveauLogo({{ $index }})">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:click="retirerNouveauLogo({{ $index }})" />
                                 </figcaption>
                             </figure>
                         @endforeach
@@ -95,7 +95,7 @@
                                 <figcaption>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, -1)" @disabled($loop->first) title="Vers la gauche" aria-label="Déplacer vers la gauche">←</button>
                                     <button type="button" class="bouton-icone" wire:sort:ignore wire:click="deplacerPhoto({{ $index }}, 1)" @disabled($loop->last) title="Vers la droite" aria-label="Déplacer vers la droite">→</button>
-                                    <button type="button" class="lien lien--danger" wire:sort:ignore wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:sort:ignore wire:click="retirerPhoto({{ $index }})" x-on:click="marquerModifie()" />
                                 </figcaption>
                             </figure>
                         @endforeach
@@ -108,7 +108,7 @@
                                 @endif
                                 <figcaption>
                                     <span class="badge">nouvelle</span>
-                                    <button type="button" class="lien lien--danger" wire:click="retirerNouvellePhoto({{ $index }})">Retirer</button>
+                                    <x-bouton-icone icone="croix" titre="Retirer" danger wire:click="retirerNouvellePhoto({{ $index }})" />
                                 </figcaption>
                             </figure>
                         @endforeach

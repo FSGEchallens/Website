@@ -942,3 +942,6 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .actions-ligne .bouton-icone { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; color: var(--vert-fonce); }
 .bouton-icone--danger { color: var(--rouge) !important; }
 .bouton-icone--danger:hover:not(:disabled) { background: #fdecea; }
+/* Boutons d'action en icône (crayon = modifier, croix = supprimer / retirer), partout dans les gestions */
+.bouton-icone--action { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; padding: 0; color: var(--vert-fonce); vertical-align: middle; text-decoration: none; }
+.bouton-icone--action + .bouton-icone--action { margin-left: .25rem; }

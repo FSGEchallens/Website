@@ -60,7 +60,7 @@
                         </td>
                         <td>
                             @can('modifier-membre', $membre)
-                                <a href="{{ route('membres.edit', $membre) }}">Modifier</a>
+                                <x-bouton-icone icone="crayon" titre="Modifier" :href="route('membres.edit', $membre)" />
                             @endcan
                         </td>
                     </tr>
