@@ -36,13 +36,6 @@
                 @error('altcha') <div class="erreur">{{ $message }}</div> @enderror
             </div>
 
-            <div @class(['champ', 'champ-question', 'champ--erreur' => $errors->has('reponse')])>
-                <label for="champ-reponse">Question anti-robot : {{ $question }} <span aria-hidden="true">*</span></label>
-                <input id="champ-reponse" type="text" wire:model="reponse" inputmode="numeric" autocomplete="off" maxlength="20"
-                       placeholder="Votre réponse (en chiffres ou en lettres)">
-                @error('reponse') <div class="erreur">{{ $message }}</div> @enderror
-            </div>
-
             <p class="discret">Vos coordonnées servent uniquement à vous répondre ; elles ne sont pas conservées sur le site.</p>
 
             <div class="actions">

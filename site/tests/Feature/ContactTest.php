@@ -31,8 +31,7 @@ class ContactTest extends TestCase
         $this->travel(5)->seconds();
 
         return $formulaire
-            ->set('altcha', AltchaTest::resoudre())
-            ->set('reponse', (string) session('contact.reponse'));
+            ->set('altcha', AltchaTest::resoudre());
     }
 
     public function test_la_page_affiche_les_informations_et_le_formulaire(): void
@@ -43,19 +42,10 @@ class ContactTest extends TestCase
             ->assertSee('Case postale 304')
             ->assertSee('CH25 8080 8008 3074 6687 8')
             ->assertSee('Formulaire de contact')
-            ->assertSee('Question anti-robot : Combien font')
+            ->assertDontSee('Question anti-robot')
             ->assertDontSee('✎ Modifier');
 
         $this->get(route('accueil'))->assertSee(route('contact'));
-    }
-
-    public function test_la_reponse_n_est_pas_dans_la_page(): void
-    {
-        $page = $this->get(route('contact'));
-        $reponse = session('contact.reponse');
-
-        $this->assertIsInt($reponse);
-        $page->assertDontSee('"reponse":'.$reponse, false);
     }
 
     public function test_envoi_du_message_a_contact(): void
@@ -88,32 +78,6 @@ class ContactTest extends TestCase
         $mail->assertSeeInText('formulaire de contact du site www.gymechallens.ch');
     }
 
-    public function test_la_reponse_en_lettres_est_acceptee(): void
-    {
-        Mail::fake();
-        $noms = [2 => 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit'];
-
-        $formulaire = $this->formulaireRempli();
-        $formulaire->set('reponse', ucfirst($noms[session('contact.reponse')]).'.')
-            ->call('envoyer')
-            ->assertHasNoErrors();
-
-        Mail::assertSentCount(1);
-    }
-
-    public function test_mauvaise_reponse_refusee_et_nouvelle_question(): void
-    {
-        Mail::fake();
-
-        $formulaire = $this->formulaireRempli();
-        $formulaire->set('reponse', '999')
-            ->call('envoyer')
-            ->assertHasErrors('reponse')
-            ->assertSet('reponse', '');
-
-        Mail::assertNothingSent();
-    }
-
     public function test_le_champ_piege_bloque_les_robots_en_silence(): void
     {
         Mail::fake();
@@ -137,7 +101,6 @@ class ContactTest extends TestCase
             ->set('sujet', 'Robot')
             ->set('message', 'Message envoyé immédiatement.')
             ->set('altcha', AltchaTest::resoudre())
-            ->set('reponse', (string) session('contact.reponse'))
             ->call('envoyer')
             ->assertHasErrors('message');
 
@@ -176,7 +139,7 @@ class ContactTest extends TestCase
             ->set('email', 'pas-un-email')
             ->set('message', 'court')
             ->call('envoyer')
-            ->assertHasErrors(['prenom', 'nom', 'email', 'sujet', 'message', 'altcha', 'reponse']);
+            ->assertHasErrors(['prenom', 'nom', 'email', 'sujet', 'message', 'altcha']);
     }
 
     public function test_sans_captcha_valide_le_message_est_refuse(): void

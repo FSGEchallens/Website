@@ -84,7 +84,6 @@ class GroupeMediasEtContactTest extends TestCase
         $composant->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'paul@exemple.ch')
             ->set('message', 'Bonjour, mon fils peut-il faire un essai ?')
             ->set('altcha', 'preuve')
-            ->set('reponse', (string) session('contact.reponse'))
             ->call('envoyer')
             ->assertHasNoErrors()
             ->assertSet('envoye', true);

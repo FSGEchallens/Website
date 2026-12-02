@@ -104,7 +104,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - Tous les champs sont obligatoires, sujet compris.
     - Anti-spam sans service externe :
       - captcha **ALTCHA** : widget 3.7.0 (MIT) hébergé dans `public/vendor/altcha`. Côté serveur, `App\Services\Altcha` crée les défis (protocole v1 SHA-256 + HMAC, valables 10 min) et les vérifie, chaque solution ne servant qu'une fois. Défis servis par `/altcha/defi` ;
-      - en plus : question en toutes lettres (réponse en session), champ piège, délai minimal de 3 s, 3 envois par 10 min et par IP, 2 liens au maximum.
+      - en plus : champ piège, délai minimal de 3 s, 3 envois par 10 min et par IP, 2 liens au maximum (la question d'addition a été retirée le 02.12.2026).
     - Les messages ne sont pas stockés.
   - **Galerie** (tables `albums` et `photos_galerie`) :
     - Pages `/galerie` (albums, du plus récent au plus ancien) et `/galerie/{slug}` (grille de miniatures et visionneuse Alpine `visionneuse` : grande photo, flèches, clavier, glisser, plein écran, diaporama réglable de 2 à 10 s par un curseur, mémorisé par le navigateur).

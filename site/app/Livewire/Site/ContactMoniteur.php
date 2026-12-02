@@ -49,7 +49,6 @@ class ContactMoniteur extends FormulaireContact
         $this->sujet = $this->sujet ?: (string) Groupe::find($this->groupeId)?->nom;
         $this->envoye = false;
         $this->resetErrorBag();
-        $this->nouvelleQuestion();
         session()->put('contact.debut', now()->timestamp);
     }
 
