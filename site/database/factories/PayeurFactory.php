@@ -19,7 +19,6 @@ class PayeurFactory extends Factory
             'prenom' => fake()->firstName(),
             'nom' => fake()->lastName(),
             'mobile' => '+41 79 000 00 00',
-            'telephone' => null,
             'email' => fake()->unique()->safeEmail(),
             'rue' => 'Rue du Test',
             'numero' => (string) fake()->numberBetween(1, 99),

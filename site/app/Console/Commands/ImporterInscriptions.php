@@ -203,7 +203,6 @@ class ImporterInscriptions extends Command
                 'prenom' => Str::limit($v('Prénom adulte'), 100, ''),
                 'nom' => Str::limit($v('Nom adulte'), 100, ''),
                 'mobile' => $this->mobile($v('Mobile adulte')),
-                'telephone' => Str::limit($v('Téléphone'), 30, '') ?: null,
                 'email' => Str::lower($v('E-Mail adulte')) ?: null,
                 'rue' => Str::limit($v('Rue'), 150, '') ?: null,
                 'numero' => Str::limit($v('N°'), 20, '') ?: null,

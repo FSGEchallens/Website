@@ -98,7 +98,6 @@
                     <x-champ nom="representant.npa" libelle="NPA" maxlength="10" />
                     <x-champ nom="representant.localite" libelle="Localité" maxlength="100" />
                     <x-champ nom="representant.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
-                    <x-champ nom="representant.telephone" libelle="Téléphone" type="tel" maxlength="30" />
                     <x-champ nom="representant.email" libelle="E-mail" type="email" maxlength="255" />
                     @unless ($participant?->est_le_payeur)
                         <x-champ nom="representant.date_naissance" libelle="Date de naissance" type="date" />
@@ -179,7 +178,6 @@
                         <dt>NPA</dt><dd>{{ $payeur->npa ?? '—' }}</dd>
                         <dt>Localité</dt><dd>{{ $payeur->localite ?? '—' }}</dd>
                         <dt>Mobile</dt><dd>@if ($payeur->mobile)<a href="tel:{{ str_replace(' ', '', $payeur->mobile) }}">{{ $payeur->mobile }}</a>@else — @endif</dd>
-                        <dt>Téléphone</dt><dd>@if ($payeur->telephone)<a href="tel:{{ str_replace(' ', '', $payeur->telephone) }}">{{ $payeur->telephone }}</a>@else — @endif</dd>
                         <dt>E-mail</dt><dd>@if ($payeur->email)<a href="mailto:{{ $payeur->email }}">{{ $payeur->email }}</a>@else — @endif</dd>
                         @unless ($participant?->est_le_payeur)
                             <dt>Naissance</dt><dd>{{ $payeur->date_naissance?->format('d.m.Y') ?? '—' }}</dd>

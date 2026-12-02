@@ -51,7 +51,7 @@ class FicheInscription extends Component
 
     private const CHAMPS_GYMNASTE = ['prenom', 'nom', 'date_naissance', 'avs', 'no_fsg', 'mobile', 'email', 'droit_image', 'autorisation_soins', 'etudiant'];
 
-    private const CHAMPS_REPRESENTANT = ['prenom', 'nom', 'rue', 'numero', 'npa', 'localite', 'mobile', 'telephone', 'email', 'date_naissance'];
+    private const CHAMPS_REPRESENTANT = ['prenom', 'nom', 'rue', 'numero', 'npa', 'localite', 'mobile', 'email', 'date_naissance'];
 
     /** Champs oui / non / non renseigné (listes « — / Oui / Non »). */
     private const CHAMPS_OUI_NON = ['droit_image', 'autorisation_soins', 'etudiant'];
@@ -134,7 +134,6 @@ class FicheInscription extends Component
             'representant.npa' => ['nullable', 'string', 'max:10'],
             'representant.localite' => ['nullable', 'string', 'max:100'],
             'representant.mobile' => ['nullable', 'string', 'max:30'],
-            'representant.telephone' => ['nullable', 'string', 'max:30'],
             'representant.email' => ['nullable', 'email', 'max:255'],
             'representant.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
         ], [
@@ -185,7 +184,6 @@ class FicheInscription extends Component
                 'rue' => $this->texte($r['rue'] ?? null), 'numero' => $this->texte($r['numero'] ?? null),
                 'npa' => $this->texte($r['npa'] ?? null), 'localite' => $this->texte($r['localite'] ?? null),
                 'mobile' => $mobileRepresentant,
-                'telephone' => $this->texte($r['telephone'] ?? null),
                 'email' => $this->texte(mb_strtolower((string) ($r['email'] ?? ''))),
                 'date_naissance' => $this->texte($r['date_naissance'] ?? null),
             ]);

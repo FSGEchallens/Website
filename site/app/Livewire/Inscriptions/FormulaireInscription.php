@@ -84,8 +84,6 @@ class FormulaireInscription extends Component
 
     public string $r_mobile = '';
 
-    public string $r_telephone = '';
-
     public string $r_email = '';
 
     public string $r_rue = '';
@@ -154,7 +152,6 @@ class FormulaireInscription extends Component
             'r_nom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
             'r_naissance' => ['nullable', 'date', 'before:today', 'after:'.now()->subYears(110)->toDateString()],
             'r_mobile' => ['required', 'string', 'max:30'],
-            'r_telephone' => ['nullable', 'string', 'max:30'],
             'r_email' => ['required', 'email', 'max:255'],
             'r_rue' => ['required', 'string', 'max:150'],
             'r_numero' => ['nullable', 'string', 'max:20'],
@@ -334,7 +331,7 @@ class FormulaireInscription extends Component
         $nomR = $soi ? $this->g_nom : $this->r_nom;
 
         $coordonnees = [
-            'mobile' => $mobileRepresentant, 'telephone' => $texte($this->r_telephone), 'email' => $email,
+            'mobile' => $mobileRepresentant, 'email' => $email,
             'rue' => $texte($this->r_rue), 'numero' => $texte($this->r_numero), 'npa' => $texte($this->r_npa),
             'localite' => $texte($this->r_localite),
             'date_naissance' => $soi ? $this->g_naissance : $texte($this->r_naissance),

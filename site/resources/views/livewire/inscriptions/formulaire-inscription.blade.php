@@ -131,7 +131,6 @@
                     </div>
                     <div class="grille">
                         <x-champ nom="r_mobile" libelle="Mobile" type="tel" requis placeholder="079 123 45 67" maxlength="30" autocomplete="tel" />
-                        <x-champ nom="r_telephone" libelle="Autre téléphone" type="tel" maxlength="30" aide="Facultatif." />
                         <x-champ nom="r_email" libelle="E-mail" type="email" requis maxlength="255" autocomplete="email" aide="La confirmation d’inscription y sera envoyée." />
                     </div>
                 </section>
