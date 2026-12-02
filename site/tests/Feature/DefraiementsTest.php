@@ -59,10 +59,11 @@ class DefraiementsTest extends TestCase
         $page = Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
             ->assertSee('conservez tous les justificatifs originaux')
             // Cours donné : 90 min × 30.– / h = 45.– ; groupe à titre informatif ; salaire affiché.
-            ->set('type', 'cours')->assertSee('CHF 30.00')
+            ->call('ouvrirAjout')->assertSee('Que voulez-vous ajouter ?')
+            ->call('choisirType', 'cours')->assertSet('fenetre', 'saisie')->assertSee('CHF 30.00')
             ->set('date', '2026-11-03')->set('minutes', '1,5')->call('ajouter')->assertHasErrors('minutes')
             ->set('minutes', '90')->set('groupe_id', (string) Groupe::factory()->create(['nom' => 'Agrès kids'])->id)
-            ->call('ajouter')->assertHasNoErrors()->assertSee('Agrès kids')->assertSee('90 min')
+            ->call('ajouter')->assertHasNoErrors()->assertSet('fenetre', null)->assertSee('Agrès kids')->assertSee('90 min')
             // Forfaits et kilomètres
             ->set('type', 'forfait_cours')->set('date', '2026-11-07')->call('ajouter')->assertHasNoErrors()
             ->set('type', 'forfait_arbitrage')->set('date', '2026-11-08')->call('ajouter')->assertHasNoErrors()
@@ -93,7 +94,7 @@ class DefraiementsTest extends TestCase
         $moniteur = $this->moniteur(null);
 
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $this->decompte($moniteur)->id])
-            ->set('type', 'cours')->assertSee('Pas encore renseigné')->set('minutes', '60')->call('ajouter')
+            ->call('ouvrirAjout')->call('choisirType', 'cours')->assertSee('Pas encore renseigné')->set('minutes', '60')->call('ajouter')
             ->assertHasErrors('minutes');
     }
 

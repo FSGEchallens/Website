@@ -41,6 +41,9 @@ class FicheDecompte extends Component
 
     public string $type = 'cours';
 
+    /** Fenêtre d'ajout : null (fermée), « choix » (type de ligne) ou « saisie » (formulaire du type choisi). */
+    public ?string $fenetre = null;
+
     public string $date = '';
 
     /** Durée d'un cours donné, en minutes. */
@@ -80,8 +83,27 @@ class FicheDecompte extends Component
         $this->titulaire = (string) ($decompte->titulaire_compte ?? $precedent?->titulaire_compte ?? $decompte->user?->nomComplet());
     }
 
-    public function updatedType(): void
+    public function ouvrirAjout(): void
     {
+        $this->decompteModifiable();
+        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id');
+        $this->date = now()->toDateString();
+        $this->resetValidation();
+        $this->confirmation = null;
+        $this->fenetre = 'choix';
+    }
+
+    public function choisirType(string $type): void
+    {
+        abort_unless(array_key_exists($type, LigneDecompte::TYPES), 404);
+        $this->type = $type;
+        $this->resetValidation();
+        $this->fenetre = 'saisie';
+    }
+
+    public function fermerAjout(): void
+    {
+        $this->fenetre = null;
         $this->resetValidation();
     }
 
@@ -140,7 +162,8 @@ class FicheDecompte extends Component
 
         $ligne->save();
         $this->confirmation = $ligne->libelleType().' ajouté : '.self::chf((float) $ligne->montant).'.';
-        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif');
+        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id');
+        $this->fenetre = null;
     }
 
     public function supprimerLigne(int $id): void

@@ -32,23 +32,38 @@
         <strong>Important :</strong> conservez tous les justificatifs originaux (tickets, factures, quittances) jusqu’au paiement du décompte.
     </div>
 
-    {{-- Ajout d'une ligne (auteur, décompte ouvert) --}}
-    @if ($modifiable)
-        <section class="carte">
-            <h2>Ajouter</h2>
-            <form wire:submit="ajouter" novalidate>
-                <div class="grille">
-                    <div class="champ">
-                        <label for="champ-type">Type</label>
-                        <select id="champ-type" wire:model.live="type">
-                            <option value="cours">Cours donné (durée × salaire horaire)</option>
-                            <option value="forfait_cours">Forfait cours ({{ $chf($tarifs['forfait_cours']) }} par jour)</option>
-                            <option value="forfait_arbitrage">Forfait arbitrage ({{ $chf($tarifs['forfait_arbitrage']) }} par jour)</option>
-                            <option value="km">Déplacement ({{ $chf($tarifs['km']) }} par km)</option>
-                            <option value="frais_justifie">Frais avec justificatif (ticket, matériel…)</option>
-                            <option value="frais_simple">Frais sans justificatif (photocopies, petit matériel…)</option>
-                        </select>
+    {{-- Ajout d'une ligne (auteur, décompte ouvert) : fenêtre en 2 étapes (choix du type, puis saisie). --}}
+    @if ($modifiable && $fenetre !== null)
+        @php
+            $choixTypes = [
+                'cours' => ['Cours donné', 'Durée × salaire horaire'],
+                'forfait_cours' => ['Forfait cours', $chf($tarifs['forfait_cours']).' par jour'],
+                'forfait_arbitrage' => ['Forfait arbitrage', $chf($tarifs['forfait_arbitrage']).' par jour'],
+                'km' => ['Déplacement', $chf($tarifs['km']).' par km'],
+                'frais_justifie' => ['Frais avec justificatif', 'Ticket, matériel… (scan ou photo obligatoire)'],
+                'frais_simple' => ['Frais sans justificatif', 'Photocopies, petit matériel…'],
+            ];
+        @endphp
+        <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-ajout" wire:key="fenetre-ajout-{{ $fenetre }}"
+             x-data x-on:keydown.escape.window="$wire.fermerAjout()">
+            <div class="fenetre__boite fenetre__boite--large">
+                @if ($fenetre === 'choix')
+                    <h3 id="titre-ajout">Que voulez-vous ajouter ?</h3>
+                    <div class="choix-ligne-decompte">
+                        @foreach ($choixTypes as $cle => [$libelleChoix, $detailChoix])
+                            <button type="button" class="choix-ligne-decompte__bouton" wire:click="choisirType('{{ $cle }}')" wire:key="choix-{{ $cle }}">
+                                <strong>{{ $libelleChoix }}</strong>
+                                <span class="discret">{{ $detailChoix }}</span>
+                            </button>
+                        @endforeach
                     </div>
+                    <div class="actions">
+                        <button type="button" class="bouton bouton--secondaire" wire:click="fermerAjout">Annuler</button>
+                    </div>
+                @else
+                    <h3 id="titre-ajout">{{ $choixTypes[$type][0] ?? 'Ajouter' }} <small class="discret">— {{ $choixTypes[$type][1] ?? '' }}</small></h3>
+                    <form wire:submit="ajouter" novalidate>
+                        <div class="grille">
                     <x-champ nom="date" libelle="Date" type="date" requis />
 
                     @if ($type === 'cours')
@@ -91,16 +106,25 @@
                     </div>
                 @endif
 
-                <div class="actions">
-                    <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="ajouter, justificatif">Ajouter la ligne</button>
-                </div>
-            </form>
-        </section>
+                        <div class="actions">
+                            <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="ajouter, justificatif">Ajouter</button>
+                            <button type="button" class="bouton bouton--secondaire" wire:click="ouvrirAjout">← Autre choix</button>
+                            <button type="button" class="bouton bouton--secondaire" wire:click="fermerAjout">Annuler</button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        </div>
     @endif
 
     {{-- Lignes, par partie, avec sous-totaux --}}
     <section class="carte">
-        <h2>Détail</h2>
+        <div class="barre">
+            <h2>Détail</h2>
+            @if ($modifiable)
+                <button type="button" class="bouton" wire:click="ouvrirAjout">+ Ajouter</button>
+            @endif
+        </div>
         @if ($decompte->lignes->isEmpty())
             <p class="discret">Aucune ligne pour le moment.</p>
         @else

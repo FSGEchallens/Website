@@ -929,3 +929,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .renvoi-decompte { margin-top: 1rem; }
 .filtre-statut-decompte { max-width: 22rem; }
 .formulaire-en-ligne .actions { margin-top: 1rem; }
+.choix-ligne-decompte { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+.choix-ligne-decompte__bouton { display: flex; flex-direction: column; gap: .2rem; text-align: left; padding: .8rem 1rem; font: inherit; background: #fff; border: 1px solid var(--gris-clair); border-left: 4px solid var(--vert); border-radius: 6px; cursor: pointer; }
+.choix-ligne-decompte__bouton:hover, .choix-ligne-decompte__bouton:focus-visible { background: #f6f9f2; border-color: var(--vert-fonce); }
+.page-decompte .fenetre .grille { margin-bottom: 1rem; }
