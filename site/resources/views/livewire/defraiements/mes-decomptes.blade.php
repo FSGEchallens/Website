@@ -2,7 +2,7 @@
     <h1>Mes défraiements</h1>
     <p>
         Notez au fur et à mesure vos cours donnés, forfaits, déplacements et frais dans un décompte. Il reste ouvert
-        pendant plusieurs mois ; à la fin de la période, envoyez-le au comité. Il est ensuite contrôlé par deux membres
+        pendant plusieurs mois ; à la fin de la période, envoyez-le au comité. Il est ensuite contrôlé par un membre
         du comité, puis payé.
     </p>
     @if (session('confirmation'))

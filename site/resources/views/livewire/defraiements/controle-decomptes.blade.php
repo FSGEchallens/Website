@@ -6,8 +6,8 @@
         @endcan
     </div>
     <p class="discret">
-        Chaque décompte envoyé doit être validé par {{ \App\Models\Decompte::VALIDATIONS_REQUISES }} membres du comité
-        (jamais par son auteur), puis il est payé par la fonction Caissier-ère du comité. Les décomptes payés sont gardés {{ \App\Models\Decompte::ANNEES_ARCHIVE }} ans.
+        Chaque décompte envoyé est validé par un membre du comité (jamais par son auteur),
+        puis il est payé par la fonction Caissier-ère du comité. Les décomptes payés sont gardés {{ \App\Models\Decompte::ANNEES_ARCHIVE }} ans.
     </p>
 
     <div class="champ filtre-statut-decompte">
@@ -26,17 +26,14 @@
     @else
         <div class="tableau-conteneur">
             <table>
-                <thead><tr><th>Personne</th><th>Décompte</th><th>Statut</th><th>Validations</th><th class="nombre">Total</th><th>Envoyé le</th><th><span class="visuellement-cache">PDF</span></th></tr></thead>
+                <thead><tr><th>Personne</th><th>Décompte</th><th>Statut</th><th>Validé par</th><th class="nombre">Total</th><th>Envoyé le</th><th><span class="visuellement-cache">PDF</span></th></tr></thead>
                 <tbody>
                     @foreach ($decomptes as $decompte)
                         <tr wire:key="controle-{{ $decompte->id }}">
                             <td data-label="Personne">{{ $decompte->user?->nomComplet() }}</td>
                             <td data-label="Décompte"><a href="{{ route('defraiements.fiche', $decompte) }}">{{ $decompte->titre }}</a></td>
                             <td data-label="Statut"><span class="badge badge--decompte-{{ $decompte->statut }}">{{ $decompte->libelleStatut() }}</span></td>
-                            <td data-label="Validations">
-                                {{ $decompte->validateurs->count() }} / {{ \App\Models\Decompte::VALIDATIONS_REQUISES }}
-                                @if ($decompte->validateurs->contains('id', auth()->id())) <span class="discret">(dont vous)</span> @endif
-                            </td>
+                            <td data-label="Validé par">{{ $decompte->validateurs->map->nomComplet()->implode(', ') ?: '—' }}</td>
                             <td data-label="Total" class="nombre">{{ \App\Livewire\Defraiements\FicheDecompte::chf($decompte->total()) }}</td>
                             <td data-label="Envoyé le">{{ $decompte->envoye_le?->timezone('Europe/Zurich')->format('d.m.Y') ?? '—' }}</td>
                             <td><x-apercu-pdf :url="route('defraiements.pdf', $decompte)" :titre="'Décompte n° '.$decompte->id.' – '.$decompte->titre" /></td>

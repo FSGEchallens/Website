@@ -363,7 +363,7 @@ class FicheDecompte extends Component
         });
 
         $this->confirmation = $decompte->fresh()->statut === 'valide'
-            ? 'Décompte validé (2 validations) : il peut être payé.'
+            ? 'Décompte validé : il peut être payé.'
             : 'Votre validation est enregistrée. Il faut encore la validation d’un autre membre du comité.';
     }
 

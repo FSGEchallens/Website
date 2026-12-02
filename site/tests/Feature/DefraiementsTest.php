@@ -124,11 +124,10 @@ class DefraiementsTest extends TestCase
             ->assertSet('iban', self::IBAN);
     }
 
-    public function test_deux_validations_du_comite_puis_paiement_par_le_caissier(): void
+    public function test_une_validation_du_comite_puis_paiement_par_la_caissiere(): void
     {
         $moniteur = $this->moniteur();
-        $comite1 = User::factory()->avecRole(Role::Comite)->create();
-        $comite2 = User::factory()->avecRole(Role::Comite)->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create(['prenom' => 'Carla', 'nom' => 'Contrôle']);
         $caissiere = User::factory()->avecRole(Role::Membre)->create();
         // La caissière : affectée à la fonction « Caissier-ère » du comité.
         AffectationFonction::create(['fonction_id' => Fonction::where('cle', 'caisse')->value('id'), 'user_id' => $caissiere->id, 'ordre' => 1]);
@@ -139,27 +138,25 @@ class DefraiementsTest extends TestCase
         // L'auteur ne valide pas son propre décompte (même s'il est au comité).
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->assertDontSee('✔ Valider');
 
-        Livewire::actingAs($comite1)->test(ControleDecomptes::class)->assertSee('Défraiements test');
-        Livewire::actingAs($comite1)->test(FicheDecompte::class, ['decompte' => $decompte->id])
-            ->assertSee(self::IBAN)
-            ->call('valider')->assertSee('encore la validation');
-        $this->assertSame('envoye', $decompte->fresh()->statut);
-
-        // Pas deux fois la même personne.
-        Livewire::actingAs($comite1)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('valider')->assertForbidden();
-
-        // La caissière ne peut pas payer avant les 2 validations.
+        // La caissière ne peut pas payer avant la validation.
         Livewire::actingAs($caissiere)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('payer')->assertForbidden();
 
-        Livewire::actingAs($comite2)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('valider');
+        Livewire::actingAs($comite)->test(ControleDecomptes::class)->assertSee('Défraiements test');
+        Livewire::actingAs($comite)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertSee(self::IBAN)
+            ->call('valider')->assertSee('Décompte validé : il peut être payé.')->assertSee('Carla Contrôle');
         $this->assertSame('valide', $decompte->fresh()->statut);
+
+        // Une seule validation : pas une deuxième fois.
+        Livewire::actingAs(User::factory()->avecRole(Role::Comite)->create())->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertDontSee('✔ Valider')->call('valider')->assertForbidden();
 
         Livewire::actingAs($caissiere)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('payer');
         $decompte->refresh();
         $this->assertSame(['paye', $caissiere->id], [$decompte->statut, $decompte->paye_par]);
 
-        // Un membre du comité ne peut pas payer s'il n'est pas caissier·ère.
-        $this->assertFalse($comite1->can('payer-defraiements'));
+        // Un membre du comité ne peut pas payer s'il n'est pas à la caisse.
+        $this->assertFalse($comite->can('payer-defraiements'));
     }
 
     public function test_renvoi_pour_correction(): void

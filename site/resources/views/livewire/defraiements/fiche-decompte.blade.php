@@ -238,12 +238,13 @@
             <h2>Contrôle et paiement</h2>
             <dl class="details">
                 <dt>Compte</dt><dd>{{ \App\Rules\Iban::formater($decompte->iban) ?? '—' }}@if ($decompte->titulaire_compte) ({{ $decompte->titulaire_compte }})@endif</dd>
-                <dt>Validations</dt>
+                <dt>Validé par</dt>
                 <dd>
-                    {{ $decompte->validateurs->count() }} / {{ \App\Models\Decompte::VALIDATIONS_REQUISES }}
-                    @foreach ($decompte->validateurs as $validateur)
-                        <br><span class="discret">✔ {{ $validateur->nomComplet() }}, le {{ $validateur->pivot->created_at?->timezone('Europe/Zurich')->format('d.m.Y') }}</span>
-                    @endforeach
+                    @forelse ($decompte->validateurs as $validateur)
+                        {{ $validateur->nomComplet() }}, le {{ $validateur->pivot->created_at?->timezone('Europe/Zurich')->format('d.m.Y') }}@if (! $loop->last)<br>@endif
+                    @empty
+                        <span class="discret">Pas encore validé</span>
+                    @endforelse
                 </dd>
             </dl>
 

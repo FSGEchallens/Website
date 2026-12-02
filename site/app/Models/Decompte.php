@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * Cycle : ouvert (on ajoute des lignes pendant plusieurs mois) → envoyé avec l'IBAN pour le paiement (fermé,
  * plus modifiable) → validé
- * (2 membres du comité différents, jamais l'auteur) → payé (par le/la caissier·ère). Un décompte envoyé peut être
+ * (par un membre du comité, jamais l'auteur) → payé (par la fonction Caissier-ère du comité). Un décompte envoyé peut être
  * renvoyé à son auteur pour correction (il redevient ouvert, les validations sont effacées).
  *
  * Archivage : un décompte payé est effacé (avec ses justificatifs) 10 ans après le paiement (`model:prune`).
@@ -36,7 +36,8 @@ class Decompte extends Model
         'paye' => 'Payé',
     ];
 
-    public const VALIDATIONS_REQUISES = 2;
+    /** Nombre de validations du comité avant le paiement (1 depuis le 02.12.2026). */
+    public const VALIDATIONS_REQUISES = 1;
 
     public const ANNEES_ARCHIVE = 10;
 
