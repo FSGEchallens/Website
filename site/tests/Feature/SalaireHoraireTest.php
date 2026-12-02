@@ -25,7 +25,8 @@ class SalaireHoraireTest extends TestCase
 
         $composant = Livewire::actingAs($this->comite())
             ->test(FicheMembre::class, ['membre' => $moniteur])
-            ->assertDontSee('Salaire horaire', false)
+            // Le champ est visible pour tous les membres, même vide.
+            ->assertSee('Salaire horaire (CHF)')
             ->call('modifier')
             ->assertSee('Salaire horaire (CHF)')
             ->set('salaire_horaire', '25,50')

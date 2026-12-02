@@ -3,6 +3,7 @@
 namespace App\Livewire\Defraiements;
 
 use App\Models\Decompte;
+use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
 use App\Rules\Iban;
@@ -42,7 +43,11 @@ class FicheDecompte extends Component
 
     public string $date = '';
 
-    public string $duree = '';
+    /** Durée d'un cours donné, en minutes. */
+    public string $minutes = '';
+
+    /** Groupe du cours donné (à titre informatif). */
+    public string $groupe_id = '';
 
     public string $km = '';
 
@@ -86,13 +91,14 @@ class FicheDecompte extends Component
         $this->resetValidation();
         $this->confirmation = null;
         // Les nombres peuvent être saisis avec une virgule (1,5 h).
-        [$this->duree, $this->km, $this->montant] = array_map(fn ($v) => str_replace([',', ' ', '\''], ['.', '', ''], trim($v)), [$this->duree, $this->km, $this->montant]);
+        [$this->minutes, $this->km, $this->montant] = array_map(fn ($v) => str_replace([',', ' ', '\''], ['.', '', ''], trim($v)), [$this->minutes, $this->km, $this->montant]);
 
         $this->validate([
             'type' => ['required', Rule::in(array_keys(LigneDecompte::TYPES))],
             'date' => ['required', 'date', 'after:'.now()->subYears(2)->toDateString(), 'before_or_equal:'.now()->addYear()->toDateString()],
             'description' => [in_array($this->type, ['km', 'frais_justifie', 'frais_simple'], true) ? 'required' : 'nullable', 'string', 'max:255'],
-            'duree' => $this->type === 'cours' ? ['required', 'numeric', 'min:0.25', 'max:24'] : ['nullable'],
+            'minutes' => $this->type === 'cours' ? ['required', 'integer', 'min:5', 'max:720'] : ['nullable'],
+            'groupe_id' => ['nullable', 'integer', 'exists:groupes,id'],
             'km' => $this->type === 'km' ? ['required', 'numeric', 'min:1', 'max:5000'] : ['nullable'],
             'montant' => in_array($this->type, ['frais_justifie', 'frais_simple'], true) ? ['required', 'numeric', 'min:0.05', 'max:10000'] : ['nullable'],
             'justificatif' => $this->type === 'frais_justifie'
@@ -100,15 +106,16 @@ class FicheDecompte extends Component
                 : ['nullable'],
         ], [
             'justificatif.required' => 'Ajoutez le scan ou la photo du justificatif (ticket, facture…).',
-            'duree.required' => 'Indiquez la durée du cours en heures (ex. 1,5).',
+            'minutes.required' => 'Indiquez la durée du cours en minutes (ex. 90).',
+            'minutes.integer' => 'Indiquez la durée en minutes entières (ex. 90).',
             'km.required' => 'Indiquez le nombre total de kilomètres.',
             'description.required' => $this->type === 'km' ? 'Indiquez le trajet (ex. Echallens – Lausanne et retour).' : 'Indiquez de quoi il s’agit.',
         ], [
-            'duree' => 'durée', 'km' => 'kilomètres', 'montant' => 'montant', 'justificatif' => 'justificatif',
+            'minutes' => 'durée', 'km' => 'kilomètres', 'montant' => 'montant', 'justificatif' => 'justificatif',
         ]);
 
         [$quantite, $taux] = match ($this->type) {
-            'cours' => [(float) $this->duree, $this->salaireHoraire($decompte)],
+            'cours' => [(float) $this->minutes, $this->salaireHoraire($decompte)],
             'forfait_cours' => [1.0, Parametre::nombre('defraiement.forfait_cours', 20)],
             'forfait_arbitrage' => [1.0, Parametre::nombre('defraiement.forfait_arbitrage', 30)],
             'km' => [(float) $this->km, Parametre::nombre('defraiement.prix_km', 0.7)],
@@ -118,11 +125,13 @@ class FicheDecompte extends Component
         $ligne = new LigneDecompte([
             'decompte_id' => $decompte->id,
             'type' => $this->type,
+            'groupe_id' => $this->type === 'cours' && $this->groupe_id !== '' ? (int) $this->groupe_id : null,
             'date' => $this->date,
             'description' => trim($this->description) ?: null,
             'quantite' => $quantite,
             'taux' => $taux,
-            'montant' => round($quantite * $taux, 2),
+            // Cours donné : minutes / 60 × salaire horaire.
+            'montant' => round($this->type === 'cours' ? $quantite / 60 * $taux : $quantite * $taux, 2),
         ]);
 
         if ($this->type === 'frais_justifie') {
@@ -131,7 +140,7 @@ class FicheDecompte extends Component
 
         $ligne->save();
         $this->confirmation = $ligne->libelleType().' ajouté : '.self::chf((float) $ligne->montant).'.';
-        $this->reset('duree', 'km', 'montant', 'description', 'justificatif');
+        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif');
     }
 
     public function supprimerLigne(int $id): void
@@ -241,6 +250,7 @@ class FicheDecompte extends Component
                 'km' => Parametre::nombre('defraiement.prix_km', 0.7),
             ],
             'chf' => fn (float $montant) => self::chf($montant),
+            'groupes' => Groupe::dansLOrdre()->get(['id', 'nom']),
         ]);
     }
 
@@ -273,7 +283,7 @@ class FicheDecompte extends Component
         $salaire = $decompte->user?->salaire_horaire;
 
         if ($salaire === null || (float) $salaire <= 0) {
-            throw ValidationException::withMessages(['duree' => 'Votre salaire horaire n’est pas encore renseigné : demandez au comité de l’ajouter dans votre fiche.']);
+            throw ValidationException::withMessages(['minutes' => 'Votre salaire horaire n’est pas encore renseigné : demandez au comité de l’ajouter dans votre fiche.']);
         }
 
         return (float) $salaire;

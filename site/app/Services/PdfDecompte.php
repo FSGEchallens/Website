@@ -94,13 +94,13 @@ class PdfDecompte
 
             foreach ($lignes as $ligne) {
                 $numero = array_search($ligne->id, $idsJustificatifs, true);
-                $description = (string) $ligne->description.($numero !== false ? ' (justif. n° '.($numero + 1).')' : '');
+                $description = $ligne->libelleDescription().($numero !== false ? ' (justif. n° '.($numero + 1).')' : '');
                 $this->ligneTableau([
                     $ligne->date->format('d.m.Y'),
                     $ligne->libelleType(),
                     Str::limit($description, 52),
-                    $this->quantite($ligne),
-                    FicheDecompte::chf((float) $ligne->taux),
+                    $ligne->libelleQuantite(),
+                    FicheDecompte::chf((float) $ligne->taux).($ligne->type === 'cours' ? '/h' : ''),
                     FicheDecompte::chf((float) $ligne->montant),
                 ]);
             }
@@ -200,17 +200,6 @@ class PdfDecompte
         $this->pdf->Ln(4);
         $this->pdf->SetFont('Helvetica', '', 10);
         $this->pdf->MultiCell(0, 5.5, $this->t($avis));
-    }
-
-    private function quantite(LigneDecompte $ligne): string
-    {
-        $nombre = rtrim(rtrim(number_format((float) $ligne->quantite, 2, '.', ''), '0'), '.');
-
-        return match ($ligne->type) {
-            'cours' => $nombre.' h',
-            'km' => $nombre.' km',
-            default => '1',
-        };
     }
 
     /**

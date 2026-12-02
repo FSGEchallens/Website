@@ -8,6 +8,7 @@ use App\Livewire\Defraiements\FicheDecompte;
 use App\Livewire\Defraiements\MesDecomptes;
 use App\Livewire\Defraiements\ParametresDefraiements;
 use App\Models\Decompte;
+use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
 use App\Models\User;
@@ -57,8 +58,11 @@ class DefraiementsTest extends TestCase
 
         $page = Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
             ->assertSee('conservez tous les justificatifs originaux')
-            // Cours donné : 1,5 h × 30.– = 45.–
-            ->set('type', 'cours')->set('date', '2026-11-03')->set('duree', '1,5')->call('ajouter')->assertHasNoErrors()
+            // Cours donné : 90 min × 30.– / h = 45.– ; groupe à titre informatif ; salaire affiché.
+            ->set('type', 'cours')->assertSee('CHF 30.00')
+            ->set('date', '2026-11-03')->set('minutes', '1,5')->call('ajouter')->assertHasErrors('minutes')
+            ->set('minutes', '90')->set('groupe_id', (string) Groupe::factory()->create(['nom' => 'Agrès kids'])->id)
+            ->call('ajouter')->assertHasNoErrors()->assertSee('Agrès kids')->assertSee('90 min')
             // Forfaits et kilomètres
             ->set('type', 'forfait_cours')->set('date', '2026-11-07')->call('ajouter')->assertHasNoErrors()
             ->set('type', 'forfait_arbitrage')->set('date', '2026-11-08')->call('ajouter')->assertHasNoErrors()
@@ -89,8 +93,8 @@ class DefraiementsTest extends TestCase
         $moniteur = $this->moniteur(null);
 
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $this->decompte($moniteur)->id])
-            ->set('type', 'cours')->set('duree', '2')->call('ajouter')
-            ->assertHasErrors('duree');
+            ->set('type', 'cours')->assertSee('Pas encore renseigné')->set('minutes', '60')->call('ajouter')
+            ->assertHasErrors('minutes');
     }
 
     public function test_envoi_avec_iban_et_certification_puis_plus_modifiable(): void

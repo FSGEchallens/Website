@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Ligne d'un décompte de défraiement. Montant = quantité × taux (heures × salaire horaire, km × prix du km,
- * 1 × forfait), ou le montant saisi pour les frais. Le taux est copié au moment de la saisie.
+ * Ligne d'un décompte de défraiement. Montant = minutes / 60 × salaire horaire (cours donné, groupe à titre
+ * informatif), km × prix du km, 1 × forfait, ou le montant saisi pour les frais. Le taux est copié au moment de la saisie.
  */
-#[Fillable(['decompte_id', 'type', 'date', 'description', 'quantite', 'taux', 'montant', 'justificatif', 'justificatif_nom'])]
+#[Fillable(['decompte_id', 'type', 'groupe_id', 'date', 'description', 'quantite', 'taux', 'montant', 'justificatif', 'justificatif_nom'])]
 class LigneDecompte extends Model
 {
     use Journalise;
@@ -52,6 +52,36 @@ class LigneDecompte extends Model
         return $this->belongsTo(Decompte::class);
     }
 
+    /**
+     * @return BelongsTo<Groupe, $this>
+     */
+    public function groupe(): BelongsTo
+    {
+        return $this->belongsTo(Groupe::class);
+    }
+
+    /**
+     * « 90 min », « 42 km » ou « 1 ».
+     */
+    public function libelleQuantite(): string
+    {
+        $nombre = rtrim(rtrim(number_format((float) $this->quantite, 2, '.', ''), '0'), '.');
+
+        return match ($this->type) {
+            'cours' => $nombre.' min',
+            'km' => $nombre.' km',
+            default => '1',
+        };
+    }
+
+    /**
+     * Description avec le groupe du cours (ex. « Agrès kids – remplacement »).
+     */
+    public function libelleDescription(): string
+    {
+        return collect([$this->groupe?->nom, $this->description])->filter()->implode(' – ');
+    }
+
     public function libelleType(): string
     {
         return self::TYPES[$this->type] ?? $this->type;
@@ -73,7 +103,7 @@ class LigneDecompte extends Model
     public static function libellesChampsJournal(): array
     {
         return [
-            'decompte_id' => 'Décompte', 'type' => 'Type', 'date' => 'Date', 'description' => 'Description', 'quantite' => 'Quantité',
+            'decompte_id' => 'Décompte', 'type' => 'Type', 'groupe_id' => 'Groupe', 'date' => 'Date', 'description' => 'Description', 'quantite' => 'Quantité',
             'taux' => 'Taux', 'montant' => 'Montant', 'justificatif' => 'Justificatif', 'justificatif_nom' => 'Nom du justificatif',
         ];
     }

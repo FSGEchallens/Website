@@ -71,7 +71,7 @@ class Decompte extends Model
      */
     public function lignes(): HasMany
     {
-        return $this->hasMany(LigneDecompte::class)->orderBy('date')->orderBy('id');
+        return $this->hasMany(LigneDecompte::class)->with('groupe')->orderBy('date')->orderBy('id');
     }
 
     /**

@@ -37,7 +37,7 @@
                     <div class="champ">
                         <label for="champ-type">Type</label>
                         <select id="champ-type" wire:model.live="type">
-                            <option value="cours">Cours donné (heures × salaire horaire)</option>
+                            <option value="cours">Cours donné (durée × salaire horaire)</option>
                             <option value="forfait_cours">Forfait cours ({{ $chf($tarifs['forfait_cours']) }} par jour)</option>
                             <option value="forfait_arbitrage">Forfait arbitrage ({{ $chf($tarifs['forfait_arbitrage']) }} par jour)</option>
                             <option value="km">Déplacement ({{ $chf($tarifs['km']) }} par km)</option>
@@ -48,8 +48,22 @@
                     <x-champ nom="date" libelle="Date" type="date" requis />
 
                     @if ($type === 'cours')
-                        <x-champ nom="duree" libelle="Durée (heures)" requis inputmode="decimal" placeholder="1,5"
-                                 aide="{{ $tarifs['cours'] !== null ? 'Salaire horaire : '.$chf($tarifs['cours']).'.' : 'Salaire horaire pas encore renseigné : demandez au comité.' }}" />
+                        <x-champ nom="minutes" libelle="Durée (minutes)" requis inputmode="numeric" placeholder="90" />
+                        <div class="champ">
+                            <label for="champ-salaire">Salaire horaire</label>
+                            <input id="champ-salaire" type="text" readonly class="lecture-seule"
+                                   value="{{ $tarifs['cours'] !== null ? $chf($tarifs['cours']) : 'Pas encore renseigné' }}">
+                            <div class="aide">Fixé par le comité dans votre fiche membre.</div>
+                        </div>
+                        <div class="champ">
+                            <label for="champ-groupe">Groupe (facultatif)</label>
+                            <select id="champ-groupe" wire:model="groupe_id">
+                                <option value="">—</option>
+                                @foreach ($groupes as $unGroupe)
+                                    <option value="{{ $unGroupe->id }}" wire:key="groupe-{{ $unGroupe->id }}">{{ $unGroupe->nom }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     @elseif ($type === 'km')
                         <x-champ nom="km" libelle="Kilomètres (total)" requis inputmode="decimal" placeholder="42" />
                     @elseif (in_array($type, ['frais_justifie', 'frais_simple'], true))
@@ -103,17 +117,13 @@
                                         <td data-label="Date">{{ $ligne->date->format('d.m.Y') }}</td>
                                         <td data-label="Type">{{ $ligne->libelleType() }}</td>
                                         <td data-label="Description">
-                                            {{ $ligne->description }}
+                                            {{ $ligne->libelleDescription() }}
                                             @if ($ligne->justificatif)
                                                 <br><a href="{{ route('defraiements.justificatif', $ligne) }}" target="_blank">📎 {{ $ligne->justificatif_nom ?: 'Justificatif' }}</a>
                                             @endif
                                         </td>
-                                        <td data-label="Quantité" class="nombre">
-                                            @if ($ligne->type === 'cours') {{ rtrim(rtrim(number_format((float) $ligne->quantite, 2, '.', ''), '0'), '.') }} h
-                                            @elseif ($ligne->type === 'km') {{ rtrim(rtrim(number_format((float) $ligne->quantite, 2, '.', ''), '0'), '.') }} km
-                                            @else 1 @endif
-                                        </td>
-                                        <td data-label="Taux" class="nombre">{{ $chf((float) $ligne->taux) }}</td>
+                                        <td data-label="Quantité" class="nombre">{{ $ligne->libelleQuantite() }}</td>
+                                        <td data-label="Taux" class="nombre">{{ $chf((float) $ligne->taux) }}{{ $ligne->type === 'cours' ? ' / h' : '' }}</td>
                                         <td data-label="Montant" class="nombre">{{ $chf((float) $ligne->montant) }}</td>
                                         <td>
                                             @if ($modifiable)
