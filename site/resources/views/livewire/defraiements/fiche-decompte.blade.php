@@ -67,13 +67,6 @@
                     <x-champ nom="date" libelle="Date" type="date" requis />
 
                     @if ($type === 'cours')
-                        <x-champ nom="minutes" libelle="Durée (minutes)" requis inputmode="numeric" placeholder="90" />
-                        <div class="champ">
-                            <label for="champ-salaire">Salaire horaire</label>
-                            <input id="champ-salaire" type="text" readonly class="lecture-seule"
-                                   value="{{ $tarifs['cours'] !== null ? $chf($tarifs['cours']) : 'Pas encore renseigné' }}">
-                            <div class="aide">Fixé par le comité dans votre fiche membre.</div>
-                        </div>
                         <div class="champ">
                             <label for="champ-groupe">Groupe (facultatif)</label>
                             <select id="champ-groupe" wire:model="groupe_id">
@@ -83,6 +76,13 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="champ">
+                            <label for="champ-salaire">Salaire horaire</label>
+                            <input id="champ-salaire" type="text" readonly class="lecture-seule"
+                                   value="{{ $tarifs['cours'] !== null ? $chf($tarifs['cours']) : 'Pas encore renseigné' }}">
+                            <div class="aide">Fixé par le comité dans votre fiche membre.</div>
+                        </div>
+                        <x-champ nom="minutes" libelle="Durée (minutes)" requis inputmode="numeric" placeholder="90" />
                     @elseif ($type === 'km')
                         <x-champ nom="km" libelle="Kilomètres (total)" requis inputmode="decimal" placeholder="42" />
                     @elseif (in_array($type, ['frais_justifie', 'frais_simple'], true))
