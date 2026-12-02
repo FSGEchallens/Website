@@ -83,6 +83,21 @@ class FicheDecompte extends Component
         $this->titulaire = (string) ($decompte->titulaire_compte ?? $precedent?->titulaire_compte ?? $decompte->user?->nomComplet());
     }
 
+    /**
+     * IBAN vérifié dès qu'on quitte le champ (format et clé de contrôle), et remis en forme.
+     */
+    public function updatedIban(): void
+    {
+        $this->resetValidation('iban');
+
+        if (trim($this->iban) === '') {
+            return;
+        }
+
+        $this->validateOnly('iban', ['iban' => ['string', 'max:42', new Iban]]);
+        $this->iban = (string) Iban::formater($this->iban);
+    }
+
     public function ouvrirAjout(): void
     {
         $this->decompteModifiable();
@@ -298,6 +313,7 @@ class FicheDecompte extends Component
             ],
             'chf' => fn (float $montant) => self::chf($montant),
             'groupes' => Groupe::dansLOrdre()->get(['id', 'nom']),
+            'ibanValide' => trim($this->iban) !== '' && Iban::valide($this->iban),
         ]);
     }
 

@@ -999,3 +999,30 @@ function formaterAvs(champ) {
     champ.setSelectionRange?.(position, position);
     champ.dispatchEvent(new Event('input', { bubbles: true }));
 }
+
+
+/*
+ * IBAN mis en forme pendant la saisie : majuscules, sans caractères spéciaux, par groupes de 4
+ * (CH93 0076 2011 6238 5295 7), 34 caractères au maximum. Le curseur reste au bon endroit.
+ * Utilisation : <input oninput="formaterIban(this)">.
+ */
+function formaterIban(champ) {
+    const signesAvantCurseur = champ.value.slice(0, champ.selectionStart ?? champ.value.length).replace(/[^A-Za-z0-9]/g, '').length;
+    const signes = champ.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 34);
+    const valeur = signes.replace(/(.{4})(?=.)/g, '$1 ');
+
+    if (valeur === champ.value) {
+        return;
+    }
+
+    champ.value = valeur;
+
+    let position = 0;
+    for (let vus = 0; position < valeur.length && vus < signesAvantCurseur; position++) {
+        if (valeur[position] !== ' ') {
+            vus++;
+        }
+    }
+    champ.setSelectionRange?.(position, position);
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+}

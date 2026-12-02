@@ -269,4 +269,13 @@ class DefraiementsTest extends TestCase
             ->call('supprimerDecompte')->assertForbidden();
         $this->assertModelExists($envoye);
     }
+
+    public function test_iban_controle_des_la_saisie(): void
+    {
+        $moniteur = $this->moniteur();
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $this->decompte($moniteur)->id])
+            ->set('iban', 'ch93 0076 2011 6238 5295 8')->assertHasErrors('iban')->assertDontSee('✔ IBAN valable.')
+            ->set('iban', 'ch9300762011623852957')->assertHasNoErrors()->assertSet('iban', self::IBAN)->assertSee('✔ IBAN valable.');
+    }
 }
