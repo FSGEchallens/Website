@@ -54,13 +54,21 @@ class PdfDecompte
     {
         $pdf = $this->pdf;
         $pdf->AddPage();
+
+        // Logo de la société en haut à droite (30 mm de large) ; le titre s'arrête avant.
+        $logo = public_path('images/FSG-Echallens_logo.png');
+        if (is_file($logo)) {
+            $pdf->Image($logo, 170, 8, 30);
+        }
+
         $pdf->SetFont('Helvetica', 'B', 14);
         $pdf->SetTextColor(...self::VERT);
-        $pdf->Cell(0, 7, $this->t('FSG Echallens – Décompte de défraiement n° '.$decompte->id), 0, 1);
+        $pdf->Cell(155, 7, $this->t('FSG Echallens – Décompte de défraiement n° '.$decompte->id), 0, 1);
         $pdf->SetTextColor(0, 0, 0);
         $pdf->SetFont('Helvetica', '', 10);
-        $pdf->Cell(0, 5, $this->t($decompte->titre.' · '.$decompte->libelleStatut().' · imprimé le '.now()->timezone('Europe/Zurich')->format('d.m.Y')), 0, 1);
-        $pdf->Ln(3);
+        $pdf->Cell(155, 5, $this->t($decompte->titre.' · '.$decompte->libelleStatut().' · imprimé le '.now()->timezone('Europe/Zurich')->format('d.m.Y')), 0, 1);
+        // Sous le logo (environ 20 mm de haut) avant le tableau des informations.
+        $pdf->SetY(max($pdf->GetY() + 3, 30));
 
         $date = fn ($d) => $d?->timezone('Europe/Zurich')->format('d.m.Y') ?? '—';
         $infos = [
