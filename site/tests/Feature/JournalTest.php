@@ -96,7 +96,6 @@ class JournalTest extends TestCase
         $membre = User::factory()->create(['localite' => 'Bercher']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->set('localite', 'Echallens')
             ->call('enregistrer');
 
@@ -139,7 +138,6 @@ class JournalTest extends TestCase
 
         foreach ([[300, 300], [500, 500]] as [$largeur, $hauteur]) {
             Livewire::test(FicheMembre::class, ['membre' => $membre->fresh()])
-                ->call('modifier')
                 ->set('photo', UploadedFile::fake()->image('photo.jpg', $largeur, $hauteur))
                 ->call('enregistrer');
         }

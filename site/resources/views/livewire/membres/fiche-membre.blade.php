@@ -1,14 +1,7 @@
 <div x-data="protectionModifications" x-on:input="marquerModifie()" x-on:change="marquerModifie()" x-on:submit="avantEnregistrement()">
     <div class="barre">
         <h1>{{ $membre ? $membre->nomComplet() : 'Nouveau membre' }}</h1>
-        @if ($membre && ! $enEdition)
-            <button type="button" class="bouton" wire:click="modifier">Modifier</button>
-        @endif
     </div>
-
-    @if ($membre && ! $enEdition)
-        <p class="alerte alerte--info">Fiche verrouillée pour éviter une modification involontaire. Cliquez sur <strong>Modifier</strong> pour la changer.</p>
-    @endif
 
     <form wire:submit="enregistrer" novalidate>
         <fieldset class="verrouillable" @disabled(! $enEdition)>
@@ -127,15 +120,16 @@
     </form>
 
     {{-- Salaire horaire : tableau des dates de validité (pour tous les membres, comité et administrateur compris). --}}
-    @if ($membre && ! $enEdition)
+    @if ($membre)
         @can('modifier-membre', $membre)
-            <section class="carte">
+            {{-- Enregistré à part : ne compte pas comme une modification de la fiche (pas d'alerte en quittant). --}}
+            <section class="carte" x-on:input.stop x-on:change.stop>
                 <livewire:membres.salaires-horaires :membre="$membre" :key="'salaires-'.$membre->id" />
             </section>
         @endcan
     @endif
 
-    @if ($membre?->email && ! $enEdition)
+    @if ($membre?->email)
         <section class="carte">
             <h2>Compte de connexion</h2>
             <p class="discret">

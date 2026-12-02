@@ -142,23 +142,28 @@ class MembresTest extends TestCase
             ->assertHasErrors(['npa', 'avs', 'date_sortie', 'role']);
     }
 
-    public function test_une_fiche_existante_s_ouvre_verrouillee(): void
+    public function test_une_fiche_ouverte_depuis_la_liste_est_directement_en_modification(): void
     {
         $membre = User::factory()->create(['localite' => 'Bercher']);
 
         $this->get(route('membres.edit', $membre))
             ->assertOk()
             ->assertSee('Bercher')
-            ->assertSee('Fiche verrouillée')
+            ->assertDontSee('Fiche verrouillée')
             ->assertSee('x-data="protectionModifications"', false);
 
-        // Sans cliquer sur « Modifier », rien n'est enregistré.
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->assertSet('enEdition', false)
+            ->assertSet('enEdition', true)
+            ->assertDontSee('wire:click="modifier"', false)
             ->set('localite', 'Echallens')
-            ->call('enregistrer');
+            ->call('enregistrer')
+            ->assertRedirect(route('membres.index'));
 
-        $this->assertSame('Bercher', $membre->fresh()->localite);
+        $this->assertSame('Echallens', $membre->fresh()->localite);
+
+        // Annuler : retour à la liste, sans enregistrer.
+        Livewire::test(FicheMembre::class, ['membre' => $membre])->set('localite', 'Autre')->call('annuler')->assertRedirect(route('membres.index'));
+        $this->assertSame('Echallens', $membre->fresh()->localite);
     }
 
     public function test_le_titre_enregistre_est_preselectionne(): void
@@ -177,7 +182,6 @@ class MembresTest extends TestCase
         $membre = User::factory()->create(['localite' => 'Bercher']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->assertSet('enEdition', true)
             ->set('localite', 'Echallens')
             ->call('enregistrer')
@@ -186,25 +190,12 @@ class MembresTest extends TestCase
         $this->assertSame('Echallens', $membre->fresh()->localite);
     }
 
-    public function test_annuler_remet_les_valeurs_d_origine(): void
-    {
-        $membre = User::factory()->create(['localite' => 'Bercher']);
-
-        Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
-            ->set('localite', 'Echallens')
-            ->call('annuler')
-            ->assertSet('enEdition', false)
-            ->assertSet('localite', 'Bercher');
-    }
-
     public function test_changement_d_autorisation(): void
     {
         $membre = User::factory()->avecRole(Role::Moniteur)->create();
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
             ->assertSet('role', 'moniteur')
-            ->call('modifier')
             ->set('role', 'comite')
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -220,7 +211,6 @@ class MembresTest extends TestCase
         $membre = User::factory()->create(['email' => 'moi@gymechallens.ch']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->set('nom', 'Nouveau nom')
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -267,7 +257,6 @@ class MembresTest extends TestCase
         Livewire::test(FicheMembre::class, ['membre' => $membre])
             ->assertSet('identifiant_email', '')
             ->assertSee('jennifer@gmail.com')
-            ->call('modifier')
             ->set('localite', 'Echallens')
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -275,7 +264,6 @@ class MembresTest extends TestCase
         $this->assertSame('jennifer@gmail.com', $membre->fresh()->email);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre->fresh()])
-            ->call('modifier')
             ->set('identifiant_email', 'jennifer.elese')
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -319,12 +307,10 @@ class MembresTest extends TestCase
         $membre = User::factory()->create(['nom' => 'Avant', 'prenom' => 'Lea']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->set('photo', UploadedFile::fake()->image('a.png', 300, 300))
             ->call('enregistrer');
 
         Livewire::test(FicheMembre::class, ['membre' => $membre->fresh()])
-            ->call('modifier')
             ->set('nom', 'Apres')
             ->call('enregistrer');
 
@@ -333,7 +319,6 @@ class MembresTest extends TestCase
         Storage::disk('local')->assertMissing('photos-membres/FSG-Echallens_Avant_Lea.jpg');
 
         Livewire::test(FicheMembre::class, ['membre' => $membre->fresh()])
-            ->call('modifier')
             ->call('retirerPhoto')
             ->call('enregistrer');
 
@@ -346,7 +331,6 @@ class MembresTest extends TestCase
         $membre = User::factory()->create();
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->call('_uploadErrored', 'photo', null, false)
             ->assertHasErrors('photo')
             ->assertSee('n’a pas pu être envoyé au serveur')
@@ -360,7 +344,6 @@ class MembresTest extends TestCase
         $this->get(route('membres.edit', $membre))->assertSee('recadrageAvatar', false);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->assertSee('Cadrer la photo')
             ->assertSee('avatar-rond', false);
     }

@@ -83,26 +83,16 @@ class FicheMembre extends Component
         $this->authorize('modifier-membre', $membre);
         $this->membre = $membre;
         $this->remplir($membre);
-    }
-
-    public function modifier(): void
-    {
-        $this->autoriserModification();
+        // Ouverte depuis la liste des membres (crayon) : directement en modification.
         $this->enEdition = true;
     }
 
+    /**
+     * Annuler : retour à la liste des membres, sans enregistrer.
+     */
     public function annuler(): void
     {
-        if ($this->membre === null) {
-            $this->redirectRoute('membres.index', navigate: false);
-
-            return;
-        }
-
-        $this->remplir($this->membre->fresh());
-        $this->reset('photo', 'supprimerPhoto');
-        $this->resetErrorBag();
-        $this->enEdition = false;
+        $this->redirectRoute('membres.index', navigate: false);
     }
 
     /**

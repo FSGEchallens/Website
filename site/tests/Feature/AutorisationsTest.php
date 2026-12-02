@@ -58,7 +58,6 @@ class AutorisationsTest extends TestCase
 
         Livewire::actingAs($comite)
             ->test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->set('role', 'administrateur')
             ->call('enregistrer')
             ->assertHasErrors('role');
@@ -72,7 +71,6 @@ class AutorisationsTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(FicheMembre::class, ['membre' => $admin])
-            ->call('modifier')
             ->set('role', 'comite')
             ->call('enregistrer')
             ->assertHasErrors('role');
@@ -87,7 +85,6 @@ class AutorisationsTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
             ->set('role', 'administrateur')
             ->call('enregistrer')
             ->assertHasNoErrors();
