@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Livewire\Membres\FicheMembre;
-use App\Livewire\Site\OrdreComite;
+use App\Livewire\Membres\ListeMembres;
+use App\Livewire\Societe\GestionFonctions;
+use App\Models\AffectationFonction;
+use App\Models\Fonction;
+use App\Models\JournalModification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -14,115 +18,118 @@ class ComiteTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function comite(): User
+    private function fonction(string $cle): Fonction
     {
-        return User::factory()->avecRole(Role::Comite)->create();
+        return Fonction::where('cle', $cle)->firstOrFail();
     }
 
-    public function test_la_page_affiche_les_personnes_cochees_dans_l_ordre(): void
+    private function affecter(Fonction $fonction, User $membre, int $ordre = 1): void
     {
-        User::factory()->create(['prenom' => 'Marie', 'nom' => 'Présidente', 'comite_membre' => true, 'comite_fonction' => 'Présidente', 'comite_email' => 'presidente@gymechallens.ch', 'comite_ordre' => 1]);
-        User::factory()->create(['prenom' => 'Paul', 'nom' => 'Caissier', 'comite_membre' => true, 'comite_fonction' => 'Caissier', 'comite_email' => null, 'email' => 'paul.caissier@gymechallens.ch', 'comite_ordre' => 2]);
-        User::factory()->avecRole(Role::Comite)->create(['nom' => 'PasAffiche', 'comite_membre' => false]);
-
-        $this->get(route('societe.comite'))
-            ->assertOk()
-            ->assertSeeInOrder(['Présidente', 'Marie Présidente', 'presidente@gymechallens.ch', 'Caissier', 'Paul Caissier', 'paul.caissier@gymechallens.ch'])
-            ->assertDontSee('PasAffiche')
-            ->assertDontSee('Modifier l’ordre');
-
-        $this->get(route('accueil'))->assertSee(route('societe.comite'));
+        AffectationFonction::create(['fonction_id' => $fonction->id, 'user_id' => $membre->id, 'ordre' => $ordre]);
     }
 
-    public function test_le_mobile_n_est_affiche_que_si_la_personne_l_a_choisi(): void
+    public function test_les_5_fonctions_officielles_existent(): void
     {
-        User::factory()->create(['comite_membre' => true, 'comite_fonction' => 'Secrétaire', 'mobile' => '+41 79 111 22 33', 'afficher_mobile' => false]);
-        User::factory()->create(['comite_membre' => true, 'comite_fonction' => 'Vice-présidente', 'mobile' => '+41 78 444 55 66', 'afficher_mobile' => true]);
-
-        $this->get(route('societe.comite'))
-            ->assertDontSee('+41 79 111 22 33')
-            ->assertSee('+41 78 444 55 66');
+        $this->assertSame(
+            ['Président-e', 'Vice-président-e', 'Caissier-ère', 'Secrétaire', 'Responsable technique'],
+            Fonction::duComite()->pluck('nom')->all(),
+        );
+        $this->assertSame('vice_presidence', Fonction::cleOfficielle('Vice-Présidente'));
+        $this->assertSame('caisse', Fonction::cleOfficielle('Trésorier'));
+        $this->assertNull(Fonction::cleOfficielle('Journalisme'));
     }
 
-    public function test_cocher_fait_partie_du_comite_dans_la_fiche(): void
+    public function test_la_page_affiche_le_comite_puis_les_commissions(): void
     {
-        User::factory()->create(['comite_membre' => true, 'comite_fonction' => 'Présidente', 'comite_ordre' => 1]);
-        $membre = User::factory()->create();
+        $presidente = User::factory()->create(['prenom' => 'Anna', 'nom' => 'Présidente', 'email' => 'anna@gymechallens.ch', 'afficher_mobile' => true, 'mobile' => '+41 79 000 00 01']);
+        $secretaire = User::factory()->create(['prenom' => 'Bruno', 'nom' => 'Secrétaire', 'email' => 'bruno@gymechallens.ch', 'mobile' => '+41 79 000 00 02']);
+        $journaliste = User::factory()->create(['prenom' => 'Chloé', 'nom' => 'Plume']);
+        $this->fonction('presidence')->update(['email' => 'presidence@gymechallens.ch']);
+        $this->affecter($this->fonction('presidence'), $presidente);
+        $this->affecter($this->fonction('secretariat'), $secretaire);
+        $journalisme = Fonction::create(['type' => 'commission', 'nom' => 'Journalisme', 'ordre' => 1]);
+        $this->affecter($journalisme, $journaliste);
+        Fonction::create(['type' => 'commission', 'nom' => 'Commission vide', 'ordre' => 2]);
 
-        Livewire::actingAs($this->comite())
-            ->test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
-            ->set('comite_membre', true)
-            ->set('comite_fonction', 'Caissière')
-            ->set('comite_identifiant_email', 'Caisse@autre.ch')
-            ->call('enregistrer')
-            ->assertHasNoErrors();
-
-        $membre->refresh();
-        $this->assertTrue($membre->comite_membre);
-        $this->assertSame('Caissière', $membre->comite_fonction);
-        $this->assertSame('caisse@gymechallens.ch', $membre->comite_email);
-        $this->assertSame(2, $membre->comite_ordre, 'Ajoutée à la fin du comité.');
+        $this->get(route('societe.comite'))->assertOk()
+            ->assertSeeInOrder(['Président-e', 'Anna Présidente', 'presidence@gymechallens.ch', 'Secrétaire', 'Bruno Secrétaire', 'bruno@gymechallens.ch',
+                'Les commissions', 'Journalisme', 'Chloé Plume'])
+            ->assertDontSee('anna@gymechallens.ch')     // e-mail de fonction à la place
+            ->assertSee('+41 79 000 00 01')              // mobile affiché (choisi)
+            ->assertDontSee('+41 79 000 00 02')          // mobile non affiché
+            ->assertDontSee('Commission vide')
+            ->assertDontSee('Gérer le comité');
     }
 
-    public function test_la_fonction_est_obligatoire_si_la_case_est_cochee(): void
+    public function test_le_comite_affecte_ordonne_et_retire_des_membres(): void
     {
-        $membre = User::factory()->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $anna = User::factory()->create(['prenom' => 'Anna', 'nom' => 'Une']);
+        $bruno = User::factory()->create(['prenom' => 'Bruno', 'nom' => 'Deux']);
+        $caisse = $this->fonction('caisse');
 
-        Livewire::actingAs($this->comite())
-            ->test(FicheMembre::class, ['membre' => $membre])
-            ->call('modifier')
-            ->set('comite_membre', true)
-            ->set('comite_fonction', '')
-            ->call('enregistrer')
-            ->assertHasErrors(['comite_fonction' => 'required_if']);
+        $page = Livewire::actingAs($comite)->test(GestionFonctions::class)
+            ->assertSee('Caissier-ère')->assertDontSee('+ Nouvelle commission')
+            ->call('ajouterMembre', $caisse->id)->assertHasErrors('aAjouter.'.$caisse->id)
+            ->set('aAjouter.'.$caisse->id, (string) $anna->id)->call('ajouterMembre', $caisse->id)
+            ->set('aAjouter.'.$caisse->id, (string) $bruno->id)->call('ajouterMembre', $caisse->id);
+        $this->assertSame([$anna->id, $bruno->id], $caisse->membres()->pluck('users.id')->all());
+        $this->assertTrue(JournalModification::where('sujet_type', AffectationFonction::class)->where('libelle', 'like', 'Anna Une%')->exists());
+
+        $page->call('deplacerMembre', $caisse->id, $bruno->id, -1);
+        $this->assertSame([$bruno->id, $anna->id], $caisse->membres()->pluck('users.id')->all());
+
+        $page->call('retirerMembre', $caisse->id, $anna->id);
+        $this->assertSame([$bruno->id], $caisse->membres()->pluck('users.id')->all());
+
+        // Créer une commission : réservé à l'administrateur.
+        $page->call('nouvelleCommission')->assertForbidden();
     }
 
-    public function test_independant_du_niveau_d_autorisation(): void
+    public function test_l_administrateur_gere_les_commissions_et_les_e_mails(): void
     {
-        // Transition : l'ancienne présidente n'a plus le niveau Comité mais reste affichée.
-        User::factory()->avecRole(Role::Membre)->create(['nom' => 'Ancienne', 'comite_membre' => true, 'comite_fonction' => 'Présidente sortante']);
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
 
-        $this->get(route('societe.comite'))->assertSee('Présidente sortante');
+        $page = Livewire::actingAs($admin)->test(GestionFonctions::class)
+            ->call('nouvelleCommission')
+            ->set('nom', 'Journalisme')->set('identifiantEmail', 'Journalisme@gymechallens.ch')
+            ->call('enregistrerFonction')->assertHasNoErrors();
+        $journalisme = Fonction::where('nom', 'Journalisme')->sole();
+        $this->assertSame(['commission', 'journalisme@gymechallens.ch'], [$journalisme->type, $journalisme->email]);
+
+        // Nom en double refusé ; renommer.
+        $page->call('nouvelleCommission')->set('nom', 'Journalisme')->call('enregistrerFonction')->assertHasErrors('nom')
+            ->call('modifierFonction', $journalisme->id)->set('nom', 'Communication')->call('enregistrerFonction')->assertHasNoErrors();
+        $this->assertSame('Communication', $journalisme->fresh()->nom);
+
+        // Fonction officielle : seul l'e-mail change, elle ne se supprime pas.
+        $presidence = $this->fonction('presidence');
+        $page->call('modifierFonction', $presidence->id)->set('nom', 'Autre')->set('identifiantEmail', 'presidence')->call('enregistrerFonction');
+        $this->assertSame(['Président-e', 'presidence@gymechallens.ch'], [$presidence->fresh()->nom, $presidence->fresh()->email]);
+        $page->call('supprimerCommission', $presidence->id)->assertNotFound();
+
+        // Supprimer une commission retire ses membres.
+        $this->affecter($journalisme, User::factory()->create());
+        Livewire::actingAs($admin)->test(GestionFonctions::class)->call('supprimerCommission', $journalisme->id);
+        $this->assertModelMissing($journalisme);
+        $this->assertSame(0, AffectationFonction::count());
     }
 
-    public function test_monter_et_descendre(): void
+    public function test_acces_reserve_au_comite(): void
     {
-        $a = User::factory()->create(['nom' => 'Alpha', 'comite_membre' => true, 'comite_fonction' => 'A', 'comite_ordre' => 1]);
-        $b = User::factory()->create(['nom' => 'Beta', 'comite_membre' => true, 'comite_fonction' => 'B', 'comite_ordre' => 2]);
-
-        $this->actingAs($this->comite())->get(route('societe.comite'))->assertSee('Modifier l’ordre');
-
-        Livewire::actingAs($this->comite())
-            ->test(OrdreComite::class)
-            ->call('basculerEdition')
-            ->assertSee('Monter')
-            ->call('deplacer', $b->id, -1);
-
-        $this->assertSame([$b->id, $a->id], User::duComite()->pluck('id')->all());
+        $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create())->get(route('fonctions.gestion'))->assertForbidden();
+        $this->actingAs(User::factory()->avecRole(Role::Comite)->create())->get(route('fonctions.gestion'))->assertOk();
     }
 
-    public function test_badge_comite_avec_infobulle_dans_la_liste_des_membres(): void
+    public function test_fonctions_dans_la_fiche_et_la_liste_des_membres(): void
     {
-        User::factory()->create(['nom' => 'Rochat', 'comite_membre' => true, 'comite_fonction' => 'Présidente', 'comite_email' => 'presidente@gymechallens.ch', 'comite_ordre' => 1]);
-        User::factory()->create(['nom' => 'Dupont', 'comite_membre' => false]);
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $anna = User::factory()->create(['prenom' => 'Anna', 'nom' => 'Exemple']);
+        $this->affecter($this->fonction('presidence'), $anna);
 
-        $this->actingAs($this->comite())
-            ->get(route('membres.index'))
-            ->assertSee('★ Comité')
-            ->assertSee('data-infobulle="Présidente · presidente@gymechallens.ch"', false)
-            ->assertDontSee('sur la page du comité"', false);
-    }
-
-    public function test_un_moniteur_ne_peut_pas_changer_l_ordre(): void
-    {
-        $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create())
-            ->get(route('societe.comite'))
-            ->assertDontSee('Modifier l’ordre');
-
-        Livewire::actingAs(User::factory()->avecRole(Role::Moniteur)->create())
-            ->test(OrdreComite::class)
-            ->call('basculerEdition')
-            ->assertForbidden();
+        Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => $anna])
+            ->assertSee('Comité et commissions')->assertSee('Président-e');
+        Livewire::actingAs($admin)->test(ListeMembres::class)
+            ->assertSee('★ Comité')->assertSee('data-infobulle="Président-e"', false);
     }
 }

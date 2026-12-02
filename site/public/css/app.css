@@ -951,3 +951,15 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .fenetre--pdf__barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; }
 .fenetre--pdf__barre h3 { margin: 0; font-size: 1rem; }
 .fenetre--pdf__document { flex: 1 1 auto; width: 100%; border: 1px solid var(--gris-clair); border-radius: 4px; background: #f4f4f4; }
+/* Comité et commissions */
+.titre-fonctions { margin: 1.5rem 0 .6rem; color: var(--vert-fonce); }
+.fonctions { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: start; }
+.fonction { margin-bottom: 0; }
+.fonction__entete { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .5rem; }
+.fonction__entete h3 { margin: 0; font-size: 1.05rem; color: var(--vert-fonce); }
+.fonction__membres { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.fonction__membres li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid var(--gris-clair); }
+.fonction__ajout { display: flex; gap: .4rem; }
+.fonction__ajout select { flex: 1 1 auto; min-width: 0; padding: .35rem .4rem; font: inherit; border: 1px solid #ccc; border-radius: 4px; }
+.titre-commissions { margin: 2.5rem 0 .5rem; color: var(--vert-fonce); }
+.commission h3 { margin: 1.2rem 0 .6rem; color: var(--vert-fonce); text-transform: uppercase; font-size: .95rem; letter-spacing: .03em; }

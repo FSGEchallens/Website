@@ -39,10 +39,10 @@
                         <td data-label="Nom">
                             <img src="{{ $membre->urlPhoto() }}" alt="" class="vignette" loading="lazy" width="40" height="40">
                             <strong>{{ $membre->nom }}</strong> {{ $membre->prenom }}
-                            @if ($membre->comite_membre)
-                                @php($infoComite = ($membre->comite_fonction ?: 'Fonction non indiquée').' · '.($membre->comite_email ?: 'e-mail société affiché'))
+                            @if ($membre->fonctions->isNotEmpty())
+                                @php($infoComite = $membre->fonctions->pluck('nom')->implode(', '))
                                 <span class="badge badge--comite-page" tabindex="0" data-infobulle="{{ $infoComite }}"
-                                      aria-label="Fait partie du comité : {{ $infoComite }}">★ Comité</span>
+                                      aria-label="Comité et commissions : {{ $infoComite }}">★ {{ $membre->fonctions->contains('type', 'comite') ? 'Comité' : 'Commission' }}</span>
                             @endif
                             @unless ($membre->estActif())
                                 <span class="badge">ancien membre</span>

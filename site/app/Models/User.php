@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -28,7 +29,6 @@ use Illuminate\Support\Facades\Password;
     'rue', 'numero', 'npa', 'localite', 'mobile', 'email_prive',
     'email', 'avs', 'date_naissance', 'date_entree', 'date_sortie',
     'afficher_mobile',
-    'comite_membre', 'comite_fonction', 'comite_email',
 ])]
 #[Hidden(['password', 'remember_token', 'avs', 'code_connexion', 'salaire_horaire'])]
 class User extends Authenticatable
@@ -55,27 +55,18 @@ class User extends Authenticatable
             'photo' => 'Photo', 'email' => 'E-mail société', 'role' => 'Autorisation', 'avs' => 'N° AVS',
             'date_naissance' => 'Date de naissance', 'date_entree' => 'Date d\'entrée', 'date_sortie' => 'Date de sortie', 'salaire_horaire' => 'Salaire horaire (CHF)',
             'afficher_mobile' => 'Afficher le mobile', 'password' => 'Mot de passe',
-            'comite_membre' => 'Fait partie du comité', 'comite_fonction' => 'Fonction au comité',
-            'comite_email' => 'E-mail de fonction', 'comite_ordre' => 'Ordre au comité',
         ];
     }
 
     /**
-     * Personnes affichées sur la page « Le comité », dans l'ordre choisi par le comité.
+     * Fonctions au comité et dans les commissions (page « Le comité »).
      *
-     * @param  Builder<User>  $query
+     * @return BelongsToMany<Fonction, $this>
      */
-    public function scopeDuComite(Builder $query): void
+    public function fonctions(): BelongsToMany
     {
-        $query->where('comite_membre', true)->orderBy('comite_ordre')->orderBy('nom')->orderBy('prenom');
-    }
-
-    /**
-     * E-mail affiché sur la page du comité : l'adresse de fonction (presidente@…), sinon l'e-mail société.
-     */
-    public function emailComite(): ?string
-    {
-        return $this->comite_email ?: $this->email;
+        return $this->belongsToMany(Fonction::class, 'fonction_membre')->withPivot('ordre')->withTimestamps()
+            ->orderByRaw("case type when 'comite' then 0 else 1 end")->orderBy('fonctions.ordre');
     }
 
     /**
@@ -94,8 +85,6 @@ class User extends Authenticatable
             'date_sortie' => 'date',
             'salaire_horaire' => 'decimal:2',
             'afficher_mobile' => 'boolean',
-            'comite_membre' => 'boolean',
-            'comite_ordre' => 'integer',
             'code_connexion_expire_le' => 'datetime',
             'derniere_connexion_le' => 'datetime',
         ];

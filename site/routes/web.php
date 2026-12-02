@@ -43,13 +43,14 @@ use App\Livewire\Profil\MonProfil;
 use App\Livewire\Site\GestionAnnonces;
 use App\Livewire\Site\GestionPartenaires;
 use App\Livewire\Site\GestionResultats;
+use App\Livewire\Societe\GestionFonctions;
 use App\Livewire\Ventes\GestionVentes;
 use App\Models\Album;
 use App\Models\Annonce;
 use App\Models\BlocContenu;
+use App\Models\Fonction;
 use App\Models\Partenaire;
 use App\Models\Resultat;
-use App\Models\User;
 use App\Services\Altcha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -93,9 +94,10 @@ Route::get('/boutique/{vente}/photo', [BoutiqueController::class, 'photo'])->whe
 Route::get('/boutique/{slug}', [BoutiqueController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('boutique.vente');
 Route::post('/stripe/webhook', [BoutiqueController::class, 'webhook'])->middleware('throttle:120,1')->name('stripe.webhook');
 
-// La société → Le comité : personnes cochées « Fait partie du comité », dans l'ordre choisi.
+// La société → Le comité : le comité officiel (5 fonctions des statuts), puis les commissions.
 Route::get('/la-societe/comite', fn () => view('comite', [
-    'membres' => User::duComite()->get(),
+    'comite' => Fonction::duComite()->with('membres')->get(),
+    'commissions' => Fonction::commissions()->with('membres')->get(),
 ]))->name('societe.comite');
 
 // Contact : informations modifiables par le comité + formulaire (envoi à contact@gymechallens.ch).
@@ -233,6 +235,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/defraiements/justificatifs/{ligne}', [DefraiementController::class, 'justificatif'])->whereNumber('ligne')->name('defraiements.justificatif');
     Route::livewire('/gestion/defraiements', ControleDecomptes::class)->name('defraiements.controle');
     Route::livewire('/gestion/defraiements/tarifs', ParametresDefraiements::class)->name('defraiements.parametres');
+});
+
+// Comité et commissions : le comité affecte les membres ; l'administrateur crée les commissions (vérifié dans le composant).
+Route::middleware(['auth', 'can:gerer-contenu'])->group(function () {
+    Route::livewire('/gestion/comite', GestionFonctions::class)->name('fonctions.gestion');
 });
 
 // Ventes en ligne : comité et administrateur.
