@@ -14,6 +14,7 @@ use App\Models\Salle;
 use App\Models\User;
 use App\Rules\NumeroAvs;
 use App\Services\Altcha;
+use App\Support\Indicatifs;
 use App\Support\NumeroMobile;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -69,6 +70,8 @@ class FormulaireInscription extends Component
 
     public string $g_mobile = '';
 
+    public string $g_mobile_pays = 'CH';
+
     public string $g_email = '';
 
     public string $g_droit_image = '';
@@ -85,6 +88,8 @@ class FormulaireInscription extends Component
     public string $r_naissance = '';
 
     public string $r_mobile = '';
+
+    public string $r_mobile_pays = 'CH';
 
     public string $r_email = '';
 
@@ -147,6 +152,7 @@ class FormulaireInscription extends Component
             'g_naissance' => ['required', 'date', 'before:today', 'after:'.now()->subYears(100)->toDateString()],
             'g_avs' => $categorie === 'jeunesse' ? ['required', new NumeroAvs] : ($avecAvs ? ['nullable', new NumeroAvs] : ['nullable']),
             'g_mobile' => ['nullable', 'string', 'max:30'],
+            'g_mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'g_email' => ['nullable', 'email', 'max:255'],
             'g_droit_image' => ['required', Rule::in(['oui', 'non'])],
             'g_soins' => $soi ? ['nullable'] : ['required', Rule::in(['oui', 'non'])],
@@ -154,6 +160,7 @@ class FormulaireInscription extends Component
             'r_nom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
             'r_naissance' => ['nullable', 'date', 'before:today', 'after:'.now()->subYears(110)->toDateString()],
             'r_mobile' => ['required', 'string', 'max:30'],
+            'r_mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'r_email' => ['required', 'email', 'max:255'],
             'r_rue' => ['required', 'string', 'max:150'],
             'r_numero' => ['nullable', 'string', 'max:20'],
@@ -181,10 +188,10 @@ class FormulaireInscription extends Component
             'r_email' => 'e-mail', 'r_rue' => 'rue', 'r_npa' => 'NPA', 'r_localite' => 'localité', 'remarque' => 'message',
         ]);
 
-        $mobileRepresentant = NumeroMobile::normaliser($this->r_mobile)
-            ?? throw ValidationException::withMessages(['r_mobile' => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67, ou +33… pour l’étranger).']);
-        $mobileGymnaste = $this->g_mobile === '' ? null : (NumeroMobile::normaliser($this->g_mobile)
-            ?? throw ValidationException::withMessages(['g_mobile' => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67).']));
+        $mobileRepresentant = NumeroMobile::normaliser($this->r_mobile, $this->r_mobile_pays)
+            ?? throw ValidationException::withMessages(['r_mobile' => 'Ce numéro de mobile n’est pas valable. Vérifiez le pays choisi et le nombre de chiffres.']);
+        $mobileGymnaste = $this->g_mobile === '' ? null : (NumeroMobile::normaliser($this->g_mobile, $this->g_mobile_pays)
+            ?? throw ValidationException::withMessages(['g_mobile' => 'Ce numéro de mobile n’est pas valable. Vérifiez le pays choisi et le nombre de chiffres.']));
 
         // Robot : le champ piège est rempli. On fait comme si tout s'était bien passé, sans rien enregistrer.
         if ($this->site_web !== '') {
@@ -231,7 +238,7 @@ class FormulaireInscription extends Component
      */
     public function nouvelleInscription(): void
     {
-        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_mobile', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
+        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_mobile', 'g_mobile_pays', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
             'remarque', 'conditions', 'benevolat', 'site_web', 'altcha', 'envoi');
         $this->resetValidation();
         session()->put('inscription.debut', now()->timestamp);

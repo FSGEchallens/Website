@@ -68,7 +68,7 @@
                     <x-champ nom="gymnaste.date_naissance" libelle="Date de naissance" type="date" />
                     <x-champ nom="gymnaste.avs" libelle="N° AVS" placeholder="756.1234.5678.97" maxlength="16" inputmode="numeric" oninput="formaterAvs(this)" onblur="formaterAvs(this)" />
                     <x-champ nom="gymnaste.no_fsg" libelle="N° FSG" maxlength="20" />
-                    <x-champ nom="gymnaste.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
+                    <x-champ-mobile champ="gymnaste.mobile" champ-pays="gymnaste.mobile_pays" :pays="$gymnaste['mobile_pays'] ?? 'CH'" />
                     <x-champ nom="gymnaste.email" libelle="E-mail" type="email" maxlength="255" />
                     @foreach (['droit_image' => 'Droit à l’image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e / apprenti·e'] as $champ => $libelle)
                         @if ($champ !== 'autorisation_soins' || ! $participant?->est_le_payeur)
@@ -97,7 +97,7 @@
                     <x-champ nom="representant.numero" libelle="N°" maxlength="20" />
                     <x-champ nom="representant.npa" libelle="NPA" maxlength="10" />
                     <x-champ nom="representant.localite" libelle="Localité" maxlength="100" />
-                    <x-champ nom="representant.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
+                    <x-champ-mobile champ="representant.mobile" champ-pays="representant.mobile_pays" :pays="$representant['mobile_pays'] ?? 'CH'" />
                     <x-champ nom="representant.email" libelle="E-mail" type="email" maxlength="255" />
                     @unless ($participant?->est_le_payeur)
                         <x-champ nom="representant.date_naissance" libelle="Date de naissance" type="date" />

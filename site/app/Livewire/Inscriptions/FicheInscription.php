@@ -6,6 +6,7 @@ use App\Models\Cours;
 use App\Models\Inscription;
 use App\Rules\NumeroAvs;
 use App\Services\ListeInscriptions;
+use App\Support\Indicatifs;
 use App\Support\NumeroMobile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -90,6 +91,13 @@ class FicheInscription extends Component
                 : (string) $payeur?->getAttribute($champ);
         }
 
+        // Mobiles : pays (liste avec drapeaux) et numéro sans indicatif, comme dans la fiche membre.
+        foreach (['gymnaste' => $participant?->mobile, 'representant' => $payeur?->mobile] as $partie => $mobile) {
+            ['pays' => $pays, 'numero' => $numero] = NumeroMobile::separer($mobile);
+            $this->{$partie}['mobile_pays'] = $pays;
+            $this->{$partie}['mobile'] = $mobile ? $numero : '';
+        }
+
         $this->confirmation = null;
         $this->resetValidation();
         $this->edition = true;
@@ -123,6 +131,7 @@ class FicheInscription extends Component
             'gymnaste.avs' => ['nullable', 'string', 'max:20'],
             'gymnaste.no_fsg' => ['nullable', 'string', 'max:20'],
             'gymnaste.mobile' => ['nullable', 'string', 'max:30'],
+            'gymnaste.mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'gymnaste.email' => ['nullable', 'email', 'max:255'],
             'gymnaste.droit_image' => ['nullable', Rule::in(['', '0', '1'])],
             'gymnaste.autorisation_soins' => ['nullable', Rule::in(['', '0', '1'])],
@@ -134,6 +143,7 @@ class FicheInscription extends Component
             'representant.npa' => ['nullable', 'string', 'max:10'],
             'representant.localite' => ['nullable', 'string', 'max:100'],
             'representant.mobile' => ['nullable', 'string', 'max:30'],
+            'representant.mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'representant.email' => ['nullable', 'email', 'max:255'],
             'representant.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
         ], [
@@ -152,8 +162,8 @@ class FicheInscription extends Component
             $avs = NumeroAvs::formater($avs);
         }
 
-        $mobileGymnaste = $this->mobile($donnees['gymnaste']['mobile'] ?? null, $participant->mobile, 'gymnaste.mobile');
-        $mobileRepresentant = $this->mobile($donnees['representant']['mobile'] ?? null, $payeur->mobile, 'representant.mobile');
+        $mobileGymnaste = $this->mobile($donnees['gymnaste']['mobile'] ?? null, $donnees['gymnaste']['mobile_pays'], $participant->mobile, 'gymnaste.mobile');
+        $mobileRepresentant = $this->mobile($donnees['representant']['mobile'] ?? null, $donnees['representant']['mobile_pays'], $payeur->mobile, 'representant.mobile');
         $ouiNon = fn (?string $valeur) => $valeur === null || $valeur === '' ? null : $valeur === '1';
         $g = $donnees['gymnaste'];
         $r = $donnees['representant'];
@@ -277,17 +287,24 @@ class FicheInscription extends Component
     }
 
     /**
-     * Mobile au format international ; vérifié seulement s'il a été modifié.
+     * Mobile au format international ; vérifié seulement s'il a été modifié (un numéro repris de l'ancien site,
+     * même mal saisi, est gardé tel quel s'il n'est pas touché).
      */
-    private function mobile(mixed $saisie, ?string $actuel, string $champ): ?string
+    private function mobile(mixed $saisie, string $pays, ?string $actuel, string $champ): ?string
     {
         $saisie = $this->texte($saisie);
 
-        if ($saisie === null || $saisie === $actuel) {
-            return $saisie;
+        if ($saisie === null) {
+            return null;
         }
 
-        return NumeroMobile::normaliser($saisie)
-            ?? throw ValidationException::withMessages([$champ => 'Ce numéro de mobile n’est pas valable (ex. 079 123 45 67, ou +33… pour l’étranger).']);
+        $inchange = ['pays' => $pays, 'numero' => $saisie] === NumeroMobile::separer($actuel);
+
+        if ($inchange || $saisie === $actuel) {
+            return $actuel;
+        }
+
+        return NumeroMobile::normaliser($saisie, $pays)
+            ?? throw ValidationException::withMessages([$champ => 'Ce numéro de mobile n’est pas valable. Vérifiez le pays choisi et le nombre de chiffres.']);
     }
 }

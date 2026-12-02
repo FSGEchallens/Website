@@ -89,7 +89,7 @@
 
                     @unless ($adulteSeul)
                         <div class="grille">
-                            <x-champ nom="g_mobile" libelle="Mobile du/de la gymnaste" type="tel" placeholder="079 123 45 67" maxlength="30" aide="Facultatif." />
+                            <x-champ-mobile champ="g_mobile" champ-pays="g_mobile_pays" :pays="$g_mobile_pays" libelle="Mobile du/de la gymnaste" aide="Facultatif." />
                             <x-champ nom="g_email" libelle="E-mail du/de la gymnaste" type="email" maxlength="255" aide="Facultatif." />
                         </div>
                     @endunless
@@ -134,7 +134,7 @@
                         <x-champ nom="r_localite" libelle="Localité" requis maxlength="100" autocomplete="address-level2" />
                     </div>
                     <div class="grille">
-                        <x-champ nom="r_mobile" libelle="Mobile" type="tel" requis placeholder="079 123 45 67" maxlength="30" autocomplete="tel" />
+                        <x-champ-mobile champ="r_mobile" champ-pays="r_mobile_pays" :pays="$r_mobile_pays" requis />
                         <x-champ nom="r_email" libelle="E-mail" type="email" requis maxlength="255" autocomplete="email" aide="La confirmation d’inscription y sera envoyée." />
                     </div>
                 </section>
