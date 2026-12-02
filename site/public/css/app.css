@@ -933,3 +933,4 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .choix-ligne-decompte__bouton { display: flex; flex-direction: column; gap: .2rem; text-align: left; padding: .8rem 1rem; font: inherit; background: #fff; border: 1px solid var(--gris-clair); border-left: 4px solid var(--vert); border-radius: 6px; cursor: pointer; }
 .choix-ligne-decompte__bouton:hover, .choix-ligne-decompte__bouton:focus-visible { background: #f6f9f2; border-color: var(--vert-fonce); }
 .page-decompte .fenetre .grille { margin-bottom: 1rem; }
+.page-decompte form .actions { margin-top: 1.25rem; }
