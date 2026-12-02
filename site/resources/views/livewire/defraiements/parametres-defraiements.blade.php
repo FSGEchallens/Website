@@ -15,8 +15,8 @@
     </p>
 
     <section class="carte">
-        <form wire:submit="enregistrer" novalidate>
-            <div class="grille">
+        <form wire:submit="enregistrer" novalidate class="formulaire-lignes">
+            <div>
                 <x-champ nom="forfait_cours" libelle="Forfait par jour de cours (CHF)" requis inputmode="decimal" />
                 <x-champ nom="forfait_arbitrage" libelle="Forfait par jour d’arbitrage (CHF)" requis inputmode="decimal" />
                 <x-champ nom="prix_km" libelle="Prix du kilomètre (CHF)" requis inputmode="decimal" />

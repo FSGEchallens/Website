@@ -970,3 +970,9 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .fonction__membres .actions-ligne { flex: 0 0 auto; }
 .titre-fonctions h2 { margin: 0; color: var(--vert-fonce); }
 .salaires-horaires .barre h3 { margin: 0; color: var(--vert-fonce); }
+/* Formulaire « une ligne par champ » : libellé à gauche, case à droite (ex. tarifs des défraiements) */
+.formulaire-lignes .champ { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(6rem, 10rem); align-items: center; gap: .3rem 1rem; margin-bottom: .8rem; }
+.formulaire-lignes .champ label { margin: 0; }
+.formulaire-lignes .champ .erreur, .formulaire-lignes .champ .aide { grid-column: 2; }
+.formulaire-lignes .actions { margin-top: 1.5rem; }
+@media (max-width: 40rem) { .formulaire-lignes .champ { grid-template-columns: 1fr; } .formulaire-lignes .champ .erreur, .formulaire-lignes .champ .aide { grid-column: 1; } }
