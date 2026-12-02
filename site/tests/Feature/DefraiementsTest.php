@@ -7,6 +7,7 @@ use App\Livewire\Defraiements\ControleDecomptes;
 use App\Livewire\Defraiements\FicheDecompte;
 use App\Livewire\Defraiements\MesDecomptes;
 use App\Livewire\Defraiements\ParametresDefraiements;
+use App\Mail\DecompteAValider;
 use App\Models\AffectationFonction;
 use App\Models\Decompte;
 use App\Models\Fonction;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Rules\Iban;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use setasign\Fpdi\Fpdi;
@@ -365,5 +367,30 @@ class DefraiementsTest extends TestCase
         $this->actingAs($moniteur);
         $this->assertStringStartsWith('inline', $this->get(route('defraiements.pdf', $decompte))->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('attachment', $this->get(route('defraiements.pdf', ['decompte' => $decompte, 'telecharger' => 1]))->headers->get('Content-Disposition'));
+    }
+
+    public function test_l_envoi_previent_le_comite_par_e_mail_avec_le_lien(): void
+    {
+        Mail::fake();
+        $moniteur = $this->moniteur();
+        $comite = User::factory()->avecRole(Role::Comite)->create(['email' => 'comite@gymechallens.ch']);
+        $admin = User::factory()->avecRole(Role::Administrateur)->create(['email' => 'admin@gymechallens.ch']);
+        User::factory()->avecRole(Role::Comite)->create(['email' => 'ancien@gymechallens.ch', 'date_sortie' => '2025-06-30']);
+        User::factory()->avecRole(Role::Moniteur)->create(['email' => 'autre.moniteur@gymechallens.ch']);
+        $decompte = $this->decompte($moniteur);
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->call('ouvrirAjout')->call('choisirType', 'forfait_cours')->call('ajouter')
+            ->set('iban', self::IBAN)->set('certifie', true)->call('envoyer')->assertHasNoErrors();
+
+        Mail::assertSent(DecompteAValider::class, 2);
+        Mail::assertSent(DecompteAValider::class, fn ($mail) => $mail->hasTo('comite@gymechallens.ch'));
+        Mail::assertSent(DecompteAValider::class, fn ($mail) => $mail->hasTo('admin@gymechallens.ch'));
+
+        $texte = (new DecompteAValider($decompte->fresh()))->render();
+        $this->assertStringContainsString(route('defraiements.fiche', $decompte), $texte);
+        $this->assertStringContainsString('Léa Monitrice', $texte);
+        $this->assertStringNotContainsString('CH93', $texte);
+        $this->assertTrue($admin->exists && $comite->exists);
     }
 }

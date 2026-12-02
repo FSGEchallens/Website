@@ -2,15 +2,19 @@
 
 namespace App\Livewire\Defraiements;
 
+use App\Enums\Role;
+use App\Mail\DecompteAValider;
 use App\Models\Decompte;
 use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
+use App\Models\User;
 use App\Rules\Iban;
 use App\Support\TraitementImage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -342,6 +346,7 @@ class FicheDecompte extends Component
             'iban' => Iban::nettoyer($this->iban), 'titulaire_compte' => trim($this->titulaire),
         ]);
         $this->iban = (string) Iban::formater($this->iban);
+        $this->prevenirLeComite($decompte->fresh(['user', 'lignes']));
         $this->confirmation = 'Le décompte a été envoyé au comité pour contrôle. Il n’est plus modifiable.';
     }
 
@@ -440,6 +445,22 @@ class FicheDecompte extends Component
         abort_unless($decompte->estOuvert() && $decompte->user_id === auth()->id(), 403);
 
         return $decompte;
+    }
+
+    /**
+     * E-mail à chaque personne qui peut valider (comité et administrateur, membres actuels), sauf l'auteur.
+     * Un e-mail par personne : les adresses ne sont jamais montrées aux autres.
+     */
+    private function prevenirLeComite(Decompte $decompte): void
+    {
+        User::whereIn('role', [Role::Comite->value, Role::Administrateur->value])
+            ->whereNull('date_sortie')
+            ->whereKeyNot($decompte->user_id)
+            ->get()
+            ->map(fn (User $membre) => $membre->email ?: $membre->email_prive)
+            ->filter()
+            ->unique()
+            ->each(fn (string $adresse) => Mail::to($adresse)->send(new DecompteAValider($decompte)));
     }
 
     private function salaireHoraire(Decompte $decompte): float
