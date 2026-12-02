@@ -29,6 +29,7 @@ return [
     'espace_membre' => [
         ['titre' => 'Mon compte', 'liens' => [
             ['libelle' => 'Mon profil', 'route' => 'profil', 'actif' => 'profil', 'role' => 'membre'],
+            ['libelle' => 'Mes défraiements', 'route' => 'defraiements.index', 'actif' => 'defraiements.index', 'role' => 'membre'],
             ['libelle' => 'Informations à télécharger', 'route' => 'documents.index', 'actif' => 'documents.*', 'role' => 'membre'],
         ]],
         ['titre' => 'Gestion', 'liens' => [
@@ -48,6 +49,7 @@ return [
         ['titre' => 'Site public', 'liens' => [
             ['libelle' => 'Annonces', 'route' => 'annonces.index', 'actif' => 'annonces.*', 'role' => 'comite'],
             ['libelle' => 'Partenaires', 'route' => 'partenaires.index', 'actif' => 'partenaires.*', 'role' => 'comite'],
+            ['libelle' => 'Contrôle des défraiements', 'route' => 'defraiements.controle', 'actif' => 'defraiements.controle', 'role' => 'comite'],
             ['libelle' => 'Ventes en ligne', 'route' => 'ventes.gestion', 'actif' => 'ventes.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Administration', 'liens' => [

@@ -915,3 +915,16 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .page-inscription .case-simple input { margin-top: .25rem; }
 .page-inscription form .actions { margin-top: 1.5rem; }
 .page-inscription .grille { margin-bottom: 1.25rem; }
+
+/* Défraiements */
+.page-decompte .grille { margin-bottom: 1rem; }
+.tableau-decompte .nombre, table .nombre { text-align: right; white-space: nowrap; }
+.tableau-decompte__section th { background: #f6f9f2; color: var(--vert-fonce); text-transform: none; font-size: .9rem; }
+.tableau-decompte__sous-total td { font-style: italic; color: var(--gris); }
+.tableau-decompte__total td { font-weight: 700; border-top: 2px solid var(--vert-fonce); }
+.badge--decompte-ouvert { background: #e3f2fd; color: #0b5c8f; }
+.badge--decompte-envoye { background: #fff3cd; color: #7a5b00; }
+.badge--decompte-valide { background: #e8f5dc; color: #3d6b1f; }
+.badge--decompte-paye { background: #eeeeee; color: #555; }
+.renvoi-decompte { margin-top: 1rem; }
+.filtre-statut-decompte { max-width: 22rem; }

@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Http\Controllers\BoutiqueController;
 use App\Http\Controllers\ConditionsGeneralesController;
+use App\Http\Controllers\DefraiementController;
 use App\Http\Controllers\DocumentMembreController;
 use App\Http\Controllers\ExportCommandesController;
 use App\Http\Controllers\ExportInscriptionsController;
@@ -27,6 +28,10 @@ use App\Livewire\Cours\EditionPageGroupe;
 use App\Livewire\Cours\GestionCours;
 use App\Livewire\Cours\GestionSalles;
 use App\Livewire\Cours\MesGroupes;
+use App\Livewire\Defraiements\ControleDecomptes;
+use App\Livewire\Defraiements\FicheDecompte;
+use App\Livewire\Defraiements\MesDecomptes;
+use App\Livewire\Defraiements\ParametresDefraiements;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
 use App\Livewire\Inscriptions\FicheInscription;
@@ -218,6 +223,16 @@ Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
     Route::livewire('/gestion/inscriptions/{inscription}', FicheInscription::class)->whereNumber('inscription')->name('inscriptions.fiche');
     Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
         ->whereIn('format', ['xlsx', 'csv', 'subsides', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
+});
+
+// Défraiements : chacun ses décomptes (droits vérifiés dans les composants) ; contrôle et tarifs pour le comité.
+Route::middleware('auth')->group(function () {
+    Route::livewire('/defraiements', MesDecomptes::class)->name('defraiements.index');
+    Route::livewire('/defraiements/{decompte}', FicheDecompte::class)->whereNumber('decompte')->name('defraiements.fiche');
+    Route::get('/defraiements/{decompte}/impression', [DefraiementController::class, 'impression'])->whereNumber('decompte')->name('defraiements.impression');
+    Route::get('/defraiements/justificatifs/{ligne}', [DefraiementController::class, 'justificatif'])->whereNumber('ligne')->name('defraiements.justificatif');
+    Route::livewire('/gestion/defraiements', ControleDecomptes::class)->name('defraiements.controle');
+    Route::livewire('/gestion/defraiements/tarifs', ParametresDefraiements::class)->name('defraiements.parametres');
 });
 
 // Ventes en ligne : comité et administrateur.

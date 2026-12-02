@@ -1,0 +1,303 @@
+<?php
+
+namespace App\Livewire\Defraiements;
+
+use App\Models\Decompte;
+use App\Models\LigneDecompte;
+use App\Models\Parametre;
+use App\Rules\Iban;
+use App\Support\TraitementImage;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+/**
+ * Fiche d'un décompte de défraiement.
+ *
+ * - Auteur, tant que le décompte est ouvert : ajoute des lignes (cours donné = heures × salaire horaire,
+ *   forfait cours / arbitrage, kilomètres × prix du km, frais avec justificatif obligatoire, frais sans justificatif),
+ *   en supprime, puis l'envoie (il n'est alors plus modifiable).
+ * - Comité : valide (2 personnes différentes, jamais l'auteur) ou renvoie pour correction (avec une note).
+ * - Caissier·ère : marque le décompte validé comme payé.
+ * Les taux sont copiés dans chaque ligne au moment de la saisie. Tout est inscrit au journal.
+ */
+#[Title('Décompte de défraiement')]
+class FicheDecompte extends Component
+{
+    use WithFileUploads;
+
+    #[Locked]
+    public int $decompteId;
+
+    public string $type = 'cours';
+
+    public string $date = '';
+
+    public string $duree = '';
+
+    public string $km = '';
+
+    public string $montant = '';
+
+    public string $description = '';
+
+    public ?TemporaryUploadedFile $justificatif = null;
+
+    public string $note = '';
+
+    /** Compte pour le paiement, demandé à l'envoi (pré-rempli avec celui du décompte précédent). */
+    public string $iban = '';
+
+    public string $titulaire = '';
+
+    /** « Je certifie que ces frais sont exacts… » : obligatoire pour envoyer. */
+    public bool $certifie = false;
+
+    public ?string $confirmation = null;
+
+    public function mount(Decompte $decompte): void
+    {
+        $this->authorize('voir-decompte', $decompte);
+        $this->decompteId = $decompte->id;
+        $this->date = now()->toDateString();
+
+        $precedent = Decompte::where('user_id', $decompte->user_id)->whereNotNull('titulaire_compte')->latest('envoye_le')->first();
+        $this->iban = (string) Iban::formater($decompte->iban ?? $precedent?->iban);
+        $this->titulaire = (string) ($decompte->titulaire_compte ?? $precedent?->titulaire_compte ?? $decompte->user?->nomComplet());
+    }
+
+    public function updatedType(): void
+    {
+        $this->resetValidation();
+    }
+
+    public function ajouter(): void
+    {
+        $decompte = $this->decompteModifiable();
+        $this->resetValidation();
+        $this->confirmation = null;
+        // Les nombres peuvent être saisis avec une virgule (1,5 h).
+        [$this->duree, $this->km, $this->montant] = array_map(fn ($v) => str_replace([',', ' ', '\''], ['.', '', ''], trim($v)), [$this->duree, $this->km, $this->montant]);
+
+        $this->validate([
+            'type' => ['required', Rule::in(array_keys(LigneDecompte::TYPES))],
+            'date' => ['required', 'date', 'after:'.now()->subYears(2)->toDateString(), 'before_or_equal:'.now()->addYear()->toDateString()],
+            'description' => [in_array($this->type, ['km', 'frais_justifie', 'frais_simple'], true) ? 'required' : 'nullable', 'string', 'max:255'],
+            'duree' => $this->type === 'cours' ? ['required', 'numeric', 'min:0.25', 'max:24'] : ['nullable'],
+            'km' => $this->type === 'km' ? ['required', 'numeric', 'min:1', 'max:5000'] : ['nullable'],
+            'montant' => in_array($this->type, ['frais_justifie', 'frais_simple'], true) ? ['required', 'numeric', 'min:0.05', 'max:10000'] : ['nullable'],
+            'justificatif' => $this->type === 'frais_justifie'
+                ? ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp', 'mimetypes:application/pdf,image/jpeg,image/png,image/webp']
+                : ['nullable'],
+        ], [
+            'justificatif.required' => 'Ajoutez le scan ou la photo du justificatif (ticket, facture…).',
+            'duree.required' => 'Indiquez la durée du cours en heures (ex. 1,5).',
+            'km.required' => 'Indiquez le nombre total de kilomètres.',
+            'description.required' => $this->type === 'km' ? 'Indiquez le trajet (ex. Echallens – Lausanne et retour).' : 'Indiquez de quoi il s’agit.',
+        ], [
+            'duree' => 'durée', 'km' => 'kilomètres', 'montant' => 'montant', 'justificatif' => 'justificatif',
+        ]);
+
+        [$quantite, $taux] = match ($this->type) {
+            'cours' => [(float) $this->duree, $this->salaireHoraire($decompte)],
+            'forfait_cours' => [1.0, Parametre::nombre('defraiement.forfait_cours', 20)],
+            'forfait_arbitrage' => [1.0, Parametre::nombre('defraiement.forfait_arbitrage', 30)],
+            'km' => [(float) $this->km, Parametre::nombre('defraiement.prix_km', 0.7)],
+            default => [1.0, (float) $this->montant],
+        };
+
+        $ligne = new LigneDecompte([
+            'decompte_id' => $decompte->id,
+            'type' => $this->type,
+            'date' => $this->date,
+            'description' => trim($this->description) ?: null,
+            'quantite' => $quantite,
+            'taux' => $taux,
+            'montant' => round($quantite * $taux, 2),
+        ]);
+
+        if ($this->type === 'frais_justifie') {
+            [$ligne->justificatif, $ligne->justificatif_nom] = $this->enregistrerJustificatif($decompte);
+        }
+
+        $ligne->save();
+        $this->confirmation = $ligne->libelleType().' ajouté : '.self::chf((float) $ligne->montant).'.';
+        $this->reset('duree', 'km', 'montant', 'description', 'justificatif');
+    }
+
+    public function supprimerLigne(int $id): void
+    {
+        $decompte = $this->decompteModifiable();
+        $ligne = $decompte->lignes()->findOrFail($id);
+
+        if ($ligne->justificatif) {
+            $ligne->archiverFichier('justificatif', Decompte::DISQUE, $ligne->justificatif);
+            Storage::disk(Decompte::DISQUE)->delete($ligne->justificatif);
+        }
+
+        $ligne->delete();
+        $this->confirmation = 'La ligne a été supprimée.';
+    }
+
+    public function envoyer(): void
+    {
+        $decompte = $this->decompteModifiable();
+
+        if (! $decompte->lignes()->exists()) {
+            throw ValidationException::withMessages(['envoi' => 'Ajoutez au moins une ligne avant d’envoyer le décompte.']);
+        }
+
+        $this->validate([
+            'iban' => ['required', 'string', 'max:42', new Iban],
+            'titulaire' => ['required', 'string', 'max:150', 'not_regex:/[<>\r\n]/'],
+            'certifie' => ['accepted'],
+        ], [
+            'iban.required' => 'Indiquez l’IBAN du compte sur lequel le montant doit être versé.',
+            'certifie.accepted' => 'Cochez la case pour certifier que ces frais sont exacts.',
+        ], ['titulaire' => 'titulaire du compte']);
+
+        $decompte->update([
+            'statut' => 'envoye', 'envoye_le' => now(), 'note_controle' => null,
+            'iban' => Iban::nettoyer($this->iban), 'titulaire_compte' => trim($this->titulaire),
+        ]);
+        $this->iban = (string) Iban::formater($this->iban);
+        $this->confirmation = 'Le décompte a été envoyé au comité pour contrôle. Il n’est plus modifiable.';
+    }
+
+    public function valider(): void
+    {
+        $decompte = $this->decompte();
+        $this->authorize('gerer-defraiements');
+
+        if ($decompte->statut !== 'envoye' || $decompte->user_id === auth()->id() || $decompte->validateurs->contains('id', auth()->id())) {
+            abort(403);
+        }
+
+        DB::transaction(function () use ($decompte): void {
+            $decompte->validateurs()->attach(auth()->id());
+
+            if ($decompte->validateurs()->count() >= Decompte::VALIDATIONS_REQUISES) {
+                $decompte->update(['statut' => 'valide', 'valide_le' => now()]);
+            }
+        });
+
+        $this->confirmation = $decompte->fresh()->statut === 'valide'
+            ? 'Décompte validé (2 validations) : il peut être payé.'
+            : 'Votre validation est enregistrée. Il faut encore la validation d’un autre membre du comité.';
+    }
+
+    public function renvoyer(): void
+    {
+        $decompte = $this->decompte();
+        $this->authorize('gerer-defraiements');
+        abort_unless(in_array($decompte->statut, ['envoye', 'valide'], true), 403);
+
+        $this->validate(['note' => ['required', 'string', 'max:1000']], ['note.required' => 'Expliquez ce qu’il faut corriger.']);
+
+        DB::transaction(function () use ($decompte): void {
+            $decompte->validateurs()->detach();
+            $decompte->update(['statut' => 'ouvert', 'envoye_le' => null, 'valide_le' => null, 'note_controle' => trim($this->note)]);
+        });
+
+        $this->reset('note');
+        $this->confirmation = 'Le décompte a été renvoyé à son auteur pour correction.';
+    }
+
+    public function payer(): void
+    {
+        $decompte = $this->decompte();
+        $this->authorize('payer-defraiements');
+        abort_unless($decompte->statut === 'valide', 403);
+
+        $decompte->update(['statut' => 'paye', 'paye_le' => now(), 'paye_par' => auth()->id()]);
+        $this->confirmation = 'Le décompte est marqué comme payé.';
+    }
+
+    public function render(): View
+    {
+        $decompte = $this->decompte();
+        $moi = auth()->user();
+
+        return view('livewire.defraiements.fiche-decompte', [
+            'decompte' => $decompte,
+            'modifiable' => $decompte->estOuvert() && $decompte->user_id === $moi->id,
+            'peutValider' => $decompte->statut === 'envoye' && $decompte->user_id !== $moi->id
+                && Gate::allows('gerer-defraiements') && ! $decompte->validateurs->contains('id', $moi->id),
+            'peutRenvoyer' => in_array($decompte->statut, ['envoye', 'valide'], true) && Gate::allows('gerer-defraiements'),
+            'peutPayer' => $decompte->statut === 'valide' && Gate::allows('payer-defraiements'),
+            'tarifs' => [
+                'cours' => $decompte->user?->salaire_horaire !== null ? (float) $decompte->user->salaire_horaire : null,
+                'forfait_cours' => Parametre::nombre('defraiement.forfait_cours', 20),
+                'forfait_arbitrage' => Parametre::nombre('defraiement.forfait_arbitrage', 30),
+                'km' => Parametre::nombre('defraiement.prix_km', 0.7),
+            ],
+            'chf' => fn (float $montant) => self::chf($montant),
+        ]);
+    }
+
+    public static function chf(float $montant): string
+    {
+        return 'CHF '.number_format($montant, 2, '.', '\'');
+    }
+
+    private function decompte(): Decompte
+    {
+        $decompte = Decompte::with(['user', 'lignes', 'validateurs', 'payeur'])->findOrFail($this->decompteId);
+        $this->authorize('voir-decompte', $decompte);
+
+        return $decompte;
+    }
+
+    /**
+     * Seul l'auteur modifie son décompte, et seulement tant qu'il est ouvert.
+     */
+    private function decompteModifiable(): Decompte
+    {
+        $decompte = $this->decompte();
+        abort_unless($decompte->estOuvert() && $decompte->user_id === auth()->id(), 403);
+
+        return $decompte;
+    }
+
+    private function salaireHoraire(Decompte $decompte): float
+    {
+        $salaire = $decompte->user?->salaire_horaire;
+
+        if ($salaire === null || (float) $salaire <= 0) {
+            throw ValidationException::withMessages(['duree' => 'Votre salaire horaire n’est pas encore renseigné : demandez au comité de l’ajouter dans votre fiche.']);
+        }
+
+        return (float) $salaire;
+    }
+
+    /**
+     * Image : réduite (2000 px) et réencodée en JPEG sans EXIF/GPS. PDF : contrôlé (« %PDF- ») et gardé tel quel.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function enregistrerJustificatif(Decompte $decompte): array
+    {
+        $fichier = $this->justificatif;
+        $source = $fichier->getRealPath();
+        $estPdf = str_starts_with((string) file_get_contents($source, false, null, 0, 5), '%PDF-');
+
+        if (strtolower($fichier->getClientOriginalExtension()) === 'pdf' && ! $estPdf) {
+            throw ValidationException::withMessages(['justificatif' => 'Ce fichier n’est pas un PDF valide.']);
+        }
+
+        $contenu = $estPdf ? (string) file_get_contents($source) : TraitementImage::versJpeg($source, 2000, 'justificatif', 85);
+        $chemin = $decompte->dossier().'/'.Str::random(24).($estPdf ? '.pdf' : '.jpg');
+        Storage::disk(Decompte::DISQUE)->put($chemin, $contenu);
+
+        return [$chemin, Str::limit($fichier->getClientOriginalName(), 250, '')];
+    }
+}

@@ -20,7 +20,7 @@ return [
     'champs_sans_valeur' => ['password'],
 
     // Champs conservés (pour la restauration) mais affichés masqués dans le journal.
-    'champs_masques' => ['avs'],
+    'champs_masques' => ['avs', 'iban'],
 
     // Dossier des fichiers archivés (disque « local », hors du dossier public).
     'dossier_archives' => 'archives-journal',
