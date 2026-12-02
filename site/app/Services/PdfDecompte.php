@@ -70,7 +70,7 @@ class PdfDecompte
         // Sous le logo (environ 20 mm de haut) avant le tableau des informations.
         $pdf->SetY(max($pdf->GetY() + 3, 30));
 
-        $date = fn ($d) => $d?->timezone('Europe/Zurich')->format('d.m.Y') ?? '—';
+        $date = fn ($d) => $d?->timezone('Europe/Zurich')->format('d.m.Y H:i') ?? '—';
         $infos = [
             'Personne' => (string) $decompte->user?->nomComplet(),
             'Compte (IBAN)' => (Iban::formater($decompte->iban) ?? '—').($decompte->titulaire_compte ? ' – '.$decompte->titulaire_compte : ''),

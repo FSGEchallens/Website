@@ -20,7 +20,7 @@ Message du comité :
 
 Il est de nouveau modifiable : corrigez-le, puis envoyez-le à nouveau au comité :
 @else
-Votre décompte de défraiement « {!! $decompte->titre !!} » a été payé le {!! $decompte->paye_le?->timezone('Europe/Zurich')->format('d.m.Y') !!}.
+Votre décompte de défraiement « {!! $decompte->titre !!} » a été payé le {!! $decompte->paye_le?->timezone('Europe/Zurich')->format('d.m.Y H:i') !!}.
 
 Montant versé : {!! $total !!}
 @if ($iban !== '')

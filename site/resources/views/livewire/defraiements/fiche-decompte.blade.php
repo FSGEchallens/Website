@@ -30,8 +30,8 @@
     </div>
     <p class="discret">
         {{ $decompte->user?->nomComplet() }}
-        @if ($decompte->envoye_le) · envoyé le {{ $decompte->envoye_le->timezone('Europe/Zurich')->format('d.m.Y') }} @endif
-        @if ($decompte->paye_le) · payé le {{ $decompte->paye_le->timezone('Europe/Zurich')->format('d.m.Y') }}@if ($decompte->payeur) par {{ $decompte->payeur->nomComplet() }}@endif @endif
+        @if ($decompte->envoye_le) · envoyé le {{ $decompte->envoye_le->timezone('Europe/Zurich')->format('d.m.Y H:i') }} @endif
+        @if ($decompte->paye_le) · payé le {{ $decompte->paye_le->timezone('Europe/Zurich')->format('d.m.Y H:i') }}@if ($decompte->payeur) par {{ $decompte->payeur->nomComplet() }}@endif @endif
     </p>
 
     @if ($confirmation)
@@ -241,7 +241,7 @@
                 <dt>Validé par</dt>
                 <dd>
                     @forelse ($decompte->validateurs as $validateur)
-                        {{ $validateur->nomComplet() }}, le {{ $validateur->pivot->created_at?->timezone('Europe/Zurich')->format('d.m.Y') }}@if (! $loop->last)<br>@endif
+                        {{ $validateur->nomComplet() }}, le {{ $validateur->pivot->created_at?->timezone('Europe/Zurich')->format('d.m.Y H:i') }}@if (! $loop->last)<br>@endif
                     @empty
                         <span class="discret">Pas encore validé</span>
                     @endforelse
