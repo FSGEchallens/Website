@@ -7,6 +7,7 @@ use App\Livewire\Defraiements\ControleDecomptes;
 use App\Livewire\Defraiements\FicheDecompte;
 use App\Livewire\Defraiements\MesDecomptes;
 use App\Livewire\Defraiements\ParametresDefraiements;
+use App\Mail\AvisDecompte;
 use App\Mail\DecompteAValider;
 use App\Models\AffectationFonction;
 use App\Models\Decompte;
@@ -451,5 +452,36 @@ class DefraiementsTest extends TestCase
         Livewire::actingAs($moniteur)->test(MesDecomptes::class)->assertDontSeeHtml('wire:confirm');
         $this->decompte($moniteur);
         Livewire::actingAs($moniteur)->test(MesDecomptes::class)->assertSeeHtml('wire:confirm="Vous avez déjà un décompte ouvert');
+    }
+
+    public function test_e_mails_a_la_validation_au_renvoi_et_au_paiement(): void
+    {
+        Mail::fake();
+        $moniteur = $this->moniteur();
+        $moniteur->update(['email' => 'lea@gymechallens.ch']);
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $caissiere = User::factory()->create(['email' => 'caisse@gymechallens.ch']);
+        AffectationFonction::create(['fonction_id' => Fonction::where('cle', 'caisse')->value('id'), 'user_id' => $caissiere->id, 'ordre' => 1]);
+        $decompte = $this->decompte($moniteur);
+        LigneDecompte::create(['decompte_id' => $decompte->id, 'type' => 'forfait_cours', 'date' => '2026-11-07', 'quantite' => 1, 'taux' => 20, 'montant' => 20]);
+        $decompte->update(['statut' => 'envoye', 'envoye_le' => now(), 'iban' => 'CH9300762011623852957']);
+
+        // Renvoi : l'auteur est prévenu, avec la note.
+        Livewire::actingAs($comite)->test(FicheDecompte::class, ['decompte' => $decompte->id])->set('note', 'Ticket manquant')->call('renvoyer');
+        Mail::assertSent(AvisDecompte::class, fn ($mail) => $mail->avis === 'renvoye' && $mail->hasTo('lea@gymechallens.ch'));
+        $this->assertStringContainsString('Ticket manquant', (new AvisDecompte($decompte->fresh(), 'renvoye'))->render());
+
+        // Validation : la caissière est prévenue.
+        $decompte->refresh()->update(['statut' => 'envoye', 'envoye_le' => now()]);
+        Livewire::actingAs($comite)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('valider');
+        Mail::assertSent(AvisDecompte::class, fn ($mail) => $mail->avis === 'valide' && $mail->hasTo('caisse@gymechallens.ch'));
+
+        // Paiement : l'auteur est prévenu (IBAN jamais en entier).
+        Livewire::actingAs($caissiere)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('payer');
+        Mail::assertSent(AvisDecompte::class, fn ($mail) => $mail->avis === 'paye' && $mail->hasTo('lea@gymechallens.ch'));
+        $texte = (new AvisDecompte($decompte->fresh(), 'paye'))->render();
+        $this->assertStringContainsString('2957', $texte);
+        $this->assertStringNotContainsString('CH9300762011623852957', $texte);
+        $this->assertStringContainsString(route('defraiements.fiche', $decompte), $texte);
     }
 }

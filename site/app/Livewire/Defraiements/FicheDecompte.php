@@ -3,8 +3,10 @@
 namespace App\Livewire\Defraiements;
 
 use App\Enums\Role;
+use App\Mail\AvisDecompte;
 use App\Mail\DecompteAValider;
 use App\Models\Decompte;
+use App\Models\Fonction;
 use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
@@ -359,6 +361,10 @@ class FicheDecompte extends Component
             }
         });
 
+        if ($decompte->fresh()->statut === 'valide') {
+            $this->prevenirLaCaisse($decompte->fresh(['user', 'lignes', 'validateurs']));
+        }
+
         $this->confirmation = $decompte->fresh()->statut === 'valide'
             ? 'Décompte validé : il peut être payé.'
             : 'Votre validation est enregistrée. Il faut encore la validation d’un autre membre du comité.';
@@ -378,7 +384,8 @@ class FicheDecompte extends Component
         });
 
         $this->reset('note');
-        $this->confirmation = 'Le décompte a été renvoyé à son auteur pour correction.';
+        $this->prevenirLAuteur($decompte->fresh(['user', 'lignes']), 'renvoye');
+        $this->confirmation = 'Le décompte a été renvoyé à son auteur pour correction (il a été prévenu par e-mail).';
     }
 
     public function payer(): void
@@ -388,7 +395,8 @@ class FicheDecompte extends Component
         abort_unless($decompte->statut === 'valide', 403);
 
         $decompte->update(['statut' => 'paye', 'paye_le' => now(), 'paye_par' => auth()->id()]);
-        $this->confirmation = 'Le décompte est marqué comme payé.';
+        $this->prevenirLAuteur($decompte->fresh(['user', 'lignes']), 'paye');
+        $this->confirmation = 'Le décompte est marqué comme payé (son auteur a été prévenu par e-mail).';
     }
 
     public function render(): View
@@ -453,6 +461,30 @@ class FicheDecompte extends Component
             ->filter()
             ->unique()
             ->each(fn (string $adresse) => Mail::to($adresse)->send(new DecompteAValider($decompte)));
+    }
+
+    /**
+     * Décompte validé : e-mail aux personnes de la fonction Caissier-ère du comité (à défaut, aux administrateurs).
+     */
+    private function prevenirLaCaisse(Decompte $decompte): void
+    {
+        $caisse = Fonction::where('cle', 'caisse')->first()?->membres()->whereNull('date_sortie')->get() ?? collect();
+        $destinataires = $caisse->isNotEmpty() ? $caisse : User::where('role', Role::Administrateur->value)->whereNull('date_sortie')->get();
+
+        $destinataires->map(fn (User $membre) => $membre->email ?: $membre->email_prive)->filter()->unique()
+            ->each(fn (string $adresse) => Mail::to($adresse)->send(new AvisDecompte($decompte, 'valide')));
+    }
+
+    /**
+     * Décompte renvoyé pour correction ou payé : e-mail à son auteur.
+     */
+    private function prevenirLAuteur(Decompte $decompte, string $avis): void
+    {
+        $adresse = $decompte->user?->email ?: $decompte->user?->email_prive;
+
+        if ($adresse) {
+            Mail::to($adresse)->send(new AvisDecompte($decompte, $avis));
+        }
     }
 
     private function salaireHoraire(Decompte $decompte, string $date): float
