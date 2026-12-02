@@ -15,7 +15,9 @@
         @if ($ouvert)
             <p class="discret">Vous avez déjà un décompte ouvert : ajoutez-y vos lignes. Vous pouvez quand même en créer un autre.</p>
         @endif
-        <form wire:submit="creer" class="formulaire-en-ligne" novalidate>
+        {{-- Un décompte est déjà ouvert : on demande confirmation avant d'en créer un autre. --}}
+        <form wire:submit="creer" class="formulaire-en-ligne" novalidate
+              @if ($ouvert) wire:confirm="Vous avez déjà un décompte ouvert, pas encore envoyé. Voulez-vous vraiment en créer un autre ?" @endif>
             <x-champ nom="titre" libelle="Titre" requis maxlength="150" aide="Ex. « Défraiements septembre à décembre 2026 »." />
             <div class="actions"><button type="submit" class="bouton">+ Créer le décompte</button></div>
         </form>

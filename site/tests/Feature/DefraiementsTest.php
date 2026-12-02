@@ -443,4 +443,13 @@ class DefraiementsTest extends TestCase
         Livewire::actingAs($moniteur)->test(MesDecomptes::class)->call('supprimer', $ouvert->id);
         $this->assertModelMissing($ouvert);
     }
+
+    public function test_confirmation_si_un_decompte_est_deja_ouvert(): void
+    {
+        $moniteur = $this->moniteur();
+
+        Livewire::actingAs($moniteur)->test(MesDecomptes::class)->assertDontSeeHtml('wire:confirm');
+        $this->decompte($moniteur);
+        Livewire::actingAs($moniteur)->test(MesDecomptes::class)->assertSeeHtml('wire:confirm="Vous avez déjà un décompte ouvert');
+    }
 }
