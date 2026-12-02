@@ -6,8 +6,11 @@ use App\Enums\Role;
 use App\Livewire\Cours\GestionCours;
 use App\Models\Batiment;
 use App\Models\Cours;
+use App\Models\Decompte;
 use App\Models\Groupe;
+use App\Models\Inscription;
 use App\Models\JournalModification;
+use App\Models\LigneDecompte;
 use App\Models\Salle;
 use App\Models\SessionCours;
 use App\Models\User;
@@ -302,5 +305,24 @@ class GestionCoursTest extends TestCase
         Livewire::actingAs(User::factory()->avecRole(Role::Moniteur)->create())
             ->test(GestionCours::class)
             ->assertForbidden();
+    }
+
+    public function test_pas_de_suppression_si_des_donnees_y_sont_liees(): void
+    {
+        $groupe = Groupe::factory()->create(['nom' => 'Agrès']);
+        $cours = Cours::factory()->create(['groupe_id' => $groupe->id]);
+        Inscription::factory()->create(['cours_id' => $cours->id, 'statut' => 'demission']);
+
+        Livewire::actingAs($this->comite())->test(GestionCours::class)
+            ->call('supprimer', 'cours', $cours->id)->assertSee('inscription(s)')->assertSee('Actif');
+        $this->assertModelExists($cours);
+
+        $vide = Groupe::factory()->create(['nom' => 'Sans cours']);
+        $decompte = Decompte::create(['user_id' => User::factory()->create()->id, 'titre' => 'Test', 'statut' => 'ouvert']);
+        LigneDecompte::create(['decompte_id' => $decompte->id, 'type' => 'cours', 'groupe_id' => $vide->id, 'date' => '2026-11-03', 'quantite' => 60, 'taux' => 30, 'montant' => 30]);
+
+        Livewire::actingAs($this->comite())->test(GestionCours::class)
+            ->call('supprimer', 'groupe', $vide->id)->assertSee('notes de frais')->assertSee('Affiché');
+        $this->assertModelExists($vide);
     }
 }

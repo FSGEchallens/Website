@@ -41,6 +41,12 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
   - **production** (gymechallens.ch).
   - Le code passe par GitHub. **Toujours demander l'accord du webmaster avant toute action sur la production.**
 
+## Règle : jamais de données orphelines (décidée le 02.12.2026)
+- On ne supprime jamais une valeur liée à d'autres données. On la rend **inactive** : un membre qui part reçoit une **date de sortie** (il n'y a pas de suppression de membre), un groupe se **masque** (« Affiché »), un cours devient **inactif**.
+- Un groupe cité dans des notes de frais, un cours qui a des inscriptions (même anciennes), une commission qui a encore des personnes, une salle utilisée ou un bâtiment qui a des salles : suppression refusée avec un message.
+- La base le garantit aussi (`restrictOnDelete`, migration `proteger_les_donnees_liees`) : fonctions, salaires, décomptes (auteur, validation, paiement), notes de frais → groupe, inscriptions → cours.
+- À appliquer à chaque nouvelle fonctionnalité.
+
 ## Ce que l'on sait de l'hébergement VTX
 - Disponible : PHP 8.3 minimum, création d'au moins une nouvelle base, sous-domaine, envoi SMTP depuis PHP (déjà utilisé par l'ancien site).
 - Le panneau d'hébergement est **Plesk**. Le sous-domaine de test est **test.gymechallens.ch** (renommé depuis NEW.gymechallens.ch le 26.11.2026, dossier compris).

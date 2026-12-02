@@ -5,6 +5,8 @@ namespace App\Livewire\Cours;
 use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\Cours;
 use App\Models\Groupe;
+use App\Models\Inscription;
+use App\Models\LigneDecompte;
 use App\Models\Salle;
 use App\Models\SessionCours;
 use App\Models\User;
@@ -348,6 +350,14 @@ class GestionCours extends Component
                 return;
             }
 
+            // Jamais de données orphelines : un groupe cité dans des notes de frais se masque, il ne se supprime pas.
+            $notes = LigneDecompte::where('groupe_id', $groupe->id)->count();
+            if ($notes > 0) {
+                $this->confirmation = 'Le groupe « '.$groupe->nom.' » est cité dans '.$notes.' ligne(s) de notes de frais : il ne peut pas être supprimé. Décochez plutôt « Affiché » pour le masquer.';
+
+                return;
+            }
+
             $groupe->delete();
             $this->confirmation = 'Le groupe « '.$groupe->nom.' » a été supprimé (il peut être restauré depuis le journal).';
         } elseif ($type === 'cours') {
@@ -355,6 +365,14 @@ class GestionCours extends Component
 
             if ($cours->sessions_count > 0) {
                 $this->confirmation = 'Supprimez d’abord les sessions du cours « '.$cours->libelle().' ».';
+
+                return;
+            }
+
+            // Jamais de données orphelines : un cours qui a des inscriptions (même anciennes) devient inactif.
+            $inscriptions = Inscription::where('cours_id', $cours->id)->count();
+            if ($inscriptions > 0) {
+                $this->confirmation = 'Le cours « '.$cours->libelle().' » a '.$inscriptions.' inscription(s) : il ne peut pas être supprimé. Décochez plutôt « Actif » pour le rendre inactif.';
 
                 return;
             }

@@ -108,11 +108,12 @@ class ComiteTest extends TestCase
         $this->assertSame(['Président-e', 'presidence@gymechallens.ch'], [$presidence->fresh()->nom, $presidence->fresh()->email]);
         $page->call('supprimerCommission', $presidence->id)->assertNotFound();
 
-        // Supprimer une commission retire ses membres.
-        $this->affecter($journalisme, User::factory()->create());
-        Livewire::actingAs($admin)->test(GestionFonctions::class)->call('supprimerCommission', $journalisme->id);
+        // Une commission qui a encore des personnes ne se supprime pas ; vide, oui.
+        $this->affecter($journalisme, $personne = User::factory()->create());
+        Livewire::actingAs($admin)->test(GestionFonctions::class)->call('supprimerCommission', $journalisme->id)->assertSee('retirez-les d’abord');
+        $this->assertModelExists($journalisme);
+        Livewire::actingAs($admin)->test(GestionFonctions::class)->call('retirerMembre', $journalisme->id, $personne->id)->call('supprimerCommission', $journalisme->id);
         $this->assertModelMissing($journalisme);
-        $this->assertSame(0, AffectationFonction::count());
     }
 
     public function test_acces_reserve_au_comite(): void

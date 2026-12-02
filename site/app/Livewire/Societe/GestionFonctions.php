@@ -156,12 +156,16 @@ class GestionFonctions extends Component
     public function supprimerCommission(int $id): void
     {
         $this->autoriserAdministrateur();
-        $fonction = Fonction::where('type', 'commission')->findOrFail($id);
+        $fonction = Fonction::where('type', 'commission')->withCount('membres')->findOrFail($id);
 
-        DB::transaction(function () use ($fonction): void {
-            AffectationFonction::where('fonction_id', $fonction->id)->get()->each->delete();
-            $fonction->delete();
-        });
+        // Jamais de données orphelines : on retire d'abord les personnes, une par une.
+        if ($fonction->membres_count > 0) {
+            $this->confirmation = 'La commission « '.$fonction->nom.' » a encore '.$fonction->membres_count.' personne(s) : retirez-les d’abord.';
+
+            return;
+        }
+
+        $fonction->delete();
         $this->confirmation = 'La commission « '.$fonction->nom.' » a été supprimée.';
     }
 
