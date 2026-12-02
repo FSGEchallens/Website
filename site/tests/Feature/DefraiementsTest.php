@@ -236,7 +236,9 @@ class DefraiementsTest extends TestCase
         }
 
         $contenu = $this->actingAs($moniteur)->get(route('defraiements.pdf', $decompte))
-            ->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename="'.now()->format('Y-m-d').' - Defraiement - Lea Monitrice - Defraiements test.pdf"; filename*=utf-8\'\''.rawurlencode(now()->format('Y-m-d').' - Défraiement - Léa Monitrice - Défraiements test.pdf'))
+            ->getContent();
 
         $this->assertStringStartsWith('%PDF-', $contenu);
         $chemin = tempnam(sys_get_temp_dir(), 'pdf');

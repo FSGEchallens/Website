@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -39,11 +40,15 @@ class DefraiementController extends Controller
     public function pdf(Decompte $decompte, PdfDecompte $generateur): Response
     {
         Gate::authorize('voir-decompte', $decompte);
-        $nom = 'Decompte-'.$decompte->id.'-'.Str::slug((string) $decompte->user?->nomComplet()).'.pdf';
+        // « 2026-12-02 - Défraiement - Léa Monitrice - Défraiements automne 2026.pdf » (date du jour en premier pour le tri).
+        // Caractères interdits dans un nom de fichier (Windows) : remplacés par une espace.
+        $nettoyer = fn (string $texte) => trim((string) preg_replace('#[\\\\/:*?"<>|\r\n]+#', ' ', $texte));
+        $nom = $nettoyer(now()->timezone('Europe/Zurich')->format('Y-m-d').' - Défraiement - '.$decompte->user?->nomComplet().' - '.$decompte->titre).'.pdf';
 
         return response($generateur->generer($decompte), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.$nom.'"',
+            // Nom avec accents (filename*) et sans accents pour les anciens navigateurs.
+            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $nom, Str::ascii($nom)),
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
