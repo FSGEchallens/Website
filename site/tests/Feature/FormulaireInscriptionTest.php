@@ -121,7 +121,7 @@ class FormulaireInscriptionTest extends TestCase
 
         Livewire::test(FormulaireInscription::class)
             ->set('groupe_id', (string) $cours->groupe_id)
-            ->assertSee('Mardi 17:45–18:45 (Echallens, Court-Champ 3-4 – Salle 4)')->assertDontSee('CC4')
+            ->assertSee('Mardi 17:45–18:45 (Echallens, Court-Champ 3-4)')->assertDontSee('Salle 4')->assertDontSee('CC4')
             ->assertDontSee('COMPLET');
     }
 

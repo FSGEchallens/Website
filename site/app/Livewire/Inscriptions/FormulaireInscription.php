@@ -306,7 +306,7 @@ class FormulaireInscription extends Component
     }
 
     /**
-     * Jour, horaire et lieu : « Mardi 17:45–18:45 (Echallens, Court-Champ 3-4 – Salle 4) » ; pour un cours à
+     * Jour, horaire et bâtiment : « Mardi 17:45–18:45 (Echallens, Court-Champ 3-4) » ; pour un cours à
      * sessions, les sessions jointes par « + ». Page publique : pas d'acronyme (usage interne), pas de remarque (ex. COMPLET).
      */
     private function libelleCours(?Cours $cours): string
@@ -317,7 +317,7 @@ class FormulaireInscription extends Component
 
         $salles = once(fn () => Salle::with('batiment')->get());
         $avecSalle = fn (?string $horaire, array $idsSalles) => $horaire === null ? null
-            : $horaire.(($lieu = Salle::libellePour($idsSalles, $salles)) ? ' ('.$lieu.')' : '');
+            : $horaire.(($lieu = collect($idsSalles)->map(fn ($id) => $salles->firstWhere('id', $id)?->batiment?->nom)->filter()->unique()->implode(' / ')) ? ' ('.$lieu.')' : '');
 
         $libelle = $cours->sessions->isNotEmpty()
             ? $cours->sessions->map(fn ($session) => $avecSalle($session->libelleHoraire(), $session->idsSalles() ?: $cours->idsSalles()))->filter()->implode(' + ')
