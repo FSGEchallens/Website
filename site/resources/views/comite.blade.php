@@ -31,19 +31,17 @@
         $commissionsOccupees = $commissions->filter(fn ($commission) => $commission->membres->isNotEmpty());
     @endphp
 
+    {{-- Commissions : cartes côte à côte, comme le comité (le nom de la commission est dans chaque carte). --}}
     @if ($commissionsOccupees->isNotEmpty())
         <h2 class="titre-commissions">Les commissions</h2>
-        @foreach ($commissionsOccupees as $commission)
-            <section class="commission">
-                <h3>{{ $commission->nom }}</h3>
-                <div class="comite">
-                    @foreach ($commission->membres as $membre)
-                        <article class="comite-carte">
-                            @include('partials.carte-comite', ['fonction' => $commission, 'membre' => $membre])
-                        </article>
-                    @endforeach
-                </div>
-            </section>
-        @endforeach
+        <div class="comite">
+            @foreach ($commissionsOccupees as $commission)
+                @foreach ($commission->membres as $membre)
+                    <article class="comite-carte">
+                        @include('partials.carte-comite', ['fonction' => $commission, 'membre' => $membre])
+                    </article>
+                @endforeach
+            @endforeach
+        </div>
     @endif
 @endsection
