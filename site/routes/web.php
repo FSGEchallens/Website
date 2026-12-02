@@ -229,7 +229,7 @@ Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::livewire('/defraiements', MesDecomptes::class)->name('defraiements.index');
     Route::livewire('/defraiements/{decompte}', FicheDecompte::class)->whereNumber('decompte')->name('defraiements.fiche');
-    Route::get('/defraiements/{decompte}/impression', [DefraiementController::class, 'impression'])->whereNumber('decompte')->name('defraiements.impression');
+    Route::get('/defraiements/{decompte}/pdf', [DefraiementController::class, 'pdf'])->whereNumber('decompte')->name('defraiements.pdf');
     Route::get('/defraiements/justificatifs/{ligne}', [DefraiementController::class, 'justificatif'])->whereNumber('ligne')->name('defraiements.justificatif');
     Route::livewire('/gestion/defraiements', ControleDecomptes::class)->name('defraiements.controle');
     Route::livewire('/gestion/defraiements/tarifs', ParametresDefraiements::class)->name('defraiements.parametres');

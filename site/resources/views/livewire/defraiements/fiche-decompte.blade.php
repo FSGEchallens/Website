@@ -7,7 +7,7 @@
         <h1>{{ $decompte->titre }}</h1>
         <div class="actions">
             <span class="badge badge--decompte-{{ $decompte->statut }}">{{ $decompte->libelleStatut() }}</span>
-            <a class="bouton bouton--secondaire bouton--petit" href="{{ route('defraiements.impression', $decompte) }}" target="_blank">Imprimer / PDF</a>
+            <a class="bouton bouton--secondaire bouton--petit" href="{{ route('defraiements.pdf', $decompte) }}" target="_blank">PDF (avec justificatifs)</a>
         </div>
     </div>
     <p class="discret">

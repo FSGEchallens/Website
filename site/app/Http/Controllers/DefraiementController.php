@@ -4,14 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Decompte;
 use App\Models\LigneDecompte;
-use Illuminate\Contracts\View\View;
+use App\Services\PdfDecompte;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Défraiements : justificatifs (réservés à l'auteur, au comité et au/à la caissier·ère) et version à imprimer
- * du décompte (images des justificatifs intégrées ; le navigateur l'enregistre en PDF).
+ * Défraiements : justificatifs (réservés à l'auteur, au comité et au/à la caissier·ère) et PDF du décompte
+ * pour la comptabilité (justificatifs intégrés).
  */
 class DefraiementController extends Controller
 {
@@ -31,10 +33,19 @@ class DefraiementController extends Controller
         ]);
     }
 
-    public function impression(Decompte $decompte): View
+    /**
+     * PDF pour la comptabilité : récapitulatif puis justificatifs intégrés (images et pages des PDF).
+     */
+    public function pdf(Decompte $decompte, PdfDecompte $generateur): Response
     {
         Gate::authorize('voir-decompte', $decompte);
+        $nom = 'Decompte-'.$decompte->id.'-'.Str::slug((string) $decompte->user?->nomComplet()).'.pdf';
 
-        return view('defraiements.impression', ['decompte' => $decompte->load(['user', 'lignes', 'validateurs', 'payeur'])]);
+        return response($generateur->generer($decompte), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$nom.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

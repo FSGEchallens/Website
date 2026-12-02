@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use setasign\Fpdi\Fpdi;
 use Tests\TestCase;
 
 class DefraiementsTest extends TestCase
@@ -178,9 +179,9 @@ class DefraiementsTest extends TestCase
         $decompte = $this->decompte($auteur);
 
         $this->actingAs($autre)->get(route('defraiements.fiche', $decompte))->assertForbidden();
-        $this->actingAs($autre)->get(route('defraiements.impression', $decompte))->assertForbidden();
+        $this->actingAs($autre)->get(route('defraiements.pdf', $decompte))->assertForbidden();
         $this->actingAs($autre)->get(route('defraiements.controle'))->assertForbidden();
-        $this->actingAs($auteur)->get(route('defraiements.impression', $decompte))->assertOk()->assertSee('Décompte de défraiement n° '.$decompte->id);
+        $this->assertStringStartsWith('%PDF-', $this->actingAs($auteur)->get(route('defraiements.pdf', $decompte))->assertOk()->getContent());
 
         Livewire::actingAs($comite)->test(ParametresDefraiements::class)
             ->assertSet('prix_km', '0.70')
@@ -203,5 +204,39 @@ class DefraiementsTest extends TestCase
         $this->assertModelMissing($ancien);
         $this->assertModelExists($recent);
         Storage::disk('local')->assertMissing($ancien->dossier().'/ticket.jpg');
+    }
+
+    public function test_pdf_pour_la_comptabilite_avec_justificatifs_integres(): void
+    {
+        Storage::fake('local');
+        $moniteur = $this->moniteur();
+        $decompte = $this->decompte($moniteur);
+        $decompte->update(['statut' => 'envoye', 'envoye_le' => now(), 'iban' => 'CH9300762011623852957', 'titulaire_compte' => 'Léa Monitrice']);
+
+        // Image (JPEG), vrai PDF de 2 pages, et PDF illisible.
+        $image = imagecreatetruecolor(300, 200);
+        ob_start();
+        imagejpeg($image);
+        Storage::disk('local')->put($decompte->dossier().'/ticket.jpg', (string) ob_get_clean());
+        $pdf = new Fpdi;
+        $pdf->AddPage();
+        $pdf->AddPage();
+        Storage::disk('local')->put($decompte->dossier().'/facture.pdf', $pdf->Output('S'));
+        Storage::disk('local')->put($decompte->dossier().'/abime.pdf', '%PDF-1.7 pas lisible');
+
+        foreach (['ticket.jpg' => 'Billet de train', 'facture.pdf' => 'Matériel', 'abime.pdf' => 'Autre'] as $fichier => $description) {
+            LigneDecompte::create(['decompte_id' => $decompte->id, 'type' => 'frais_justifie', 'date' => '2026-11-09', 'description' => $description,
+                'quantite' => 1, 'taux' => 10, 'montant' => 10, 'justificatif' => $decompte->dossier().'/'.$fichier, 'justificatif_nom' => $fichier]);
+        }
+
+        $contenu = $this->actingAs($moniteur)->get(route('defraiements.pdf', $decompte))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+
+        $this->assertStringStartsWith('%PDF-', $contenu);
+        $chemin = tempnam(sys_get_temp_dir(), 'pdf');
+        file_put_contents($chemin, $contenu);
+        // Récapitulatif + image + 2 pages du PDF + page d'avis pour le PDF illisible = 5 pages.
+        $this->assertSame(5, (new Fpdi)->setSourceFile($chemin));
+        unlink($chemin);
     }
 }
