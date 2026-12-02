@@ -114,14 +114,14 @@ class FormulaireInscriptionTest extends TestCase
 
     public function test_choix_du_cours_jour_horaire_et_salle_sans_remarque(): void
     {
-        $batiment = Batiment::factory()->create();
+        $batiment = Batiment::factory()->create(['nom' => 'Echallens, Court-Champ 3-4']);
         $cc4 = Salle::factory()->for($batiment)->create(['nom' => 'Salle 4', 'acronyme' => 'CC4']);
         $cours = $this->cours('jeunesse');
         $cours->update(['jour' => 2, 'heure_debut' => '17:45', 'heure_fin' => '18:45', 'salles' => [$cc4->id], 'remarque' => '<p>COMPLET</p>']);
 
         Livewire::test(FormulaireInscription::class)
             ->set('groupe_id', (string) $cours->groupe_id)
-            ->assertSee('Mardi 17:45–18:45 (CC4)')
+            ->assertSee('Mardi 17:45–18:45 (Echallens, Court-Champ 3-4 – Salle 4)')->assertDontSee('CC4')
             ->assertDontSee('COMPLET');
     }
 
