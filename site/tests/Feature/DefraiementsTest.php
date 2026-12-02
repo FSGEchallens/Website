@@ -319,4 +319,38 @@ class DefraiementsTest extends TestCase
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
             ->assertDontSee('✎ Modifier')->call('modifierTitre')->assertForbidden();
     }
+
+    public function test_modifier_une_ligne_garde_son_tarif_et_son_justificatif(): void
+    {
+        Storage::fake('local');
+        $moniteur = $this->moniteur(30.0);
+        $decompte = $this->decompte($moniteur);
+
+        $page = Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->call('ouvrirAjout')->call('choisirType', 'cours')->set('date', '2026-11-03')->set('minutes', '60')->call('ajouter')
+            ->call('ouvrirAjout')->call('choisirType', 'frais_justifie')->set('date', '2026-11-04')->set('montant', '10')->set('description', 'Ticket')
+            ->set('justificatif', UploadedFile::fake()->createWithContent('ticket.pdf', '%PDF-1.4 a'))->call('ajouter')->assertHasNoErrors();
+        [$cours, $frais] = $decompte->lignes()->get()->all();
+
+        // Le salaire horaire change ensuite : la ligne modifiée garde 30.– / h.
+        $moniteur->forceFill(['salaire_horaire' => 40])->save();
+        $page->call('modifierLigne', $cours->id)
+            ->assertSet('fenetre', 'saisie')->assertSet('minutes', '60')->assertSee('Modifier : Cours donné')->assertSee('Enregistrer')
+            ->set('minutes', '90')->call('ajouter')->assertHasNoErrors()->assertSet('ligneEditee', null);
+        $cours->refresh();
+        $this->assertSame(['90.00', '30.00', '45.00'], [$cours->quantite, $cours->taux, $cours->montant]);
+
+        // Frais : justificatif gardé si on n'en choisit pas d'autre, remplacé sinon.
+        $ancien = $frais->justificatif;
+        $page->call('modifierLigne', $frais->id)->set('montant', '12,50')->call('ajouter')->assertHasNoErrors();
+        $this->assertSame([$ancien, '12.50'], [$frais->fresh()->justificatif, $frais->fresh()->montant]);
+        $page->call('modifierLigne', $frais->id)->set('justificatif', UploadedFile::fake()->createWithContent('nouveau.pdf', '%PDF-1.4 b'))->call('ajouter');
+        $this->assertNotSame($ancien, $frais->fresh()->justificatif);
+        Storage::disk('local')->assertMissing($ancien);
+        $this->assertSame(2, $decompte->lignes()->count());
+
+        // Plus modifiable une fois envoyé.
+        $decompte->update(['statut' => 'envoye', 'envoye_le' => now()]);
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('modifierLigne', $cours->id)->assertForbidden();
+    }
 }

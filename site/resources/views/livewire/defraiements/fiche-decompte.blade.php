@@ -75,7 +75,7 @@
                         <button type="button" class="bouton bouton--secondaire" wire:click="fermerAjout">Annuler</button>
                     </div>
                 @else
-                    <h3 id="titre-ajout">{{ $choixTypes[$type][0] ?? 'Ajouter' }} <small class="discret">— {{ $choixTypes[$type][1] ?? '' }}</small></h3>
+                    <h3 id="titre-ajout">{{ $ligneEditee ? 'Modifier : ' : '' }}{{ $choixTypes[$type][0] ?? 'Ajouter' }} <small class="discret">— {{ $choixTypes[$type][1] ?? '' }}</small></h3>
                     <form wire:submit="ajouter" novalidate>
                         <div class="grille">
                     <x-champ nom="date" libelle="Date" type="date" requis />
@@ -116,9 +116,14 @@
 
                 @if ($type === 'frais_justifie')
                     <div @class(['champ', 'champ--erreur' => $errors->has('justificatif')]) x-data="controleFichiers(10, ['pdf', 'jpg', 'jpeg', 'png', 'webp'])" x-on:change.capture="verifier($event)">
-                        <label for="champ-justificatif">Justificatif (scan ou photo) <span aria-hidden="true">*</span></label>
+                        <label for="champ-justificatif">Justificatif (scan ou photo) @unless ($ligneEditee)<span aria-hidden="true">*</span>@endunless</label>
                         <input id="champ-justificatif" type="file" wire:model="justificatif" accept="application/pdf,image/jpeg,image/png,image/webp">
-                        <div class="aide">PDF ou image, 10 Mo au maximum.</div>
+                        <div class="aide">
+                            PDF ou image, 10 Mo au maximum.
+                            @if ($ligneEditee && ($justificatifActuel = $decompte->lignes->firstWhere('id', $ligneEditee)?->justificatif_nom))
+                                Justificatif actuel : {{ $justificatifActuel }} (gardé si vous n’en choisissez pas un autre).
+                            @endif
+                        </div>
                         <span wire:loading wire:target="justificatif" class="discret">Envoi en cours…</span>
                         <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
                         @error('justificatif') <div class="erreur">{{ $message }}</div> @enderror
@@ -126,8 +131,10 @@
                 @endif
 
                         <div class="actions">
-                            <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="ajouter, justificatif">Ajouter</button>
-                            <button type="button" class="bouton bouton--secondaire" wire:click="ouvrirAjout">← Autre choix</button>
+                            <button type="submit" class="bouton" wire:loading.attr="disabled" wire:target="ajouter, justificatif">{{ $ligneEditee ? 'Enregistrer' : 'Ajouter' }}</button>
+                            @unless ($ligneEditee)
+                                <button type="button" class="bouton bouton--secondaire" wire:click="ouvrirAjout">← Autre choix</button>
+                            @endunless
                             <button type="button" class="bouton bouton--secondaire" wire:click="fermerAjout">Annuler</button>
                         </div>
                     </form>
@@ -174,7 +181,15 @@
                                         <td data-label="Montant" class="nombre">{{ $chf((float) $ligne->montant) }}</td>
                                         <td>
                                             @if ($modifiable)
-                                                <button type="button" class="lien lien--danger" wire:click="supprimerLigne({{ $ligne->id }})" wire:confirm="Supprimer cette ligne ?">Supprimer</button>
+                                                <span class="actions-ligne">
+                                                    <button type="button" class="bouton-icone" wire:click="modifierLigne({{ $ligne->id }})" title="Modifier la ligne" aria-label="Modifier la ligne">
+                                                        <x-icone nom="crayon" :taille="16" />
+                                                    </button>
+                                                    <button type="button" class="bouton-icone bouton-icone--danger" wire:click="supprimerLigne({{ $ligne->id }})"
+                                                            wire:confirm="Supprimer cette ligne ?" title="Supprimer la ligne" aria-label="Supprimer la ligne">
+                                                        <x-icone nom="croix" :taille="16" />
+                                                    </button>
+                                                </span>
                                             @endif
                                         </td>
                                     </tr>

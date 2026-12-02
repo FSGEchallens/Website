@@ -44,6 +44,10 @@ class FicheDecompte extends Component
     /** Fenêtre d'ajout : null (fermée), « choix » (type de ligne) ou « saisie » (formulaire du type choisi). */
     public ?string $fenetre = null;
 
+    /** Ligne en cours de modification (null = ajout d'une nouvelle ligne). */
+    #[Locked]
+    public ?int $ligneEditee = null;
+
     public string $date = '';
 
     /** Durée d'un cours donné, en minutes. */
@@ -151,11 +155,36 @@ class FicheDecompte extends Component
     public function ouvrirAjout(): void
     {
         $this->decompteModifiable();
-        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id');
+        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id', 'ligneEditee');
         $this->date = now()->toDateString();
         $this->resetValidation();
         $this->confirmation = null;
         $this->fenetre = 'choix';
+    }
+
+    /**
+     * Modifier une ligne : même fenêtre que l'ajout, remplie avec ses valeurs (le type ne change pas).
+     */
+    public function modifierLigne(int $id): void
+    {
+        $ligne = $this->decompteModifiable()->lignes()->findOrFail($id);
+        $nombre = fn ($valeur) => rtrim(rtrim(number_format((float) $valeur, 2, '.', ''), '0'), '.');
+
+        $this->reset('minutes', 'km', 'montant', 'justificatif');
+        $this->ligneEditee = $ligne->id;
+        $this->type = $ligne->type;
+        $this->date = $ligne->date->toDateString();
+        $this->description = (string) $ligne->description;
+        $this->groupe_id = (string) ($ligne->groupe_id ?? '');
+        match ($ligne->type) {
+            'cours' => $this->minutes = $nombre($ligne->quantite),
+            'km' => $this->km = $nombre($ligne->quantite),
+            'frais_justifie', 'frais_simple' => $this->montant = number_format((float) $ligne->montant, 2, '.', ''),
+            default => null,
+        };
+        $this->resetValidation();
+        $this->confirmation = null;
+        $this->fenetre = 'saisie';
     }
 
     public function choisirType(string $type): void
@@ -169,12 +198,21 @@ class FicheDecompte extends Component
     public function fermerAjout(): void
     {
         $this->fenetre = null;
+        $this->ligneEditee = null;
         $this->resetValidation();
     }
 
+    /**
+     * Ajoute une ligne, ou enregistre la ligne modifiée (elle garde son tarif d'origine).
+     */
     public function ajouter(): void
     {
         $decompte = $this->decompteModifiable();
+        $existante = $this->ligneEditee !== null ? $decompte->lignes()->findOrFail($this->ligneEditee) : null;
+
+        if ($existante !== null) {
+            $this->type = $existante->type;
+        }
         $this->resetValidation();
         $this->confirmation = null;
         // Les nombres peuvent être saisis avec une virgule (1,5 h).
@@ -188,8 +226,9 @@ class FicheDecompte extends Component
             'groupe_id' => ['nullable', 'integer', 'exists:groupes,id'],
             'km' => $this->type === 'km' ? ['required', 'numeric', 'min:1', 'max:5000'] : ['nullable'],
             'montant' => in_array($this->type, ['frais_justifie', 'frais_simple'], true) ? ['required', 'numeric', 'min:0.05', 'max:10000'] : ['nullable'],
+            // En modification, le justificatif déjà enregistré est gardé si on n'en choisit pas un autre.
             'justificatif' => $this->type === 'frais_justifie'
-                ? ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp', 'mimetypes:application/pdf,image/jpeg,image/png,image/webp']
+                ? [$existante?->justificatif ? 'nullable' : 'required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp', 'mimetypes:application/pdf,image/jpeg,image/png,image/webp']
                 : ['nullable'],
         ], [
             'justificatif.required' => 'Ajoutez le scan ou la photo du justificatif (ticket, facture…).',
@@ -201,15 +240,18 @@ class FicheDecompte extends Component
             'minutes' => 'durée', 'km' => 'kilomètres', 'montant' => 'montant', 'justificatif' => 'justificatif',
         ]);
 
+        // Tarif : celui du moment pour une nouvelle ligne ; une ligne modifiée garde le sien.
+        $tarif = fn (float $actuel) => $existante !== null ? (float) $existante->taux : $actuel;
         [$quantite, $taux] = match ($this->type) {
-            'cours' => [(float) $this->minutes, $this->salaireHoraire($decompte)],
-            'forfait_cours' => [1.0, Parametre::nombre('defraiement.forfait_cours', 20)],
-            'forfait_arbitrage' => [1.0, Parametre::nombre('defraiement.forfait_arbitrage', 30)],
-            'km' => [(float) $this->km, Parametre::nombre('defraiement.prix_km', 0.7)],
+            'cours' => [(float) $this->minutes, $existante !== null ? (float) $existante->taux : $this->salaireHoraire($decompte)],
+            'forfait_cours' => [1.0, $tarif(Parametre::nombre('defraiement.forfait_cours', 20))],
+            'forfait_arbitrage' => [1.0, $tarif(Parametre::nombre('defraiement.forfait_arbitrage', 30))],
+            'km' => [(float) $this->km, $tarif(Parametre::nombre('defraiement.prix_km', 0.7))],
             default => [1.0, (float) $this->montant],
         };
 
-        $ligne = new LigneDecompte([
+        $ligne = $existante ?? new LigneDecompte;
+        $ligne->fill([
             'decompte_id' => $decompte->id,
             'type' => $this->type,
             'groupe_id' => $this->type === 'cours' && $this->groupe_id !== '' ? (int) $this->groupe_id : null,
@@ -221,13 +263,22 @@ class FicheDecompte extends Component
             'montant' => round($this->type === 'cours' ? $quantite / 60 * $taux : $quantite * $taux, 2),
         ]);
 
-        if ($this->type === 'frais_justifie') {
+        if ($this->type === 'frais_justifie' && $this->justificatif !== null) {
+            // Nouveau justificatif : l'ancien est archivé dans le journal (restaurable), puis effacé.
+            $ancien = $ligne->justificatif;
+            if ($ancien) {
+                $ligne->archiverFichier('justificatif', Decompte::DISQUE, $ancien);
+            }
             [$ligne->justificatif, $ligne->justificatif_nom] = $this->enregistrerJustificatif($decompte);
+            if ($ancien) {
+                Storage::disk(Decompte::DISQUE)->delete($ancien);
+            }
         }
 
+        $modifiee = $existante !== null;
         $ligne->save();
-        $this->confirmation = $ligne->libelleType().' ajouté : '.self::chf((float) $ligne->montant).'.';
-        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id');
+        $this->confirmation = $ligne->libelleType().($modifiee ? ' modifié' : ' ajouté').' : '.self::chf((float) $ligne->montant).'.';
+        $this->reset('minutes', 'km', 'montant', 'description', 'justificatif', 'groupe_id', 'ligneEditee');
         $this->fenetre = null;
     }
 

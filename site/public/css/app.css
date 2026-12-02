@@ -938,3 +938,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .titre-decompte input { flex: 1 1 18rem; padding: .45rem .6rem; font: inherit; font-size: 1.3rem; border: 1px solid #ccc; border-radius: 4px; }
 .titre-decompte .erreur { flex-basis: 100%; }
 .titre-decompte__modifier { font-size: .9rem; font-weight: normal; margin-left: .5rem; }
+.actions-ligne { display: inline-flex; gap: .3rem; white-space: nowrap; }
+.actions-ligne .bouton-icone { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; color: var(--vert-fonce); }
+.bouton-icone--danger { color: var(--rouge) !important; }
+.bouton-icone--danger:hover:not(:disabled) { background: #fdecea; }
