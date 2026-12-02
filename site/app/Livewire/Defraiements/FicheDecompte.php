@@ -374,7 +374,8 @@ class FicheDecompte extends Component
     {
         $decompte = $this->decompte();
         $this->authorize('gerer-defraiements');
-        abort_unless(in_array($decompte->statut, ['envoye', 'valide'], true), 403);
+        // Seulement avant la validation : un décompte validé part au paiement.
+        abort_unless($decompte->statut === 'envoye', 403);
 
         $this->validate(['note' => ['required', 'string', 'max:1000']], ['note.required' => 'Expliquez ce qu’il faut corriger.']);
 
@@ -409,7 +410,7 @@ class FicheDecompte extends Component
             'modifiable' => $decompte->estOuvert() && $decompte->user_id === $moi->id,
             'peutValider' => $decompte->statut === 'envoye' && $decompte->user_id !== $moi->id
                 && Gate::allows('gerer-defraiements') && ! $decompte->validateurs->contains('id', $moi->id),
-            'peutRenvoyer' => in_array($decompte->statut, ['envoye', 'valide'], true) && Gate::allows('gerer-defraiements'),
+            'peutRenvoyer' => $decompte->statut === 'envoye' && Gate::allows('gerer-defraiements'),
             'peutPayer' => $decompte->statut === 'valide' && Gate::allows('payer-defraiements'),
             'tarifs' => [
                 'cours' => $this->date !== '' ? $decompte->user?->salaireHoraireAu($this->date) : null,

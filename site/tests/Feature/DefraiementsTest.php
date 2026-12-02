@@ -484,4 +484,16 @@ class DefraiementsTest extends TestCase
         $this->assertStringNotContainsString('CH9300762011623852957', $texte);
         $this->assertStringContainsString(route('defraiements.fiche', $decompte), $texte);
     }
+
+    public function test_un_decompte_valide_ne_peut_plus_etre_renvoye(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $decompte = $this->decompte($this->moniteur());
+        $decompte->update(['statut' => 'valide', 'envoye_le' => now(), 'valide_le' => now()]);
+
+        Livewire::actingAs($comite)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertDontSee('Renvoyer pour correction')
+            ->set('note', 'Trop tard')->call('renvoyer')->assertForbidden();
+        $this->assertSame('valide', $decompte->fresh()->statut);
+    }
 }
