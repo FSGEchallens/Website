@@ -77,6 +77,8 @@
         @endif
     </form>
 
+    <x-cours-donnes :membre="$membre" />
+
     @if (\App\Models\SalaireHoraire::where('user_id', $membre->id)->exists())
         <section class="carte">
             <livewire:membres.salaires-horaires :membre="$membre" :lecture-seule="true" :key="'mes-salaires'" />

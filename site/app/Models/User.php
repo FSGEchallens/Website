@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -66,6 +67,39 @@ class User extends Authenticatable
      *
      * @return array<int, string>
      */
+    /**
+     * Cours actifs que ce membre donne (comme moniteur du cours ou d'une de ses sessions), triés par groupe :
+     * le cours, les sessions qu'il donne (vide = cours sans sessions) et s'il en est responsable (« Principal »).
+     *
+     * @return Collection<int, array{cours: Cours, sessions: Collection<int, SessionCours>, responsable: bool}>
+     */
+    public function coursDonnes(): Collection
+    {
+        return Cours::with(['groupe', 'sessions'])->where('actif', true)->get()
+            ->map(function (Cours $cours): ?array {
+                if ($cours->sessions->isEmpty()) {
+                    return in_array($this->id, $cours->idsMoniteurs(), true)
+                        ? ['cours' => $cours, 'sessions' => collect(), 'responsable' => $cours->estMoniteurPrincipal($this->id)]
+                        : null;
+                }
+
+                $sessions = $cours->sessions->filter(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteursEffectifs(), true))->values();
+
+                if ($sessions->isEmpty()) {
+                    return null;
+                }
+
+                $responsable = $sessions->contains(fn (SessionCours $s) => $s->idsMoniteurs() !== []
+                    ? $s->estMoniteurPrincipal($this->id)
+                    : $cours->estMoniteurPrincipal($this->id));
+
+                return ['cours' => $cours, 'sessions' => $sessions, 'responsable' => $responsable];
+            })
+            ->filter()
+            ->sortBy(fn (array $ligne) => sprintf('%05d-%05d-%05d', $ligne['cours']->groupe?->ordre ?? 0, $ligne['cours']->groupe_id, $ligne['cours']->ordre ?? 0))
+            ->values();
+    }
+
     public function donneesLiees(): array
     {
         $cours = Cours::all()->filter(fn (Cours $c) => in_array($this->id, $c->idsMoniteurs(), true))->count()

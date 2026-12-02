@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
 use App\Models\Cours;
+use App\Models\Groupe;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -378,5 +379,21 @@ class MembresTest extends TestCase
         Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => $doublon])
             ->assertSee('Supprimer ce membre')->call('supprimerMembre')->assertRedirect(route('membres.index'));
         $this->assertModelMissing($doublon);
+    }
+
+    public function test_la_fiche_liste_les_cours_donnes_par_le_moniteur(): void
+    {
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $moniteur = User::factory()->avecRole(Role::AideMoniteur)->create();
+        $groupe = Groupe::factory()->create(['nom' => 'Agrès test']);
+        Cours::factory()->create(['groupe_id' => $groupe->id, 'nom' => 'Débutants', 'moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        Cours::factory()->create(['groupe_id' => $groupe->id, 'nom' => 'Ancien', 'moniteurs' => [$moniteur->id], 'actif' => false]);
+
+        Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => $moniteur])
+            ->assertSee('Cours donnés')->assertSee('Débutants')->assertSee('Responsable')->assertDontSee('Ancien');
+
+        // Un simple membre sans cours n'a pas la rubrique.
+        Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => User::factory()->avecRole(Role::Membre)->create()])
+            ->assertDontSee('Cours donnés');
     }
 }

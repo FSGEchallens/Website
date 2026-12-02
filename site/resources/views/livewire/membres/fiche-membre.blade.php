@@ -119,6 +119,10 @@
         @endif
     </form>
 
+    @if ($membre)
+        <x-cours-donnes :membre="$membre" />
+    @endif
+
     {{-- Salaire horaire : tableau des dates de validité (pour tous les membres, comité et administrateur compris). --}}
     @if ($membre)
         @can('modifier-membre', $membre)
