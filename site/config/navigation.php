@@ -50,10 +50,8 @@ return [
             ['libelle' => 'Résultats', 'route' => 'resultats.gestion', 'actif' => 'resultats.gestion', 'role' => 'moniteur'],
             ['libelle' => 'Galerie', 'route' => 'galerie.index', 'actif' => 'galerie.*', 'role' => 'moniteur'],
         ]],
-        ['titre' => 'Site public', 'liens' => [
-            ['libelle' => 'Contrôle des défraiements', 'route' => 'defraiements.controle', 'actif' => 'defraiements.controle', 'role' => 'comite'],
-        ]],
         ['titre' => 'Administration', 'liens' => [
+            ['libelle' => 'Contrôle des défraiements', 'route' => 'defraiements.controle', 'actif' => 'defraiements.controle', 'role' => 'comite'],
             ['libelle' => 'Journal des modifications', 'route' => 'journal.index', 'actif' => 'journal.*', 'role' => 'administrateur'],
         ]],
     ],
