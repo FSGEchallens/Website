@@ -92,9 +92,9 @@
                     <x-champ nom="nom" libelle="Nom du bâtiment" requis placeholder="Ex. Echallens, Court-Champ" />
 
                     <div class="grille grille--adresse">
-                        <x-champ nom="rue" libelle="Rue et numéro" modificateur=".blur" placeholder="Ex. Rue du Collège 1" />
-                        <x-champ nom="npa" libelle="NPA" modificateur=".blur" inputmode="numeric" maxlength="5" placeholder="1040" />
-                        <x-champ nom="localite" libelle="Localité" modificateur=".blur" placeholder="Echallens" />
+                        <x-champ nom="rue" libelle="Rue et numéro" modificateur=".live.blur" placeholder="Ex. Rue du Collège 1" />
+                        <x-champ nom="npa" libelle="NPA" modificateur=".live.blur" inputmode="numeric" maxlength="5" placeholder="1040" />
+                        <x-champ nom="localite" libelle="Localité" modificateur=".live.blur" placeholder="Echallens" />
                     </div>
 
                     @if ($edition === 0)
@@ -114,7 +114,7 @@
 
                     <fieldset class="groupe">
                         <legend>Carte Google</legend>
-                        <x-champ nom="coordonnees" libelle="Coordonnées GPS (latitude, longitude)" modificateur=".blur" placeholder="46.636370, 6.633660"
+                        <x-champ nom="coordonnees" libelle="Coordonnées GPS (latitude, longitude)" modificateur=".live.blur" placeholder="46.636370, 6.633660"
                                  aide="Pour viser exactement le bâtiment : dans Google Maps, clic droit sur le bâtiment, puis cliquer sur les chiffres affichés en haut du menu pour les copier. Sans coordonnées, c’est l’adresse qui est utilisée." />
                         @if ($apercu->urlCarteIntegree() && ($rue || $localite || $apercu->aDesCoordonnees()))
                             <iframe class="salle__carte" src="{{ $apercu->urlCarteIntegree() }}" title="Carte du bâtiment" loading="lazy"

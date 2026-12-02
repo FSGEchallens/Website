@@ -287,7 +287,9 @@ class DefraiementsTest extends TestCase
         $moniteur = $this->moniteur();
         $decompte = $this->decompte($moniteur);
 
+        // Livewire 4 : « .live.blur » est nécessaire pour envoyer la valeur au serveur en quittant le champ.
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertSeeHtml('wire:model.live.blur="iban"')->assertSeeHtml('wire:model.live.blur="titulaire"')
             ->set('iban', 'ch9300762011623852957')
             ->set('titulaire', 'Léa Monitrice');
 

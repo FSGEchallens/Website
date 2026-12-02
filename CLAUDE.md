@@ -229,6 +229,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
   - **Site de test** : `MAIL_REDIRECT_TO` dans le `.env` envoie tous les e-mails à une seule adresse. Ce réglage n'est jamais actif en production.
   - **Données locales** (fictives) : `php artisan migrate:fresh --seed` crée l'administrateur webmaster@gymechallens.ch (mot de passe `password`). Le code de connexion arrive dans Mailpit (http://localhost:8025).
   - **Glisser-déposer** (`wire:sort` de Livewire 4) partout où il y a plusieurs photos ou logos : groupes (photos, logos sous la présentation, moniteurs d'un cours), bâtiments, résultats et albums de la galerie. Le calcul commun est dans le trait `App\Livewire\Concerns\TrieParGlisser`. Les flèches ← → restent pour le clavier et les petits écrans ; les boutons portent `wire:sort:ignore`.
+  - **Livewire 4** : `wire:model.blur` ne fait que mettre à jour la valeur dans le navigateur, sans requête au serveur ; pour enregistrer ou recalculer en quittant un champ, utiliser `wire:model.live.blur` (x-champ : `modificateur=".live.blur"`).
   - **Blade** : dans une même vue, ne pas mélanger `@php(...)` (forme courte) et `@php … @endphp` (forme bloc). Blade avale alors tout le code entre les deux. Utiliser la forme bloc partout dans ce cas.
   - **Encodage** : ne pas modifier les fichiers avec `Get-Content`/`Set-Content` de PowerShell 5.1, qui abîme les accents UTF-8. Utiliser les outils d'édition ou `[IO.File]` avec UTF-8.
   - Pour lancer le site : `cd site` puis `php artisan serve`, et ouvrir http://localhost:8000.
