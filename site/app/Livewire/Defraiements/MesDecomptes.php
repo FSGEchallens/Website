@@ -17,11 +17,6 @@ class MesDecomptes extends Component
 
     public string $titre = '';
 
-    public function mount(): void
-    {
-        $this->titre = 'Défraiements '.now()->locale('fr_CH')->translatedFormat('F Y');
-    }
-
     public function creer(): void
     {
         $this->validate(['titre' => ['required', 'string', 'max:150']], [], ['titre' => 'titre']);
