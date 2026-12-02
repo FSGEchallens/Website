@@ -67,7 +67,8 @@ class DefraiementsTest extends TestCase
             // Forfaits et kilomètres
             ->set('type', 'forfait_cours')->set('date', '2026-11-07')->call('ajouter')->assertHasNoErrors()
             ->set('type', 'forfait_arbitrage')->set('date', '2026-11-08')->call('ajouter')->assertHasNoErrors()
-            ->set('type', 'km')->set('date', '2026-11-08')->set('km', '42')->set('description', 'Echallens – Yverdon et retour')->call('ajouter')->assertHasNoErrors()
+            ->call('ouvrirAjout')->call('choisirType', 'km')->assertSee('Prix par km')->assertSee('CHF 0.70')
+            ->set('date', '2026-11-08')->set('km', '42')->set('description', 'Echallens – Yverdon et retour')->call('ajouter')->assertHasNoErrors()
             // Frais avec justificatif : obligatoire
             ->set('type', 'frais_justifie')->set('date', '2026-11-09')->set('montant', '18.60')->set('description', 'Billet de train')
             ->call('ajouter')->assertHasErrors('justificatif')

@@ -84,6 +84,11 @@
                         </div>
                         <x-champ nom="minutes" libelle="Durée (minutes)" requis inputmode="numeric" placeholder="90" />
                     @elseif ($type === 'km')
+                        <div class="champ">
+                            <label for="champ-prix-km">Prix par km</label>
+                            <input id="champ-prix-km" type="text" readonly class="lecture-seule" value="{{ $chf($tarifs['km']) }}">
+                            <div class="aide">Fixé par le comité.</div>
+                        </div>
                         <x-champ nom="km" libelle="Kilomètres (total)" requis inputmode="decimal" placeholder="42" />
                     @elseif (in_array($type, ['frais_justifie', 'frais_simple'], true))
                         <x-champ nom="montant" libelle="Montant (CHF)" requis inputmode="decimal" placeholder="12,50" />
