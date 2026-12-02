@@ -11,7 +11,6 @@
         @else
             Aucun PDF pour le moment : le formulaire renvoie vers la page des tarifs.
         @endif
-        Visible par le comité uniquement.
     </p>
     <form wire:submit="enregistrer" novalidate x-data="controleFichiers(10, ['pdf'])" x-on:change.capture="verifier($event)">
         <label class="bouton bouton--secondaire bouton--petit">
