@@ -945,3 +945,9 @@ tr.ligne-choisie td { background: #f1f7ec; }
 /* Boutons d'action en icône (crayon = modifier, croix = supprimer / retirer), partout dans les gestions */
 .bouton-icone--action { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; padding: 0; color: var(--vert-fonce); vertical-align: middle; text-decoration: none; }
 .bouton-icone--action + .bouton-icone--action { margin-left: .25rem; }
+/* Aperçu d'un PDF dans une fenêtre */
+.fenetre--pdf { z-index: 150; }
+.fenetre__boite--pdf { max-width: 60rem; width: 100%; height: calc(100vh - 2rem); display: flex; flex-direction: column; padding: .8rem; overflow: hidden; }
+.fenetre--pdf__barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.fenetre--pdf__barre h3 { margin: 0; font-size: 1rem; }
+.fenetre--pdf__document { flex: 1 1 auto; width: 100%; border: 1px solid var(--gris-clair); border-radius: 4px; background: #f4f4f4; }

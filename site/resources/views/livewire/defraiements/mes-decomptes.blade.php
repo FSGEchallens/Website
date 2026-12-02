@@ -28,7 +28,7 @@
         @else
             <div class="tableau-conteneur">
                 <table>
-                    <thead><tr><th>Décompte</th><th>Statut</th><th>Lignes</th><th class="nombre">Total</th><th>Envoyé le</th></tr></thead>
+                    <thead><tr><th>Décompte</th><th>Statut</th><th>Lignes</th><th class="nombre">Total</th><th>Envoyé le</th><th><span class="visuellement-cache">PDF</span></th></tr></thead>
                     <tbody>
                         @foreach ($decomptes as $decompte)
                             <tr wire:key="decompte-{{ $decompte->id }}">
@@ -37,6 +37,7 @@
                                 <td data-label="Lignes">{{ $decompte->lignes->count() }}</td>
                                 <td data-label="Total" class="nombre">{{ \App\Livewire\Defraiements\FicheDecompte::chf($decompte->total()) }}</td>
                                 <td data-label="Envoyé le">{{ $decompte->envoye_le?->timezone('Europe/Zurich')->format('d.m.Y') ?? '—' }}</td>
+                                <td><x-apercu-pdf :url="route('defraiements.pdf', $decompte)" :titre="'Décompte n° '.$decompte->id.' – '.$decompte->titre" /></td>
                             </tr>
                         @endforeach
                     </tbody>

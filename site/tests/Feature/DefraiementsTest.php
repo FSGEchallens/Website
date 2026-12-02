@@ -353,4 +353,17 @@ class DefraiementsTest extends TestCase
         $decompte->update(['statut' => 'envoye', 'envoye_le' => now()]);
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->call('modifierLigne', $cours->id)->assertForbidden();
     }
+
+    public function test_apercu_et_telechargement_du_pdf(): void
+    {
+        $moniteur = $this->moniteur();
+        $decompte = $this->decompte($moniteur);
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertSee('Aperçu du PDF')->assertSee(route('defraiements.pdf', $decompte).'?telecharger=1', false);
+
+        $this->actingAs($moniteur);
+        $this->assertStringStartsWith('inline', $this->get(route('defraiements.pdf', $decompte))->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('attachment', $this->get(route('defraiements.pdf', ['decompte' => $decompte, 'telecharger' => 1]))->headers->get('Content-Disposition'));
+    }
 }

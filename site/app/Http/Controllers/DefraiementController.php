@@ -48,7 +48,7 @@ class DefraiementController extends Controller
         return response($generateur->generer($decompte), 200, [
             'Content-Type' => 'application/pdf',
             // Nom avec accents (filename*) et sans accents pour les anciens navigateurs.
-            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $nom, Str::ascii($nom)),
+            'Content-Disposition' => HeaderUtils::makeDisposition(request()->boolean('telecharger') ? 'attachment' : 'inline', $nom, Str::ascii($nom)),
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
