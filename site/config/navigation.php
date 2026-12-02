@@ -32,12 +32,15 @@ return [
             ['libelle' => 'Mes défraiements', 'route' => 'defraiements.index', 'actif' => 'defraiements.index', 'role' => 'membre'],
             ['libelle' => 'Informations à télécharger', 'route' => 'documents.index', 'actif' => 'documents.*', 'role' => 'membre'],
         ]],
-        ['titre' => 'Gestion', 'liens' => [
+        ['titre' => 'Gestion du site', 'liens' => [
             ['libelle' => 'Membres', 'route' => 'membres.index', 'actif' => 'membres.*', 'role' => 'comite'],
             ['libelle' => 'Comité et commissions', 'route' => 'fonctions.gestion', 'actif' => 'fonctions.*', 'role' => 'comite'],
             ['libelle' => 'Groupes', 'route' => 'cours.gestion', 'actif' => 'cours.*', 'role' => 'comite'],
             ['libelle' => 'Plan horaire', 'route' => 'plan-horaire', 'actif' => 'plan-horaire', 'role' => 'moniteur'],
             ['libelle' => 'Bâtiments et salles', 'route' => 'salles.gestion', 'actif' => 'salles.*', 'role' => 'comite'],
+            ['libelle' => 'Annonces', 'route' => 'annonces.index', 'actif' => 'annonces.*', 'role' => 'comite'],
+            ['libelle' => 'Partenaires', 'route' => 'partenaires.index', 'actif' => 'partenaires.*', 'role' => 'comite'],
+            ['libelle' => 'Ventes en ligne', 'route' => 'ventes.gestion', 'actif' => 'ventes.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Mes cours', 'liens' => [
             ['libelle' => 'Inscriptions', 'route' => 'inscriptions.gestion', 'actif' => 'inscriptions.*', 'role' => 'moniteur'],
@@ -48,10 +51,7 @@ return [
             ['libelle' => 'Galerie', 'route' => 'galerie.index', 'actif' => 'galerie.*', 'role' => 'moniteur'],
         ]],
         ['titre' => 'Site public', 'liens' => [
-            ['libelle' => 'Annonces', 'route' => 'annonces.index', 'actif' => 'annonces.*', 'role' => 'comite'],
-            ['libelle' => 'Partenaires', 'route' => 'partenaires.index', 'actif' => 'partenaires.*', 'role' => 'comite'],
             ['libelle' => 'Contrôle des défraiements', 'route' => 'defraiements.controle', 'actif' => 'defraiements.controle', 'role' => 'comite'],
-            ['libelle' => 'Ventes en ligne', 'route' => 'ventes.gestion', 'actif' => 'ventes.*', 'role' => 'comite'],
         ]],
         ['titre' => 'Administration', 'liens' => [
             ['libelle' => 'Journal des modifications', 'route' => 'journal.index', 'actif' => 'journal.*', 'role' => 'administrateur'],
