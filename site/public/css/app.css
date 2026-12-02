@@ -968,3 +968,4 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .fonction__entete > div { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .fonction__entete .actions-ligne { flex: 0 0 auto; margin-left: auto; }
 .fonction__membres .actions-ligne { flex: 0 0 auto; }
+.titre-fonctions h2 { margin: 0; color: var(--vert-fonce); }

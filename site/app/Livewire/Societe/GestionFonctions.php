@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Societe;
 
+use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\AffectationFonction;
 use App\Models\Fonction;
 use App\Models\User;
@@ -18,13 +19,15 @@ use Livewire\Component;
  *
  * - Comité et administrateur : affectent des membres à chaque fonction (1 à n personnes), changent leur ordre,
  *   les retirent.
- * - Administrateur seulement : crée, renomme, ordonne et supprime les commissions ; règle l'e-mail de fonction
+ * - Administrateur seulement : crée, renomme, ordonne (glisser-déposer des cartes) et supprime les commissions ; règle l'e-mail de fonction
  *   (aussi pour les 5 fonctions officielles du comité, qui ne peuvent être ni renommées ni supprimées).
  * Tout est inscrit au journal.
  */
 #[Title('Comité et commissions')]
 class GestionFonctions extends Component
 {
+    use TrieParGlisser;
+
     /** Membre choisi dans la liste « + Ajouter » de chaque fonction (fonction => identifiant). */
     public array $aAjouter = [];
 
@@ -162,18 +165,13 @@ class GestionFonctions extends Component
         $this->confirmation = 'La commission « '.$fonction->nom.' » a été supprimée.';
     }
 
-    public function deplacerCommission(int $id, int $sens): void
+    /**
+     * Glisser-déposer d'une carte de commission (administrateur) : nouvel ordre des commissions.
+     */
+    public function trierCommissions(string|int $id, int $position): void
     {
         $this->autoriserAdministrateur();
-        $ids = Fonction::commissions()->pluck('id')->all();
-        $position = array_search($id, $ids, true);
-        $cible = $position === false ? false : $position + ($sens < 0 ? -1 : 1);
-
-        if ($position === false || ! isset($ids[$cible])) {
-            return;
-        }
-
-        [$ids[$position], $ids[$cible]] = [$ids[$cible], $ids[$position]];
+        $ids = $this->placerDansListe(Fonction::commissions()->pluck('id')->all(), (int) $id, $position);
 
         foreach ($ids as $rang => $idCommission) {
             Fonction::whereKey($idCommission)->update(['ordre' => $rang + 1]);

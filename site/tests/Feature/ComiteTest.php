@@ -132,4 +132,20 @@ class ComiteTest extends TestCase
         Livewire::actingAs($admin)->test(ListeMembres::class)
             ->assertSee('★ Comité')->assertSee('data-infobulle="Président-e"', false);
     }
+
+    public function test_ordre_des_commissions_par_glisser_deposer(): void
+    {
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $a = Fonction::create(['type' => 'commission', 'nom' => 'A', 'ordre' => 1]);
+        $b = Fonction::create(['type' => 'commission', 'nom' => 'B', 'ordre' => 2]);
+        $c = Fonction::create(['type' => 'commission', 'nom' => 'C', 'ordre' => 3]);
+
+        Livewire::actingAs($admin)->test(GestionFonctions::class)
+            ->assertDontSee('title="Monter"', false)
+            ->call('trierCommissions', $c->id, 0);
+        $this->assertSame(['C', 'A', 'B'], Fonction::commissions()->pluck('nom')->all());
+
+        Livewire::actingAs(User::factory()->avecRole(Role::Comite)->create())->test(GestionFonctions::class)
+            ->call('trierCommissions', $a->id, 0)->assertForbidden();
+    }
 }

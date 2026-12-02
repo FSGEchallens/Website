@@ -3,9 +3,6 @@
         <h1>Comité et commissions</h1>
         <div class="actions">
             <a class="bouton bouton--secondaire" href="{{ route('societe.comite') }}" target="_blank">Voir la page « Le comité »</a>
-            @if ($administrateur)
-                <button type="button" class="bouton" wire:click="nouvelleCommission">+ Nouvelle commission</button>
-            @endif
         </div>
     </div>
     <p class="discret">
@@ -18,24 +15,30 @@
     @endif
 
     @foreach (['Comité' => $comite, 'Commissions' => $commissions] as $titreSection => $fonctions)
-        <h2 class="titre-fonctions">{{ $titreSection }}</h2>
+        <div class="barre titre-fonctions">
+            <h2>{{ $titreSection }}</h2>
+            @if ($titreSection === 'Commissions' && $administrateur)
+                <button type="button" class="bouton" wire:click="nouvelleCommission">+ Nouvelle commission</button>
+            @endif
+        </div>
         @if ($fonctions->isEmpty())
             <p class="discret">Aucune commission pour le moment.</p>
         @endif
-        <div class="grille fonctions">
+        @if ($titreSection === 'Commissions' && $administrateur && $fonctions->count() > 1)
+            <p class="discret">Glissez une carte pour changer l’ordre des commissions (il est repris sur la page « Le comité »).</p>
+        @endif
+        <div class="grille fonctions"
+             @if ($titreSection === 'Commissions' && $administrateur) wire:sort="trierCommissions" @endif>
             @foreach ($fonctions as $fonction)
-                <section class="carte fonction" wire:key="fonction-{{ $fonction->id }}">
+                <section class="carte fonction" wire:key="fonction-{{ $fonction->id }}"
+                         @if (! $fonction->estOfficielle() && $administrateur) wire:sort:item="{{ $fonction->id }}" @endif>
                     <div class="fonction__entete">
                         <div>
                             <h3>{{ $fonction->nom }}</h3>
                             <div class="discret">{{ $fonction->email ?? 'Pas d’e-mail de fonction' }}</div>
                         </div>
                         @if ($administrateur)
-                            <span class="actions-ligne">
-                                @unless ($fonction->estOfficielle())
-                                    <x-bouton-icone icone="fleche-haut" titre="Monter" wire:click="deplacerCommission({{ $fonction->id }}, -1)" />
-                                    <x-bouton-icone icone="fleche-bas" titre="Descendre" wire:click="deplacerCommission({{ $fonction->id }}, 1)" />
-                                @endunless
+                            <span class="actions-ligne" wire:sort:ignore>
                                 <x-bouton-icone icone="crayon" :titre="$fonction->estOfficielle() ? 'Modifier l’e-mail' : 'Modifier'" wire:click="modifierFonction({{ $fonction->id }})" />
                                 @unless ($fonction->estOfficielle())
                                     <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimerCommission({{ $fonction->id }})"
@@ -45,7 +48,7 @@
                         @endif
                     </div>
 
-                    <ul class="fonction__membres">
+                    <ul class="fonction__membres" wire:sort:ignore>
                         @forelse ($fonction->membres as $membre)
                             <li wire:key="fonction-{{ $fonction->id }}-membre-{{ $membre->id }}">
                                 <span>{{ $membre->prenom }} {{ $membre->nom }}</span>
@@ -63,7 +66,7 @@
                         @endforelse
                     </ul>
 
-                    <form wire:submit="ajouterMembre({{ $fonction->id }})" class="fonction__ajout">
+                    <form wire:submit="ajouterMembre({{ $fonction->id }})" class="fonction__ajout" wire:sort:ignore>
                         <select wire:model="aAjouter.{{ $fonction->id }}" aria-label="Membre à ajouter à {{ $fonction->nom }}">
                             <option value="">— Ajouter un membre —</option>
                             @foreach ($membres as $membre)
