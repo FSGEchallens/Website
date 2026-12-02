@@ -970,3 +970,32 @@ document.addEventListener('alpine:init', () => {
         };
     });
 });
+
+
+/*
+ * N° AVS mis en forme pendant la saisie : 756.1234.5678.97 (13 chiffres au maximum, points ajoutés tout seuls).
+ * Le curseur reste au bon endroit. Livewire reçoit la valeur mise en forme (nouvel événement « input »).
+ * Utilisation : <input oninput="formaterAvs(this)">.
+ */
+function formaterAvs(champ) {
+    const chiffresAvantCurseur = champ.value.slice(0, champ.selectionStart ?? champ.value.length).replace(/\D/g, '').length;
+    const chiffres = champ.value.replace(/\D/g, '').slice(0, 13);
+    const morceaux = [chiffres.slice(0, 3), chiffres.slice(3, 7), chiffres.slice(7, 11), chiffres.slice(11, 13)].filter((m) => m !== '');
+    const valeur = morceaux.join('.');
+
+    if (valeur === champ.value) {
+        return;
+    }
+
+    champ.value = valeur;
+
+    // Curseur placé après le même nombre de chiffres qu'avant.
+    let position = 0;
+    for (let vus = 0; position < valeur.length && vus < chiffresAvantCurseur; position++) {
+        if (/\d/.test(valeur[position])) {
+            vus++;
+        }
+    }
+    champ.setSelectionRange?.(position, position);
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+}

@@ -66,7 +66,7 @@
                     <x-champ nom="gymnaste.prenom" libelle="Prénom" requis maxlength="100" />
                     <x-champ nom="gymnaste.nom" libelle="Nom" requis maxlength="100" />
                     <x-champ nom="gymnaste.date_naissance" libelle="Date de naissance" type="date" />
-                    <x-champ nom="gymnaste.avs" libelle="N° AVS" placeholder="756.1234.5678.97" maxlength="20" />
+                    <x-champ nom="gymnaste.avs" libelle="N° AVS" placeholder="756.1234.5678.97" maxlength="16" inputmode="numeric" oninput="formaterAvs(this)" onblur="formaterAvs(this)" />
                     <x-champ nom="gymnaste.no_fsg" libelle="N° FSG" maxlength="20" />
                     <x-champ nom="gymnaste.mobile" libelle="Mobile" type="tel" placeholder="079 123 45 67" maxlength="30" />
                     <x-champ nom="gymnaste.email" libelle="E-mail" type="email" maxlength="255" />

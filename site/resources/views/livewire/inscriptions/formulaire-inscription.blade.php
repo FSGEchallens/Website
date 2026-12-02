@@ -78,7 +78,7 @@
                         <x-champ nom="g_nom" libelle="Nom" requis maxlength="100" autocomplete="{{ $adulteSeul ? 'family-name' : 'off' }}" />
                         <x-champ nom="g_naissance" libelle="Date de naissance" type="date" requis modificateur=".live" max="{{ now()->toDateString() }}" />
                         @if ($groupe->categorie !== 'parents-enfants')
-                            <x-champ nom="g_avs" libelle="N° AVS" :requis="$groupe->categorie === 'jeunesse'" placeholder="756.1234.5678.97" maxlength="20" inputmode="numeric"
+                            <x-champ nom="g_avs" libelle="N° AVS" :requis="$groupe->categorie === 'jeunesse'" placeholder="756.1234.5678.97" maxlength="16" inputmode="numeric" oninput="formaterAvs(this)" onblur="formaterAvs(this)"
                                      aide="Il figure sur la carte d’assurance maladie. {{ $groupe->categorie === 'jeunesse' ? 'Obligatoire pour les subventions Jeunesse+Sport.' : 'Facultatif.' }}" />
                         @endif
                     </div>
