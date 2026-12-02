@@ -400,4 +400,26 @@ class DefraiementsTest extends TestCase
         $this->assertStringNotContainsString('CH93', $texte);
         $this->assertTrue($admin->exists && $comite->exists);
     }
+
+    public function test_l_administrateur_supprime_un_decompte_meme_paye(): void
+    {
+        Storage::fake('local');
+        $moniteur = $this->moniteur();
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $decompte = $this->decompte($moniteur);
+        LigneDecompte::create(['decompte_id' => $decompte->id, 'type' => 'forfait_cours', 'date' => '2026-11-07', 'quantite' => 1, 'taux' => 20, 'montant' => 20]);
+        $decompte->update(['statut' => 'paye', 'envoye_le' => now(), 'paye_le' => now()]);
+
+        // Ni l'auteur ni le comité ne peuvent supprimer un décompte envoyé.
+        Livewire::actingAs($comite)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertDontSee('Supprimer le décompte')->call('supprimerDecompte')->assertForbidden();
+
+        Livewire::actingAs($admin)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertSee('Supprimer le décompte')
+            ->call('supprimerDecompte')
+            ->assertRedirect(route('defraiements.controle'));
+        $this->assertModelMissing($decompte);
+        $this->assertSame(0, LigneDecompte::count());
+    }
 }

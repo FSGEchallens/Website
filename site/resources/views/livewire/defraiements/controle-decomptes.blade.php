@@ -5,6 +5,9 @@
             <div class="actions"><a class="bouton bouton--secondaire" href="{{ route('defraiements.parametres') }}">Tarifs</a></div>
         @endcan
     </div>
+    @if (session('confirmation'))
+        <div class="alerte alerte--succes" role="status">{{ session('confirmation') }}</div>
+    @endif
     <p class="discret">
         Chaque décompte envoyé est validé par un membre du comité (jamais par son auteur),
         puis il est payé par la fonction Caissier-ère du comité. Les décomptes payés sont gardés {{ \App\Models\Decompte::ANNEES_ARCHIVE }} ans.
