@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Administration;
 
+use App\Enums\Role;
 use App\Models\Fonction;
 use App\Models\TacheMessagerie;
 use App\Models\User;
@@ -52,6 +53,11 @@ class Messagerie extends Component
             'membres' => User::orderByRaw('date_sortie is not null')->orderBy('nom')->orderBy('prenom')->get(),
             'comite' => Fonction::duComite()->with('membres')->get(),
             'commissions' => Fonction::commissions()->with('membres')->get(),
+            'listesRoles' => collect(TachesMessagerie::listesParRole())->map(fn (string $role, string $adresse) => [
+                'adresse' => $adresse,
+                'role' => Role::from($role),
+                'membres' => TachesMessagerie::membresDuRole($role),
+            ])->values(),
             // Ce qui attend une action chez VTX : par membre, et par liste (adresse) => personnes ajoutées / retirées.
             'membresEnAttente' => $enAttente->pluck('user_id')->filter()->unique()->all(),
             'listesEnAttente' => $this->listesEnAttente($enAttente),

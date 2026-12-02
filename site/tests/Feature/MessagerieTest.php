@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Livewire\Administration\Messagerie;
+use App\Livewire\Societe\GestionFonctions;
 use App\Models\AffectationFonction;
 use App\Models\Fonction;
 use App\Models\TacheMessagerie;
 use App\Models\User;
+use App\Services\TachesMessagerie;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -91,5 +93,45 @@ class MessagerieTest extends TestCase
         $this->assertSame(['fait', $admin->id], [$tache->statut, $tache->fait_par]);
 
         $page->set('afficherFaites', true)->assertSee('faite le');
+    }
+
+    public function test_listes_par_role_comite_moniteurs_aide(): void
+    {
+        $membre = User::factory()->avecRole(Role::Membre)->create(['email' => 'zoe@gymechallens.ch', 'email_prive' => 'zoe@exemple.ch']);
+        TacheMessagerie::query()->delete();
+
+        // Devient aide-moniteur : ajoutée à aide@.
+        $membre->forceFill(['role' => Role::AideMoniteur])->save();
+        $this->assertSame('Ajouter zoe@gymechallens.ch ('.$membre->nomComplet().') à la liste aide@gymechallens.ch – liste du rôle Aide-moniteur', TacheMessagerie::sole()->description());
+
+        // Devient monitrice : retirée d'aide@, ajoutée à moniteurs@.
+        TacheMessagerie::query()->delete();
+        $membre->forceFill(['role' => Role::Moniteur])->save();
+        $this->assertSame(['retirer_liste:aide@gymechallens.ch', 'ajouter_liste:moniteurs@gymechallens.ch'],
+            TacheMessagerie::orderBy('id')->get()->map(fn ($t) => $t->type.':'.$t->adresse)->all());
+
+        // Nouvelle adresse : remplacée dans moniteurs@ (et dans les listes de ses fonctions).
+        $presidence = Fonction::where('cle', 'presidence')->sole();
+        $presidence->email = 'presidence@gymechallens.ch';
+        $presidence->saveQuietly();
+        AffectationFonction::create(['fonction_id' => $presidence->id, 'user_id' => $membre->id, 'ordre' => 1]);
+        TacheMessagerie::query()->delete();
+        $membre->update(['email' => 'zoe.nouvelle@gymechallens.ch']);
+        $this->assertSame(2, TacheMessagerie::where('adresse', 'moniteurs@gymechallens.ch')->count());
+        $this->assertSame(2, TacheMessagerie::where('adresse', 'presidence@gymechallens.ch')->count());
+
+        // Départ : retirée de moniteurs@.
+        TacheMessagerie::query()->delete();
+        $membre->update(['date_sortie' => '2026-12-31']);
+        $this->assertTrue(TacheMessagerie::where('type', 'retirer_liste')->where('adresse', 'moniteurs@gymechallens.ch')->exists());
+
+        // Les listes s'affichent sur la page « Comité et commissions » (personnes actuelles seulement).
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Hugo', 'nom' => 'Actif']);
+        Livewire::actingAs(User::factory()->avecRole(Role::Comite)->create())->test(GestionFonctions::class)
+            ->assertSee('Listes de distribution par rôle')->assertSee('moniteurs@gymechallens.ch')->assertSee('aide@gymechallens.ch')
+            ->assertSee('Hugo Actif');
+        $this->assertFalse(TachesMessagerie::membresDuRole('moniteur')->contains('id', $membre->id), 'Une personne sortie n’est plus dans la liste.');
+        $this->assertSame('Aide-moniteur', Role::AideMoniteur->libelle());
+        $this->assertTrue($moniteur->aAuMoins(Role::Membre));
     }
 }

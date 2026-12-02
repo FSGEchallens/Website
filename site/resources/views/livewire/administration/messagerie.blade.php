@@ -101,6 +101,44 @@
         </section>
     @endforeach
 
+    {{-- Listes de distribution par rôle (comite@, moniteurs@, aide@) --}}
+    <section class="carte">
+        <h2>Listes par rôle</h2>
+        <p class="discret">Remplies d’après le rôle des membres actuels.</p>
+        <div class="tableau-conteneur">
+            <table>
+                <thead><tr><th>Rôle</th><th>Liste de distribution</th><th>Personnes (e-mail utilisé dans la liste)</th></tr></thead>
+                <tbody>
+                    @foreach ($listesRoles as $liste)
+                        @php
+                            $attente = $listesEnAttente[mb_strtolower($liste['adresse'])] ?? null;
+                        @endphp
+                        <tr wire:key="liste-role-{{ $liste['role']->value }}">
+                            <td data-label="Rôle"><strong>{{ $liste['role']->libelle() }}</strong></td>
+                            <td data-label="Liste">{{ $liste['adresse'] }}</td>
+                            <td data-label="Personnes">
+                                @forelse ($liste['membres'] as $membre)
+                                    <div @class(['en-attente-vtx' => $attente && in_array($membre->id, $attente['ajouts'], true)])>
+                                        {{ $membre->nomComplet() }} <span class="discret">{{ $membre->email ?: $membre->email_prive }}</span>
+                                        @if ($attente && in_array($membre->id, $attente['ajouts'], true)) <span class="taches-vtx__etat">· à ajouter · En attente de validation du Webmaster</span> @endif
+                                    </div>
+                                @empty
+                                    <span class="discret">Personne</span>
+                                @endforelse
+                                @foreach ($attente['retraits'] ?? [] as $retrait)
+                                    <div class="en-attente-vtx">
+                                        <s>{{ $retrait->membre?->nomComplet() }} <span class="discret">{{ $retrait->cible }}</span></s>
+                                        <span class="taches-vtx__etat">· à retirer · En attente de validation du Webmaster</span>
+                                    </div>
+                                @endforeach
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     {{-- 3. Membres : boîtes e-mail société et déviation vers l'e-mail privé --}}
     <section class="carte">
         <h2>Membres</h2>

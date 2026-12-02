@@ -12,6 +12,13 @@ return [
 
     'facebook' => 'https://www.facebook.com/fsgechallens',
 
+    // Listes de distribution remplies d'après le rôle (membres actuels) : rôle => partie avant le @ (domaine ajouté).
+    'listes_par_role' => [
+        'comite' => 'comite',
+        'moniteur' => 'moniteurs',
+        'aide_moniteur' => 'aide',
+    ],
+
     // Adresse qui reçoit les messages du formulaire de contact.
     'email_contact' => env('CONTACT_EMAIL', 'contact@gymechallens.ch'),
 

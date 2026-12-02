@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Societe;
 
+use App\Enums\Role;
 use App\Livewire\Concerns\TrieParGlisser;
 use App\Models\AffectationFonction;
 use App\Models\Fonction;
 use App\Models\User;
+use App\Services\TachesMessagerie;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -187,6 +189,11 @@ class GestionFonctions extends Component
         return view('livewire.societe.gestion-fonctions', [
             'comite' => Fonction::duComite()->with('membres')->get(),
             'commissions' => Fonction::commissions()->with('membres')->get(),
+            'listesRoles' => collect(TachesMessagerie::listesParRole())->map(fn (string $role, string $adresse) => [
+                'adresse' => $adresse,
+                'role' => Role::from($role),
+                'membres' => TachesMessagerie::membresDuRole($role),
+            ])->values(),
             'membres' => User::whereNull('date_sortie')->orderBy('nom')->orderBy('prenom')->get(['id', 'prenom', 'nom']),
             'administrateur' => auth()->user()->estAdministrateur(),
             'domaine' => config('app.domaine_email'),

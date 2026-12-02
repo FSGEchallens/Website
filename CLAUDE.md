@@ -13,7 +13,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
 ### Fonctionnalités voulues
 - Comptes membres avec connexion **2FA**. D'abord par code e-mail ou application d'authentification ; le SMS (payant) en option plus tard.
 - Page profil, avec des coordonnées privées jamais affichées publiquement. Le surnom a été abandonné à la demande du webmaster.
-- **Autorisation unique** par personne, avec une hiérarchie : Membre < Moniteur < Comité < Administrateur (le webmaster). Chaque niveau a les droits des niveaux inférieurs. Elle est attribuée par le webmaster et le comité. Le lien moniteur ↔ cours (principal ou secondaire) sera géré avec les cours. L'affichage du site s'adapte à l'autorisation.
+- **Autorisation unique** par personne, avec une hiérarchie : Membre (= **Aide-moniteur**, mêmes droits, ajouté le 03.12.2026 pour la liste aide@) < Moniteur < Comité < Administrateur (le webmaster). Chaque niveau a les droits des niveaux inférieurs. Elle est attribuée par le webmaster et le comité. Le lien moniteur ↔ cours (principal ou secondaire) sera géré avec les cours. L'affichage du site s'adapte à l'autorisation.
 - **Cours** : saisons, groupes, horaires, salles, moniteurs. Le comité les gère sans passer par le webmaster.
 - **Inscriptions en ligne**, avec les statuts : nouvelle, à l'essai, inscrit, démission, annulé.
   - E-mail de confirmation aux parents et information aux moniteurs.
@@ -223,6 +223,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - e-mail société attribué → créer la boîte avec déviation vers l'e-mail privé (changé → changer l'adresse) ; e-mail privé changé → changer la déviation ;
     - date de sortie → message d'absence tout de suite + suppression de la boîte un mois plus tard (`a_faire_des`) ; date de sortie retirée → ces tâches sont annulées ;
     - affectation à une fonction qui a un e-mail @domaine → ajouter / retirer de la liste ; commission avec e-mail → créer / supprimer la liste.
+    - **Listes par rôle** (`config('site.listes_par_role')` : comite@ = rôle Comité, moniteurs@ = rôle Moniteur, aide@ = rôle Aide-moniteur ; membres actuels seulement, rôle exact) : rôle changé, sortie ou adresse changée → retirer / ajouter (`TachesMessagerie::listesParRole()`, `membresDuRole()`). Une adresse changée est aussi remplacée dans les listes du comité et des commissions. Affichées (lecture seule) sur « Comité et commissions » après les commissions, et sur « E-mails ».
     - Pas de tâche pour les commandes lancées sur le serveur (imports de boîtes existantes) ni pour les adresses hors domaine.
     - Page : tâches en attente en rouge « En attente de validation du Webmaster » jusqu'au clic sur « ✔ Fait » (date et auteur gardés, historique des 100 dernières) ; listes du comité et des commissions (personnes à ajouter / à retirer en rouge) ; membres avec e-mail société (boîte) et privé (déviation).
   - **Aperçu de niveau** (« voir le site comme… ») :

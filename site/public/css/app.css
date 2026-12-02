@@ -986,3 +986,4 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .en-attente-vtx, .en-attente-vtx td { color: var(--rouge) !important; }
 tr.en-attente-vtx td { background: #fdecea; }
 .badge--attente { background: var(--rouge); color: #fff; vertical-align: middle; }
+.badge--aide_moniteur { background: #fff3cd; color: #7a5b00; }

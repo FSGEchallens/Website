@@ -83,6 +83,30 @@
         </div>
     @endforeach
 
+    {{-- Listes de distribution remplies d'après le rôle (lecture seule : le rôle se change dans la fiche membre). --}}
+    <div class="barre titre-fonctions"><h2>Listes de distribution par rôle</h2></div>
+    <p class="discret">Remplies automatiquement avec les membres actuels qui ont ce rôle (le rôle se change dans la fiche membre).</p>
+    <div class="grille fonctions">
+        @foreach ($listesRoles as $liste)
+            <section class="carte fonction" wire:key="liste-{{ $liste['adresse'] }}">
+                <div class="fonction__entete">
+                    <div>
+                        <h3>{{ $liste['role']->libelle() }}</h3>
+                        <div class="discret">{{ $liste['adresse'] }}</div>
+                    </div>
+                    <span class="badge badge--{{ $liste['role']->value }}">{{ $liste['membres']->count() }}</span>
+                </div>
+                <ul class="fonction__membres">
+                    @forelse ($liste['membres'] as $membre)
+                        <li wire:key="liste-{{ $liste['adresse'] }}-{{ $membre->id }}"><span>{{ $membre->prenom }} {{ $membre->nom }}</span></li>
+                    @empty
+                        <li class="discret">Personne pour le moment.</li>
+                    @endforelse
+                </ul>
+            </section>
+        @endforeach
+    </div>
+
     {{-- Fenêtre de l'administrateur : nom de la commission et e-mail de fonction --}}
     @if ($edition !== null && $administrateur)
         <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fonction" x-data x-on:keydown.escape.window="$wire.fermer()">
