@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\AffectationFonction;
 use App\Models\Decompte;
+use App\Models\Fonction;
 use App\Models\Groupe;
 use App\Models\User;
+use App\Services\TachesMessagerie;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Tâches à faire dans l'espace client VTX (boîtes e-mail et listes de distribution).
+        User::created(fn (User $membre) => app(TachesMessagerie::class)->membreEnregistre($membre, nouveau: true));
+        User::updated(fn (User $membre) => app(TachesMessagerie::class)->membreEnregistre($membre, nouveau: false));
+        AffectationFonction::created(fn (AffectationFonction $affectation) => app(TachesMessagerie::class)->affectationCreee($affectation));
+        AffectationFonction::deleted(fn (AffectationFonction $affectation) => app(TachesMessagerie::class)->affectationSupprimee($affectation));
+        Fonction::saved(fn (Fonction $fonction) => app(TachesMessagerie::class)->fonctionEnregistree($fonction));
+        Fonction::deleted(fn (Fonction $fonction) => app(TachesMessagerie::class)->fonctionSupprimee($fonction));
+
         // Dates en français (« 14 septembre 2019 »).
         Carbon::setLocale(config('app.locale'));
 

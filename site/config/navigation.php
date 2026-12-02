@@ -52,6 +52,7 @@ return [
         ]],
         ['titre' => 'Administration', 'liens' => [
             ['libelle' => 'Contrôle des défraiements', 'route' => 'defraiements.controle', 'actif' => 'defraiements.controle', 'role' => 'comite'],
+            ['libelle' => 'E-mails', 'route' => 'messagerie.index', 'actif' => 'messagerie.*', 'role' => 'administrateur'],
             ['libelle' => 'Journal des modifications', 'route' => 'journal.index', 'actif' => 'journal.*', 'role' => 'administrateur'],
         ]],
     ],

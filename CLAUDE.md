@@ -219,6 +219,12 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
     - Le mot de passe n'est jamais conservé, et le n° AVS est affiché masqué.
     - Conservation : `JOURNAL_CONSERVATION_JOURS` (365 par défaut). Nettoyage chaque nuit à 00:00 (heure suisse) par `model:prune` (planificateur).
     - Page `/administration/journal`, réservée à l'administrateur (gate `consulter-journal`).
+  - **E-mails / VTX** (`/administration/messagerie`, menu Administration → « E-mails », composant `Administration\Messagerie`, gate `consulter-journal` = administrateur) : les boîtes e-mail et listes de distribution se gèrent **à la main dans l'espace client VTX**. Table `taches_messagerie` (modèle `TacheMessagerie`, phrases à suivre via `description()`), créées par `App\Services\TachesMessagerie` (événements `User::created/updated`, `AffectationFonction::created/deleted`, `Fonction::saved/deleted` dans `AppServiceProvider`) :
+    - e-mail société attribué → créer la boîte avec déviation vers l'e-mail privé (changé → changer l'adresse) ; e-mail privé changé → changer la déviation ;
+    - date de sortie → message d'absence tout de suite + suppression de la boîte un mois plus tard (`a_faire_des`) ; date de sortie retirée → ces tâches sont annulées ;
+    - affectation à une fonction qui a un e-mail @domaine → ajouter / retirer de la liste ; commission avec e-mail → créer / supprimer la liste.
+    - Pas de tâche pour les commandes lancées sur le serveur (imports de boîtes existantes) ni pour les adresses hors domaine.
+    - Page : tâches en attente en rouge « En attente de validation du Webmaster » jusqu'au clic sur « ✔ Fait » (date et auteur gardés, historique des 100 dernières) ; listes du comité et des commissions (personnes à ajouter / à retirer en rouge) ; membres avec e-mail société (boîte) et privé (déviation).
   - **Aperçu de niveau** (« voir le site comme… ») :
     - Réservé au compte `COMPTE_APERCU_NIVEAUX` (par défaut webmaster@gymechallens.ch), et seulement s'il est administrateur. On l'active en cliquant sur son badge, dans le menu de gauche.
     - Le niveau choisi est gardé en session (`apercu_niveau`), et on ne peut que descendre de niveau.

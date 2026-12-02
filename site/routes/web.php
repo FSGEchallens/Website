@@ -20,6 +20,7 @@ use App\Http\Controllers\PlanHoraireController;
 use App\Http\Controllers\QrCodeVenteController;
 use App\Http\Controllers\StatutsController;
 use App\Livewire\Administration\JournalModifications;
+use App\Livewire\Administration\Messagerie;
 use App\Livewire\Auth\Connexion;
 use App\Livewire\Auth\MotDePasseOublie;
 use App\Livewire\Auth\NouveauMotDePasse;
@@ -189,6 +190,7 @@ Route::middleware(['auth', 'can:gerer-membres'])->group(function () {
 
 // Journal des modifications : administrateur uniquement.
 Route::middleware(['auth', 'can:consulter-journal'])->group(function () {
+    Route::livewire('/administration/messagerie', Messagerie::class)->name('messagerie.index');
     Route::livewire('/administration/journal', JournalModifications::class)->name('journal.index');
     Route::get('/administration/journal/{entree}/fichier/{index}', FichierArchiveController::class)
         ->whereNumber('index')->name('journal.fichier');
