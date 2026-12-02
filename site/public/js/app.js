@@ -445,6 +445,8 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
             }
+
+            renommerFichiersSurs(champ);
         },
     }));
 
@@ -1025,4 +1027,40 @@ function formaterIban(champ) {
     }
     champ.setSelectionRange?.(position, position);
     champ.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+
+/*
+ * Nom de fichier « sûr » avant l'envoi : sans accents, apostrophes, espaces ni caractères spéciaux
+ * (« Capture d'écran 2026.png » => « Capture-d-ecran-2026.png »). Le pare-feu du serveur refuse certains envois
+ * dont le nom contient une apostrophe ; Livewire lit le champ juste après (événement « change »).
+ */
+function nomFichierSur(nom) {
+    const point = nom.lastIndexOf('.');
+    const base = point > 0 ? nom.slice(0, point) : nom;
+    const extension = point > 0 ? nom.slice(point + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const propre = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'fichier';
+
+    return propre.slice(0, 100) + (extension ? '.' + extension : '');
+}
+
+function renommerFichiersSurs(champ) {
+    if (! champ.files || champ.files.length === 0 || typeof DataTransfer === 'undefined') {
+        return;
+    }
+
+    const fichiers = Array.from(champ.files);
+
+    if (fichiers.every((fichier) => fichier.name === nomFichierSur(fichier.name))) {
+        return;
+    }
+
+    try {
+        const transfert = new DataTransfer();
+        fichiers.forEach((fichier) => transfert.items.add(new File([fichier], nomFichierSur(fichier.name), { type: fichier.type, lastModified: fichier.lastModified })));
+        champ.files = transfert.files;
+    } catch (erreur) {
+        // Navigateur trop ancien : le fichier part avec son nom d'origine.
+    }
 }
