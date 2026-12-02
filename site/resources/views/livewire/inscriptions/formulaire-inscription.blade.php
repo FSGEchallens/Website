@@ -157,7 +157,8 @@
                         <label class="case-simple">
                             <input type="checkbox" wire:model="benevolat">
                             <span>Notre société de gym ne peut fonctionner sans l’implication de chacun : je suis prêt·e à donner un coup de main
-                                lors des manifestations du club (soirée, concours…). <span aria-hidden="true">*</span></span>
+                                lors des manifestations du club (soirée, concours…) et pour les ventes (sponsoring, billets de tombola,
+                                fondues, etc.). <span aria-hidden="true">*</span></span>
                         </label>
                         @error('benevolat') <div class="erreur">{{ $message }}</div> @enderror
                     </div>

@@ -6,11 +6,13 @@ use App\Enums\Role;
 use App\Livewire\Inscriptions\FormulaireInscription;
 use App\Mail\ConfirmationInscription;
 use App\Mail\NouvelleInscription;
+use App\Models\Batiment;
 use App\Models\Cours;
 use App\Models\Groupe;
 use App\Models\Inscription;
 use App\Models\Participant;
 use App\Models\Payeur;
+use App\Models\Salle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -108,6 +110,19 @@ class FormulaireInscriptionTest extends TestCase
         // Même enfant, même cours : refusé.
         $this->encoreUnEnfant($page, $cours)->call('envoyer')->assertHasErrors('cours_id');
         $this->assertSame(2, Inscription::count());
+    }
+
+    public function test_choix_du_cours_jour_horaire_et_salle_sans_remarque(): void
+    {
+        $batiment = Batiment::factory()->create();
+        $cc4 = Salle::factory()->for($batiment)->create(['nom' => 'Salle 4', 'acronyme' => 'CC4']);
+        $cours = $this->cours('jeunesse');
+        $cours->update(['jour' => 2, 'heure_debut' => '17:45', 'heure_fin' => '18:45', 'salles' => [$cc4->id], 'remarque' => '<p>COMPLET</p>']);
+
+        Livewire::test(FormulaireInscription::class)
+            ->set('groupe_id', (string) $cours->groupe_id)
+            ->assertSee('Mardi 17:45–18:45 (CC4)')
+            ->assertDontSee('COMPLET');
     }
 
     public function test_parents_enfants_sans_avs(): void

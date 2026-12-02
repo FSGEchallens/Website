@@ -913,3 +913,5 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .choix-oui-non .case-simple { margin-right: 1.5rem; }
 .page-inscription .case-simple { align-items: flex-start; }
 .page-inscription .case-simple input { margin-top: .25rem; }
+.page-inscription form .actions { margin-top: 1.5rem; }
+.page-inscription .grille { margin-bottom: 1.25rem; }

@@ -9,6 +9,7 @@ use App\Models\Groupe;
 use App\Models\Inscription;
 use App\Models\Participant;
 use App\Models\Payeur;
+use App\Models\Salle;
 use App\Models\User;
 use App\Rules\NumeroAvs;
 use App\Services\Altcha;
@@ -19,7 +20,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -223,7 +223,7 @@ class FormulaireInscription extends Component
         $this->envoi = [
             'email' => $inscription->participant->payeur->email,
             'prenom' => $inscription->participant->prenom,
-            'cours' => $this->libelleCours($cours, true),
+            'cours' => $this->libelleCours($cours),
         ];
     }
 
@@ -246,7 +246,7 @@ class FormulaireInscription extends Component
             'groupes' => $this->groupes(),
             'groupe' => $groupe,
             'cours' => $this->coursDuGroupe(),
-            'libelleCours' => fn (Cours $cours) => $this->libelleCours($cours, true),
+            'libelleCours' => fn (Cours $cours) => $this->libelleCours($cours),
             'adulteSeul' => $this->estAdulteSeul(),
             'mineurCoursAdulte' => $groupe?->categorie === 'adulte' && ! $this->estAdulteSeul() && $this->age() !== null,
         ]);
@@ -306,19 +306,24 @@ class FormulaireInscription extends Component
     }
 
     /**
-     * « Mardi 17:45–18:45 », le nom du cours, ou les horaires des sessions ; avec la remarque (ex. COMPLET).
+     * Jour, horaire et salle : « Mardi 17:45–18:45 (CC4) » ; pour un cours à sessions, les sessions jointes par « + ».
+     * La remarque du cours (ex. COMPLET) n'est pas affichée.
      */
-    private function libelleCours(?Cours $cours, bool $avecRemarque = false): string
+    private function libelleCours(?Cours $cours): string
     {
         if ($cours === null) {
             return '';
         }
 
-        $libelle = $cours->nom ?: ($cours->libelleHoraire()
-            ?? $cours->sessions->map(fn ($session) => $session->libelleHoraire())->filter()->implode(' + ')) ?: 'Horaire à venir';
-        $remarque = trim(html_entity_decode(strip_tags((string) $cours->remarque)));
+        $salles = once(fn () => Salle::with('batiment')->get());
+        $avecSalle = fn (?string $horaire, array $idsSalles) => $horaire === null ? null
+            : $horaire.(($acronymes = Salle::acronymesPour($idsSalles, $salles)) ? ' ('.$acronymes.')' : '');
 
-        return $libelle.($avecRemarque && $remarque !== '' ? ' ('.Str::limit($remarque, 40).')' : '');
+        $libelle = $cours->sessions->isNotEmpty()
+            ? $cours->sessions->map(fn ($session) => $avecSalle($session->libelleHoraire(), $session->idsSalles() ?: $cours->idsSalles()))->filter()->implode(' + ')
+            : $avecSalle($cours->libelleHoraire(), $cours->idsSalles());
+
+        return $libelle ?: ($cours->nom ?: 'Horaire à venir');
     }
 
     private function enregistrer(Cours $cours, bool $soi, bool $avecAvs, string $mobileRepresentant, ?string $mobileGymnaste): Inscription
