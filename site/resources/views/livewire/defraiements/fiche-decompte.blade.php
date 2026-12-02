@@ -190,7 +190,7 @@
                     <x-champ nom="iban" libelle="IBAN du compte pour le paiement" requis placeholder="CH93 0076 2011 6238 5295 7" maxlength="42" autocomplete="off"
                              modificateur=".blur" oninput="formaterIban(this)" spellcheck="false"
                              :aide="$ibanValide ? '✔ IBAN valable.' : 'Sur votre carte bancaire ou dans votre e-banking. Vérifié automatiquement.'" />
-                    <x-champ nom="titulaire" libelle="Titulaire du compte" requis maxlength="150" />
+                    <x-champ nom="titulaire" libelle="Titulaire du compte" requis maxlength="150" modificateur=".blur" />
                 </div>
                 <div @class(['champ', 'champ--erreur' => $errors->has('certifie')])>
                     <label class="case-simple">

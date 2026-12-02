@@ -281,4 +281,24 @@ class DefraiementsTest extends TestCase
             ->set('iban', 'ch93 0076 2011 6238 5295 8')->assertHasErrors('iban')->assertDontSee('✔ IBAN valable.')
             ->set('iban', 'ch9300762011623852957')->assertHasNoErrors()->assertSet('iban', self::IBAN)->assertSee('✔ IBAN valable.');
     }
+
+    public function test_l_iban_est_enregistre_des_la_saisie_et_figure_apres_rechargement(): void
+    {
+        $moniteur = $this->moniteur();
+        $decompte = $this->decompte($moniteur);
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->set('iban', 'ch9300762011623852957')
+            ->set('titulaire', 'Léa Monitrice');
+
+        $decompte->refresh();
+        $this->assertSame(['CH9300762011623852957', 'Léa Monitrice', 'ouvert'], [$decompte->iban, $decompte->titulaire_compte, $decompte->statut]);
+
+        // Page rechargée : l'IBAN est toujours là.
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->assertSet('iban', self::IBAN);
+
+        // Un IBAN faux n'est pas enregistré.
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->set('iban', 'CH93 0076 2011 6238 5295 8');
+        $this->assertSame('CH9300762011623852957', $decompte->fresh()->iban);
+    }
 }

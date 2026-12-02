@@ -84,7 +84,8 @@ class FicheDecompte extends Component
     }
 
     /**
-     * IBAN vérifié dès qu'on quitte le champ (format et clé de contrôle), et remis en forme.
+     * IBAN vérifié dès qu'on quitte le champ (format et clé de contrôle), remis en forme et enregistré tout de suite
+     * dans le décompte ouvert (il reste après un rechargement de la page et figure sur le PDF).
      */
     public function updatedIban(): void
     {
@@ -96,6 +97,27 @@ class FicheDecompte extends Component
 
         $this->validateOnly('iban', ['iban' => ['string', 'max:42', new Iban]]);
         $this->iban = (string) Iban::formater($this->iban);
+        $this->enregistrerCompte(['iban' => Iban::nettoyer($this->iban)]);
+    }
+
+    public function updatedTitulaire(): void
+    {
+        $this->resetValidation('titulaire');
+        $this->validateOnly('titulaire', ['titulaire' => ['required', 'string', 'max:150', 'not_regex:/[<>\r\n]/']], [], ['titulaire' => 'titulaire du compte']);
+        $this->enregistrerCompte(['titulaire_compte' => trim($this->titulaire)]);
+    }
+
+    /**
+     * @param  array<string, string>  $valeurs
+     */
+    private function enregistrerCompte(array $valeurs): void
+    {
+        $decompte = $this->decompteModifiable();
+        $decompte->fill($valeurs);
+
+        if ($decompte->isDirty()) {
+            $decompte->save();
+        }
     }
 
     public function ouvrirAjout(): void
