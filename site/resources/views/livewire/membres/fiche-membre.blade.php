@@ -143,5 +143,17 @@
         </section>
     @endif
 
+    {{-- Administrateur : supprimer une fiche sans données liées (ex. doublon). --}}
+    @if ($membre && auth()->user()->estAdministrateur() && $membre->id !== auth()->id())
+        <section class="carte zone-danger">
+            <h2>Supprimer cette fiche</h2>
+            <p class="discret">Seulement pour une fiche créée par erreur (doublon). Un membre qui part reçoit plutôt une date de sortie.
+                La suppression est refusée si la fiche est liée à des données (comité, cours, salaires, notes de frais…).</p>
+            <button type="button" class="bouton bouton--danger" wire:click="supprimerMembre"
+                    wire:confirm="Supprimer définitivement la fiche de {{ $membre->nomComplet() }} ?">Supprimer ce membre</button>
+            @error('suppression') <div class="erreur" role="alert">{{ $message }}</div> @enderror
+        </section>
+    @endif
+
     <p><a href="{{ route('membres.index') }}">← Retour à la liste des membres</a></p>
 </div>

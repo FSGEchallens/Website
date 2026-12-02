@@ -42,7 +42,7 @@ Refaire tout le site gymechallens.ch (actuellement sous WordPress) **pas à pas*
   - Le code passe par GitHub. **Toujours demander l'accord du webmaster avant toute action sur la production.**
 
 ## Règle : jamais de données orphelines (décidée le 02.12.2026)
-- On ne supprime jamais une valeur liée à d'autres données. On la rend **inactive** : un membre qui part reçoit une **date de sortie** (il n'y a pas de suppression de membre), un groupe se **masque** (« Affiché »), un cours devient **inactif**.
+- On ne supprime jamais une valeur liée à d'autres données. On la rend **inactive** : un membre qui part reçoit une **date de sortie** (seul l'administrateur peut supprimer une fiche créée par erreur, ex. un doublon, et seulement sans données liées : `User::donneesLiees()`, bouton « Supprimer ce membre » en bas de la fiche ; ses tâches e-mail en attente sont annulées), un groupe se **masque** (« Affiché »), un cours devient **inactif**.
 - Un groupe cité dans des notes de frais, un cours qui a des inscriptions (même anciennes), une commission qui a encore des personnes, une salle utilisée ou un bâtiment qui a des salles : suppression refusée avec un message.
 - La base le garantit aussi (`restrictOnDelete`, migration `proteger_les_donnees_liees`) : fonctions, salaires, décomptes (auteur, validation, paiement), notes de frais → groupe, inscriptions → cours.
 - À appliquer à chaque nouvelle fonctionnalité.

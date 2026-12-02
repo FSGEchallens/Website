@@ -5,6 +5,7 @@ namespace App\Livewire\Membres;
 use App\Enums\Civilite;
 use App\Enums\Role;
 use App\Livewire\Concerns\GerePhotoMembre;
+use App\Models\TacheMessagerie;
 use App\Models\User;
 use App\Rules\NumeroAvs;
 use App\Services\PhotoMembre;
@@ -219,6 +220,47 @@ class FicheMembre extends Component
     /**
      * Renvoie au membre le lien (valable 7 jours) pour choisir son mot de passe.
      */
+    /**
+     * Supprimer la fiche (administrateur seulement, ex. un doublon créé par erreur) : refusé si des données y sont
+     * liées (règle du site : jamais de données orphelines ; un membre qui part reçoit une date de sortie).
+     */
+    public function supprimerMembre(PhotoMembre $photos): void
+    {
+        abort_unless(auth()->user()->estAdministrateur() && $this->membre !== null, 403);
+        $membre = $this->membre->fresh();
+
+        if ($membre->id === auth()->id()) {
+            $this->addError('suppression', 'Vous ne pouvez pas supprimer votre propre fiche.');
+
+            return;
+        }
+
+        if ($membre->roleReel() === Role::Administrateur && User::where('role', Role::Administrateur->value)->count() <= 1) {
+            $this->addError('suppression', 'Il doit toujours rester au moins un administrateur.');
+
+            return;
+        }
+
+        $liees = $membre->donneesLiees();
+
+        if ($liees !== []) {
+            $this->addError('suppression', 'Cette fiche ne peut pas être supprimée : elle '.implode(', ', $liees).'. Retirez d’abord ces liens, ou donnez-lui plutôt une date de sortie.');
+
+            return;
+        }
+
+        $nom = $membre->nomComplet();
+        DB::transaction(function () use ($membre, $photos): void {
+            // Ses tâches e-mail en attente (ex. « créer la boîte ») n'ont plus lieu d'être.
+            TacheMessagerie::enAttente()->where('user_id', $membre->id)->update(['statut' => 'annulee']);
+            $photos->supprimer($membre);
+            $membre->delete();
+        });
+
+        session()->flash('message', 'La fiche de '.$nom.' a été supprimée.');
+        $this->redirectRoute('membres.index', navigate: false);
+    }
+
     public function envoyerLienMotDePasse(): void
     {
         $this->autoriserModification();

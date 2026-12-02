@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 
@@ -57,6 +58,27 @@ class User extends Authenticatable
             'date_naissance' => 'Date de naissance', 'date_entree' => 'Date d\'entrée', 'date_sortie' => 'Date de sortie',
             'afficher_mobile' => 'Afficher le mobile', 'password' => 'Mot de passe',
         ];
+    }
+
+    /**
+     * Données liées à ce membre (règle du site : jamais de données orphelines). Vide = la fiche peut être supprimée
+     * (ex. un doublon créé par erreur).
+     *
+     * @return array<int, string>
+     */
+    public function donneesLiees(): array
+    {
+        $cours = Cours::all()->filter(fn (Cours $c) => in_array($this->id, $c->idsMoniteurs(), true))->count()
+            + SessionCours::all()->filter(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteurs(), true))->count();
+
+        return array_values(array_filter([
+            $this->fonctions()->exists() ? 'fait partie du comité ou d’une commission' : null,
+            $cours > 0 ? 'moniteur de '.$cours.' cours ou session(s)' : null,
+            SalaireHoraire::where('user_id', $this->id)->exists() ? 'a des salaires horaires' : null,
+            Decompte::where('user_id', $this->id)->orWhere('paye_par', $this->id)->exists() ? 'a des notes de frais' : null,
+            DB::table('validations_decompte')->where('user_id', $this->id)->exists() ? 'a validé des notes de frais' : null,
+            TacheMessagerie::where('fait_par', $this->id)->exists() ? 'a validé des tâches e-mail (VTX)' : null,
+        ]));
     }
 
     /**

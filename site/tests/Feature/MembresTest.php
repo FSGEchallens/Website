@@ -6,6 +6,7 @@ use App\Enums\Civilite;
 use App\Enums\Role;
 use App\Livewire\Membres\FicheMembre;
 use App\Livewire\Membres\ListeMembres;
+use App\Models\Cours;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -355,5 +356,27 @@ class MembresTest extends TestCase
 
         $this->assertStringEndsWith('images/avatars/femme.png', $femme->urlPhoto());
         $this->assertStringEndsWith('images/avatars/homme.png', $homme->urlPhoto());
+    }
+
+    public function test_l_administrateur_supprime_un_doublon_sans_donnees_liees(): void
+    {
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $doublon = User::factory()->create(['prenom' => 'Laurianne', 'nom' => 'Exemple']);
+        $vraie = User::factory()->create(['prenom' => 'Lauriane', 'nom' => 'Exemple']);
+        Cours::factory()->create(['moniteurs' => [$vraie->id]]);
+
+        // Le comité ne voit pas le bouton.
+        Livewire::actingAs(User::factory()->avecRole(Role::Comite)->create())->test(FicheMembre::class, ['membre' => $doublon])
+            ->assertDontSee('Supprimer ce membre')->call('supprimerMembre')->assertForbidden();
+
+        // Liée à un cours : refusé.
+        Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => $vraie])
+            ->call('supprimerMembre')->assertHasErrors('suppression')->assertSee('moniteur de 1 cours');
+        $this->assertModelExists($vraie);
+
+        // Doublon sans rien : supprimé.
+        Livewire::actingAs($admin)->test(FicheMembre::class, ['membre' => $doublon])
+            ->assertSee('Supprimer ce membre')->call('supprimerMembre')->assertRedirect(route('membres.index'));
+        $this->assertModelMissing($doublon);
     }
 }
