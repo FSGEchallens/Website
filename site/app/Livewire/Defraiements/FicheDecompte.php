@@ -11,6 +11,7 @@ use App\Models\Parametre;
 use App\Models\User;
 use App\Rules\Iban;
 use App\Support\TraitementImage;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,7 @@ use Livewire\WithFileUploads;
 /**
  * Fiche d'un décompte de défraiement.
  *
- * - Auteur, tant que le décompte est ouvert : ajoute des lignes (cours donné = heures × salaire horaire,
+ * - Auteur, tant que le décompte est ouvert : ajoute des lignes (cours donné = minutes × salaire horaire valable à la date du cours,
  *   forfait cours / arbitrage, kilomètres × prix du km, frais avec justificatif obligatoire, frais sans justificatif),
  *   en supprime, puis l'envoie (il n'est alors plus modifiable).
  * - Comité : valide (2 personnes différentes, jamais l'auteur) ou renvoie pour correction (avec une note).
@@ -247,7 +248,8 @@ class FicheDecompte extends Component
         // Tarif : celui du moment pour une nouvelle ligne ; une ligne modifiée garde le sien.
         $tarif = fn (float $actuel) => $existante !== null ? (float) $existante->taux : $actuel;
         [$quantite, $taux] = match ($this->type) {
-            'cours' => [(float) $this->minutes, $existante !== null ? (float) $existante->taux : $this->salaireHoraire($decompte)],
+            // Cours donné : salaire horaire valable à la date du cours (aussi quand la ligne est modifiée).
+            'cours' => [(float) $this->minutes, $this->salaireHoraire($decompte, $this->date)],
             'forfait_cours' => [1.0, $tarif(Parametre::nombre('defraiement.forfait_cours', 20))],
             'forfait_arbitrage' => [1.0, $tarif(Parametre::nombre('defraiement.forfait_arbitrage', 30))],
             'km' => [(float) $this->km, $tarif(Parametre::nombre('defraiement.prix_km', 0.7))],
@@ -412,7 +414,7 @@ class FicheDecompte extends Component
             'peutRenvoyer' => in_array($decompte->statut, ['envoye', 'valide'], true) && Gate::allows('gerer-defraiements'),
             'peutPayer' => $decompte->statut === 'valide' && Gate::allows('payer-defraiements'),
             'tarifs' => [
-                'cours' => $decompte->user?->salaire_horaire !== null ? (float) $decompte->user->salaire_horaire : null,
+                'cours' => $this->date !== '' ? $decompte->user?->salaireHoraireAu($this->date) : null,
                 'forfait_cours' => Parametre::nombre('defraiement.forfait_cours', 20),
                 'forfait_arbitrage' => Parametre::nombre('defraiement.forfait_arbitrage', 30),
                 'km' => Parametre::nombre('defraiement.prix_km', 0.7),
@@ -463,15 +465,16 @@ class FicheDecompte extends Component
             ->each(fn (string $adresse) => Mail::to($adresse)->send(new DecompteAValider($decompte)));
     }
 
-    private function salaireHoraire(Decompte $decompte): float
+    private function salaireHoraire(Decompte $decompte, string $date): float
     {
-        $salaire = $decompte->user?->salaire_horaire;
+        $salaire = $decompte->user?->salaireHoraireAu($date);
 
-        if ($salaire === null || (float) $salaire <= 0) {
-            throw ValidationException::withMessages(['minutes' => 'Votre salaire horaire n’est pas encore renseigné : demandez au comité de l’ajouter dans votre fiche.']);
+        if ($salaire === null || $salaire <= 0) {
+            throw ValidationException::withMessages(['minutes' => 'Aucun salaire horaire n’est enregistré pour le '
+                .Carbon::parse($date)->format('d.m.Y').' : demandez au comité de l’ajouter dans votre fiche membre.']);
         }
 
-        return (float) $salaire;
+        return $salaire;
     }
 
     /**

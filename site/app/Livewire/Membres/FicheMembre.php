@@ -5,10 +5,8 @@ namespace App\Livewire\Membres;
 use App\Enums\Civilite;
 use App\Enums\Role;
 use App\Livewire\Concerns\GerePhotoMembre;
-use App\Models\JournalModification;
 use App\Models\User;
 use App\Rules\NumeroAvs;
-use App\Services\Journal;
 use App\Services\PhotoMembre;
 use App\Support\NumeroMobile;
 use App\Validation\ReglesMembre;
@@ -71,15 +69,6 @@ class FicheMembre extends Component
 
     public string $role = '';
 
-    /** Salaire horaire en CHF (vide = non renseigné). */
-    public string $salaire_horaire = '';
-
-    /** Motif obligatoire quand le salaire horaire change ; inscrit au journal des modifications. */
-    public string $motifSalaire = '';
-
-    /** Fenêtre « motif du changement » ouverte. */
-    public bool $demanderMotif = false;
-
     public function mount(?User $membre = null): void
     {
         if ($membre === null || ! $membre->exists) {
@@ -102,18 +91,8 @@ class FicheMembre extends Component
         $this->enEdition = true;
     }
 
-    /**
-     * Ferme la fenêtre du motif sans enregistrer (la fiche reste en modification).
-     */
-    public function annulerMotif(): void
-    {
-        $this->reset('motifSalaire', 'demanderMotif');
-        $this->resetValidation('motifSalaire');
-    }
-
     public function annuler(): void
     {
-        $this->reset('motifSalaire', 'demanderMotif');
         if ($this->membre === null) {
             $this->redirectRoute('membres.index', navigate: false);
 
@@ -141,7 +120,6 @@ class FicheMembre extends Component
             'identifiant_email' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/'],
             'date_entree' => ['nullable', 'date'],
             'date_sortie' => ['nullable', 'date', 'after_or_equal:date_entree'],
-            'salaire_horaire' => ['nullable', 'numeric', 'min:0', 'max:999.99', 'decimal:0,2'],
             ...ReglesMembre::affichage(),
             'role' => ['required', Rule::enum(Role::class)],
             ...$this->reglesPhoto(),
@@ -161,8 +139,6 @@ class FicheMembre extends Component
             'date_naissance' => 'date de naissance',
             'date_entree' => 'date d\'entrée',
             'date_sortie' => 'date de sortie',
-            'salaire_horaire' => 'salaire horaire',
-            'motifSalaire' => 'motif du changement',
             'role' => 'autorisation',
             'photo' => 'photo',
         ];
@@ -211,31 +187,10 @@ class FicheMembre extends Component
         // Si une adresse complète a été collée, on ne garde que la partie avant le @.
         $this->identifiant_email = trim(explode('@', $this->identifiant_email)[0]);
 
-        $this->salaire_horaire = str_replace(',', '.', trim($this->salaire_horaire));
         $donnees = $this->validate();
 
         $role = Role::from($donnees['role']);
         $this->verifierRoleAdministrateur($role);
-
-        // Salaire horaire : enregistré à part, avec un motif obligatoire à chaque changement (inscrit au journal).
-        $salaire = $donnees['salaire_horaire'] === null || $donnees['salaire_horaire'] === '' ? null : number_format((float) $donnees['salaire_horaire'], 2, '.', '');
-        $salaireChange = $salaire !== ($this->membre?->salaire_horaire === null ? null : number_format((float) $this->membre->salaire_horaire, 2, '.', ''));
-        unset($donnees['role'], $donnees['photo'], $donnees['salaire_horaire']);
-
-        if ($salaireChange) {
-            $motif = trim($this->motifSalaire);
-
-            if ($motif === '' || mb_strlen($motif) > 500) {
-                // 1er clic sur « Enregistrer » : la fenêtre s'ouvre ; ensuite, le motif manquant est signalé.
-                if ($this->demanderMotif) {
-                    $this->addError('motifSalaire', $motif === '' ? 'Indiquez le motif du changement.' : 'Le motif ne doit pas dépasser 500 caractères.');
-                }
-
-                $this->demanderMotif = true;
-
-                return;
-            }
-        }
 
         $donnees = ReglesMembre::nettoyer($donnees);
         $donnees['avs'] = NumeroAvs::formater($donnees['avs']);
@@ -251,20 +206,11 @@ class FicheMembre extends Component
         $estNouveau = $this->membre === null;
         $membre = $this->membre ?? new User;
 
-        DB::transaction(function () use ($membre, $donnees, $role, $photos, $salaireChange, $salaire): void {
+        DB::transaction(function () use ($membre, $donnees, $role, $photos): void {
             $membre->fill($donnees)->forceFill(['role' => $role]);
             $membre->save();
             $this->appliquerPhoto($membre, $photos);
-
-            // Entrée séparée dans le journal, avec le motif saisi.
-            if ($salaireChange) {
-                Journal::avecNote('Motif du changement de salaire : '.trim($this->motifSalaire), function () use ($membre, $salaire): void {
-                    $membre->forceFill(['salaire_horaire' => $salaire])->save();
-                });
-            }
         });
-
-        $this->reset('motifSalaire', 'demanderMotif');
 
         $message = $estNouveau
             ? 'Le membre '.$membre->nomComplet().' a été créé.'
@@ -318,7 +264,6 @@ class FicheMembre extends Component
             'date_naissance' => (string) $membre->date_naissance?->toDateString(),
             'date_entree' => (string) $membre->date_entree?->toDateString(),
             'date_sortie' => (string) $membre->date_sortie?->toDateString(),
-            'salaire_horaire' => $membre->salaire_horaire === null ? '' : (string) $membre->salaire_horaire,
             'afficher_mobile' => (bool) $membre->afficher_mobile,
             'role' => ($membre->role ?? Role::Membre)->value,
         ]);
@@ -371,33 +316,6 @@ class FicheMembre extends Component
         }
     }
 
-    /**
-     * Dernier motif de changement du salaire horaire (journal), pour l'infobulle du montant.
-     * Ex. « Dernier motif (29.11.2026, Marie Exemple) : Brevet J+S obtenu ».
-     */
-    private function dernierMotifSalaire(): ?string
-    {
-        if ($this->membre === null) {
-            return null;
-        }
-
-        $prefixe = 'Motif du changement de salaire : ';
-        $entree = JournalModification::with('auteur')
-            ->where('sujet_type', User::class)
-            ->where('sujet_id', $this->membre->id)
-            ->where('note', 'like', $prefixe.'%')
-            ->latest('id')
-            ->first();
-
-        if ($entree === null) {
-            return null;
-        }
-
-        $details = collect([$entree->created_at?->timezone('Europe/Zurich')->format('d.m.Y'), $entree->auteur?->nomComplet()])->filter()->implode(', ');
-
-        return 'Dernier motif'.($details !== '' ? ' ('.$details.')' : '').' : '.mb_substr((string) $entree->note, mb_strlen($prefixe));
-    }
-
     public function render(): View
     {
         return view('livewire.membres.fiche-membre', [
@@ -405,7 +323,6 @@ class FicheMembre extends Component
             'tousLesRoles' => Role::cases(),
             'urlApercu' => $this->urlApercuPhoto($this->membre, Civilite::tryFrom($this->civilite)),
             'aUnePhoto' => $this->aUnePhoto($this->membre),
-            'dernierMotifSalaire' => $this->dernierMotifSalaire(),
             'fonctions' => $this->membre?->fonctions()->get() ?? collect(),
         ])->title($this->membre ? $this->membre->nomComplet() : 'Nouveau membre');
     }

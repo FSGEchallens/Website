@@ -14,6 +14,7 @@ use App\Models\Fonction;
 use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
+use App\Models\SalaireHoraire;
 use App\Models\User;
 use App\Rules\Iban;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,7 +34,9 @@ class DefraiementsTest extends TestCase
     private function moniteur(?float $salaire = 30.0): User
     {
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Léa', 'nom' => 'Monitrice']);
-        $moniteur->forceFill(['salaire_horaire' => $salaire])->save();
+        if ($salaire !== null) {
+            SalaireHoraire::create(['user_id' => $moniteur->id, 'valable_des' => '2020-01-01', 'montant' => $salaire, 'motif' => 'Test']);
+        }
 
         return $moniteur;
     }
@@ -99,7 +102,7 @@ class DefraiementsTest extends TestCase
         $moniteur = $this->moniteur(null);
 
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $this->decompte($moniteur)->id])
-            ->call('ouvrirAjout')->call('choisirType', 'cours')->assertSee('Pas encore renseigné')->set('minutes', '60')->call('ajouter')
+            ->call('ouvrirAjout')->call('choisirType', 'cours')->assertSee('Pas de salaire à cette date')->set('minutes', '60')->call('ajouter')
             ->assertHasErrors('minutes');
     }
 
@@ -334,13 +337,17 @@ class DefraiementsTest extends TestCase
             ->set('justificatif', UploadedFile::fake()->createWithContent('ticket.pdf', '%PDF-1.4 a'))->call('ajouter')->assertHasNoErrors();
         [$cours, $frais] = $decompte->lignes()->get()->all();
 
-        // Le salaire horaire change ensuite : la ligne modifiée garde 30.– / h.
-        $moniteur->forceFill(['salaire_horaire' => 40])->save();
+        // Nouveau salaire dès le 01.12.2026 : le cours du 03.11.2026 garde 30.– / h, même modifié.
+        SalaireHoraire::create(['user_id' => $moniteur->id, 'valable_des' => '2026-12-01', 'montant' => 40, 'motif' => 'Hausse']);
         $page->call('modifierLigne', $cours->id)
             ->assertSet('fenetre', 'saisie')->assertSet('minutes', '60')->assertSee('Modifier : Cours donné')->assertSee('Enregistrer')
             ->set('minutes', '90')->call('ajouter')->assertHasNoErrors()->assertSet('ligneEditee', null);
         $cours->refresh();
         $this->assertSame(['90.00', '30.00', '45.00'], [$cours->quantite, $cours->taux, $cours->montant]);
+
+        // Déplacé au 05.12.2026 : nouveau salaire (40.– / h).
+        $page->call('modifierLigne', $cours->id)->set('date', '2026-12-05')->call('ajouter')->assertHasNoErrors();
+        $this->assertSame(['40.00', '60.00'], [$cours->fresh()->taux, $cours->fresh()->montant]);
 
         // Frais : justificatif gardé si on n'en choisit pas d'autre, remplacé sinon.
         $ancien = $frais->justificatif;

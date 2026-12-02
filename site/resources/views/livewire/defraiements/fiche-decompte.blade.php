@@ -78,7 +78,7 @@
                     <h3 id="titre-ajout">{{ $ligneEditee ? 'Modifier : ' : '' }}{{ $choixTypes[$type][0] ?? 'Ajouter' }} <small class="discret">— {{ $choixTypes[$type][1] ?? '' }}</small></h3>
                     <form wire:submit="ajouter" novalidate>
                         <div class="grille">
-                    <x-champ nom="date" libelle="Date" type="date" requis />
+                    <x-champ nom="date" libelle="Date" type="date" requis :modificateur="$type === 'cours' ? '.live' : ''" />
 
                     @if ($type === 'cours')
                         <div class="champ">
@@ -93,8 +93,8 @@
                         <div class="champ">
                             <label for="champ-salaire">Salaire horaire</label>
                             <input id="champ-salaire" type="text" readonly class="lecture-seule"
-                                   value="{{ $tarifs['cours'] !== null ? $chf($tarifs['cours']) : 'Pas encore renseigné' }}">
-                            <div class="aide">Fixé par le comité dans votre fiche membre.</div>
+                                   value="{{ $tarifs['cours'] !== null ? $chf($tarifs['cours']) : 'Pas de salaire à cette date' }}">
+                            <div class="aide">Salaire valable à la date du cours, fixé par le comité dans votre fiche membre.</div>
                         </div>
                         <x-champ nom="minutes" libelle="Durée (minutes)" requis inputmode="numeric" placeholder="90" />
                     @elseif ($type === 'km')

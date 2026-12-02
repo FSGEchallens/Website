@@ -38,10 +38,6 @@
                     <dt>N° AVS</dt>
                     <dd>{{ $avsMasque ?? '—' }}</dd>
 
-                    @if ($membre->salaire_horaire !== null)
-                        <dt>Salaire horaire</dt>
-                        <dd>CHF {{ $membre->salaire_horaire }} / heure</dd>
-                    @endif
                 </dl>
                 <p class="discret">Ces informations sont gérées par le comité. Si quelque chose est faux, contactez-le.</p>
             </div>
@@ -80,6 +76,12 @@
             </div>
         @endif
     </form>
+
+    @if (\App\Models\SalaireHoraire::where('user_id', $membre->id)->exists())
+        <section class="carte">
+            <livewire:membres.salaires-horaires :membre="$membre" :lecture-seule="true" :key="'mes-salaires'" />
+        </section>
+    @endif
 
     <section class="carte carte--mot-de-passe">
         <h2>Changer mon mot de passe</h2>
