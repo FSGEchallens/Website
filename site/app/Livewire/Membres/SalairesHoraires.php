@@ -10,7 +10,7 @@ use Livewire\Component;
 
 /**
  * Tableau du salaire horaire d'un membre : date de début de validité, montant et motif (obligatoire).
- * Comité et administrateur (selon le droit de modifier la fiche) : ajoutent ou suppriment une ligne.
+ * Comité et administrateur (selon le droit de modifier la fiche) : ajoutent, modifient ou suppriment une ligne.
  * « Mon profil » : le même tableau, en lecture seule. Tout est inscrit au journal.
  */
 class SalairesHoraires extends Component
@@ -22,6 +22,10 @@ class SalairesHoraires extends Component
     public bool $lectureSeule = false;
 
     public bool $ajout = false;
+
+    /** Ligne en cours de modification (null = nouvelle ligne). */
+    #[Locked]
+    public ?int $salaireEdite = null;
 
     public string $valable_des = '';
 
@@ -46,8 +50,21 @@ class SalairesHoraires extends Component
     public function ouvrirAjout(): void
     {
         $this->autoriser();
-        $this->reset('montant', 'motif', 'confirmation');
+        $this->reset('montant', 'motif', 'confirmation', 'salaireEdite');
         $this->valable_des = now()->toDateString();
+        $this->resetValidation();
+        $this->ajout = true;
+    }
+
+    public function modifier(int $id): void
+    {
+        $this->autoriser();
+        $salaire = SalaireHoraire::where('user_id', $this->membreId)->findOrFail($id);
+        $this->salaireEdite = $salaire->id;
+        $this->valable_des = $salaire->valable_des->toDateString();
+        $this->montant = (string) $salaire->montant;
+        $this->motif = $salaire->motif;
+        $this->confirmation = null;
         $this->resetValidation();
         $this->ajout = true;
     }
@@ -55,6 +72,7 @@ class SalairesHoraires extends Component
     public function fermer(): void
     {
         $this->ajout = false;
+        $this->salaireEdite = null;
         $this->resetValidation();
     }
 
@@ -72,21 +90,25 @@ class SalairesHoraires extends Component
         ], ['valable_des' => 'date de début', 'montant' => 'montant', 'motif' => 'motif']);
 
         // Une seule ligne par date de début (comparaison sur le jour).
-        if (SalaireHoraire::where('user_id', $this->membreId)->whereDate('valable_des', $this->valable_des)->exists()) {
+        if (SalaireHoraire::where('user_id', $this->membreId)->whereDate('valable_des', $this->valable_des)
+            ->when($this->salaireEdite, fn ($q) => $q->whereKeyNot($this->salaireEdite))->exists()) {
             $this->addError('valable_des', 'Il y a déjà un salaire qui commence à cette date : supprimez-le d’abord.');
 
             return;
         }
 
-        SalaireHoraire::create([
-            'user_id' => $this->membreId,
+        $salaire = $this->salaireEdite
+            ? SalaireHoraire::where('user_id', $this->membreId)->findOrFail($this->salaireEdite)
+            : new SalaireHoraire(['user_id' => $this->membreId]);
+        $salaire->fill([
             'valable_des' => $this->valable_des,
             'montant' => number_format((float) $this->montant, 2, '.', ''),
             'motif' => trim($this->motif),
-        ]);
+        ])->save();
 
+        $this->confirmation = $this->salaireEdite ? 'Le salaire horaire a été modifié.' : 'Le salaire horaire a été ajouté.';
         $this->ajout = false;
-        $this->confirmation = 'Le salaire horaire a été ajouté.';
+        $this->salaireEdite = null;
     }
 
     public function supprimer(int $id): void

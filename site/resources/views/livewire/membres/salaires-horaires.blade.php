@@ -30,7 +30,8 @@
                             <td data-label="CHF / heure" class="nombre">{{ $salaire->montant }}</td>
                             <td data-label="Motif">{{ $salaire->motif }}</td>
                             @unless ($lectureSeule)
-                                <td>
+                                <td class="actions-ligne">
+                                    <x-bouton-icone icone="crayon" titre="Modifier" wire:click="modifier({{ $salaire->id }})" />
                                     <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $salaire->id }})"
                                                     wire:confirm="Supprimer le salaire valable dès le {{ $salaire->valable_des->format('d.m.Y') }} ?" />
                                 </td>
@@ -45,7 +46,7 @@
     @if ($ajout)
         <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-salaire" x-data x-on:keydown.escape.window="$wire.fermer()">
             <div class="fenetre__boite">
-                <h3 id="titre-salaire">Nouveau salaire horaire</h3>
+                <h3 id="titre-salaire">{{ $salaireEdite ? 'Modifier le salaire horaire' : 'Nouveau salaire horaire' }}</h3>
                 <form wire:submit="ajouter" novalidate>
                     <div class="grille">
                         <x-champ nom="valable_des" libelle="Valable dès le" type="date" requis />

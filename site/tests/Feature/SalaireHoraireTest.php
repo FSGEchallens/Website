@@ -77,4 +77,24 @@ class SalaireHoraireTest extends TestCase
         $autre = User::factory()->create();
         $this->actingAs($autre)->get(route('profil'))->assertOk()->assertDontSee('Salaire horaire');
     }
+
+    public function test_modifier_une_ligne_de_salaire(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $ancien = SalaireHoraire::create(['user_id' => $moniteur->id, 'valable_des' => '2026-01-01', 'montant' => 25, 'motif' => 'Début']);
+        $salaire = SalaireHoraire::create(['user_id' => $moniteur->id, 'valable_des' => '2026-09-01', 'montant' => 28, 'motif' => 'Faute de frappe']);
+
+        Livewire::actingAs($this->comite())->test(SalairesHoraires::class, ['membre' => $moniteur])
+            ->call('modifier', $salaire->id)->assertSee('Modifier le salaire horaire')
+            ->assertSet('montant', '28.00')->assertSet('valable_des', '2026-09-01')
+            // Une autre ligne commence déjà le 01.01.2026 : refusé.
+            ->set('valable_des', '2026-01-01')->call('ajouter')->assertHasErrors('valable_des')
+            ->set('valable_des', '2026-08-15')->set('montant', '29.50')->set('motif', 'Brevet J+S obtenu')->call('ajouter')->assertHasNoErrors()
+            ->assertSee('Le salaire horaire a été modifié.');
+
+        $salaire->refresh();
+        $this->assertSame(['2026-08-15', '29.50', 'Brevet J+S obtenu'], [$salaire->valable_des->toDateString(), $salaire->montant, $salaire->motif]);
+        $this->assertSame(2, SalaireHoraire::count());
+        $this->assertSame('25.00', $ancien->fresh()->montant);
+    }
 }
