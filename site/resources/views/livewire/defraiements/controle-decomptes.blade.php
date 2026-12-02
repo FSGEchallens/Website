@@ -2,12 +2,12 @@
     <div class="barre">
         <h1>Contrôle des défraiements</h1>
         @can('gerer-defraiements')
-            <div class="actions"><a class="bouton bouton--secondaire" href="{{ route('defraiements.parametres') }}">Tarifs et caissier·ère</a></div>
+            <div class="actions"><a class="bouton bouton--secondaire" href="{{ route('defraiements.parametres') }}">Tarifs</a></div>
         @endcan
     </div>
     <p class="discret">
         Chaque décompte envoyé doit être validé par {{ \App\Models\Decompte::VALIDATIONS_REQUISES }} membres du comité
-        (jamais par son auteur), puis il est payé par le/la caissier·ère. Les décomptes payés sont gardés {{ \App\Models\Decompte::ANNEES_ARCHIVE }} ans.
+        (jamais par son auteur), puis il est payé par la fonction Caissier-ère du comité. Les décomptes payés sont gardés {{ \App\Models\Decompte::ANNEES_ARCHIVE }} ans.
     </p>
 
     <div class="champ filtre-statut-decompte">

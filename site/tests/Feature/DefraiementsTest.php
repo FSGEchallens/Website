@@ -7,7 +7,9 @@ use App\Livewire\Defraiements\ControleDecomptes;
 use App\Livewire\Defraiements\FicheDecompte;
 use App\Livewire\Defraiements\MesDecomptes;
 use App\Livewire\Defraiements\ParametresDefraiements;
+use App\Models\AffectationFonction;
 use App\Models\Decompte;
+use App\Models\Fonction;
 use App\Models\Groupe;
 use App\Models\LigneDecompte;
 use App\Models\Parametre;
@@ -128,7 +130,8 @@ class DefraiementsTest extends TestCase
         $comite1 = User::factory()->avecRole(Role::Comite)->create();
         $comite2 = User::factory()->avecRole(Role::Comite)->create();
         $caissiere = User::factory()->avecRole(Role::Membre)->create();
-        Parametre::definir('defraiement.caissier_id', (string) $caissiere->id);
+        // La caissière : affectée à la fonction « Caissier-ère » du comité.
+        AffectationFonction::create(['fonction_id' => Fonction::where('cle', 'caisse')->value('id'), 'user_id' => $caissiere->id, 'ordre' => 1]);
         $decompte = $this->decompte($moniteur);
         LigneDecompte::create(['decompte_id' => $decompte->id, 'type' => 'forfait_cours', 'date' => '2026-11-07', 'quantite' => 1, 'taux' => 20, 'montant' => 20]);
         $decompte->update(['statut' => 'envoye', 'envoye_le' => now(), 'iban' => 'CH9300762011623852957', 'titulaire_compte' => 'Léa Monitrice']);

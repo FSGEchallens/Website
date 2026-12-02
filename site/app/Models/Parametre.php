@@ -20,7 +20,6 @@ class Parametre extends Model
         'defraiement.forfait_cours' => 'Forfait par jour de cours (CHF)',
         'defraiement.forfait_arbitrage' => 'Forfait par jour d’arbitrage (CHF)',
         'defraiement.prix_km' => 'Prix du kilomètre (CHF)',
-        'defraiement.caissier_id' => 'Caissier·ère (paie les décomptes)',
     ];
 
     public static function valeur(string $cle, ?string $parDefaut = null): ?string

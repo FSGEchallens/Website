@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\Decompte;
 use App\Models\Groupe;
-use App\Models\Parametre;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -59,10 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Groupes, cours et sessions : comité et administrateur.
         Gate::define('supprimer-inscription', fn (User $user) => $user->estAdministrateur());
-        // Défraiements : chacun gère ses décomptes ; le comité configure et contrôle ; le/la caissier·ère paie.
+        // Défraiements : chacun gère ses décomptes ; le comité configure et contrôle ; paie : les personnes de la
+        // fonction « Caissier-ère » du comité (page « Comité et commissions »), ou l'administrateur.
         Gate::define('gerer-defraiements', fn (User $user) => $user->aAuMoins(Role::Comite));
         Gate::define('payer-defraiements', fn (User $user) => $user->estAdministrateur()
-            || (string) $user->id === (string) Parametre::valeur('defraiement.caissier_id'));
+            || $user->fonctions()->where('cle', 'caisse')->exists());
         Gate::define('controler-defraiements', fn (User $user) => Gate::forUser($user)->any(['gerer-defraiements', 'payer-defraiements']));
         Gate::define('voir-decompte', fn (User $user, Decompte $decompte) => $decompte->user_id === $user->id
             || Gate::forUser($user)->allows('controler-defraiements'));
