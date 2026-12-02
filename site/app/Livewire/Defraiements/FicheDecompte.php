@@ -62,6 +62,11 @@ class FicheDecompte extends Component
 
     public string $note = '';
 
+    /** Modification du titre (auteur, tant que le décompte n'est pas envoyé). */
+    public bool $editionTitre = false;
+
+    public string $titre = '';
+
     /** Compte pour le paiement, demandé à l'envoi (pré-rempli avec celui du décompte précédent). */
     public string $iban = '';
 
@@ -118,6 +123,29 @@ class FicheDecompte extends Component
         if ($decompte->isDirty()) {
             $decompte->save();
         }
+    }
+
+    public function modifierTitre(): void
+    {
+        $this->titre = $this->decompteModifiable()->titre;
+        $this->resetValidation('titre');
+        $this->editionTitre = true;
+    }
+
+    public function enregistrerTitre(): void
+    {
+        $decompte = $this->decompteModifiable();
+        $this->validate(['titre' => ['required', 'string', 'max:150']], ['titre.required' => 'Indiquez un titre.'], ['titre' => 'titre']);
+
+        $decompte->update(['titre' => trim($this->titre)]);
+        $this->editionTitre = false;
+        $this->confirmation = 'Le titre a été modifié.';
+    }
+
+    public function annulerTitre(): void
+    {
+        $this->editionTitre = false;
+        $this->resetValidation('titre');
     }
 
     public function ouvrirAjout(): void

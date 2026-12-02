@@ -4,7 +4,21 @@
     </p>
 
     <div class="barre">
-        <h1>{{ $decompte->titre }}</h1>
+        @if ($editionTitre)
+            <form wire:submit="enregistrerTitre" class="titre-decompte" novalidate x-data x-on:keydown.escape="$wire.annulerTitre()">
+                <input type="text" wire:model="titre" maxlength="150" aria-label="Titre du décompte" autofocus>
+                <button type="submit" class="bouton bouton--petit">OK</button>
+                <button type="button" class="lien" wire:click="annulerTitre">Annuler</button>
+                @error('titre') <div class="erreur">{{ $message }}</div> @enderror
+            </form>
+        @else
+            <h1>
+                {{ $decompte->titre }}
+                @if ($modifiable)
+                    <button type="button" class="lien titre-decompte__modifier" wire:click="modifierTitre" title="Modifier le titre">✎ Modifier</button>
+                @endif
+            </h1>
+        @endif
         <div class="actions">
             <span class="badge badge--decompte-{{ $decompte->statut }}">{{ $decompte->libelleStatut() }}</span>
             <a class="bouton bouton--secondaire bouton--petit" href="{{ route('defraiements.pdf', $decompte) }}" target="_blank">PDF (avec justificatifs)</a>

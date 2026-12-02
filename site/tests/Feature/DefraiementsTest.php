@@ -303,4 +303,20 @@ class DefraiementsTest extends TestCase
         Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])->set('iban', 'CH93 0076 2011 6238 5295 8');
         $this->assertSame('CH9300762011623852957', $decompte->fresh()->iban);
     }
+
+    public function test_modifier_le_titre_tant_que_le_decompte_n_est_pas_envoye(): void
+    {
+        $moniteur = $this->moniteur();
+        $decompte = $this->decompte($moniteur);
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->call('modifierTitre')->assertSet('titre', 'Défraiements test')
+            ->set('titre', '')->call('enregistrerTitre')->assertHasErrors('titre')
+            ->set('titre', 'Défraiements automne 2026')->call('enregistrerTitre')->assertHasNoErrors()->assertSet('editionTitre', false);
+        $this->assertSame('Défraiements automne 2026', $decompte->fresh()->titre);
+
+        $decompte->update(['statut' => 'envoye', 'envoye_le' => now()]);
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $decompte->id])
+            ->assertDontSee('✎ Modifier')->call('modifierTitre')->assertForbidden();
+    }
 }

@@ -934,3 +934,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .choix-ligne-decompte__bouton:hover, .choix-ligne-decompte__bouton:focus-visible { background: #f6f9f2; border-color: var(--vert-fonce); }
 .page-decompte .fenetre .grille { margin-bottom: 1rem; }
 .page-decompte form .actions { margin-top: 1.25rem; }
+.titre-decompte { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex: 1 1 24rem; }
+.titre-decompte input { flex: 1 1 18rem; padding: .45rem .6rem; font: inherit; font-size: 1.3rem; border: 1px solid #ccc; border-radius: 4px; }
+.titre-decompte .erreur { flex-basis: 100%; }
+.titre-decompte__modifier { font-size: .9rem; font-weight: normal; margin-left: .5rem; }
