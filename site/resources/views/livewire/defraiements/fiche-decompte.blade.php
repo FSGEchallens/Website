@@ -8,6 +8,10 @@
         <div class="actions">
             <span class="badge badge--decompte-{{ $decompte->statut }}">{{ $decompte->libelleStatut() }}</span>
             <a class="bouton bouton--secondaire bouton--petit" href="{{ route('defraiements.pdf', $decompte) }}" target="_blank">PDF (avec justificatifs)</a>
+            @if ($modifiable)
+                <button type="button" class="bouton bouton--danger bouton--petit" wire:click="supprimerDecompte"
+                        wire:confirm="Supprimer définitivement ce décompte et toutes ses lignes ?">Supprimer le décompte</button>
+            @endif
         </div>
     </div>
     <p class="discret">

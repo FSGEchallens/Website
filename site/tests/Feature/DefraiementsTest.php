@@ -243,4 +243,29 @@ class DefraiementsTest extends TestCase
         $this->assertSame(5, (new Fpdi)->setSourceFile($chemin));
         unlink($chemin);
     }
+
+    public function test_supprimer_un_decompte_tant_qu_il_n_est_pas_envoye(): void
+    {
+        Storage::fake('local');
+        $moniteur = $this->moniteur();
+        $ouvert = $this->decompte($moniteur);
+        LigneDecompte::create(['decompte_id' => $ouvert->id, 'type' => 'forfait_cours', 'date' => '2026-11-07', 'quantite' => 1, 'taux' => 20, 'montant' => 20]);
+        Storage::disk('local')->put($ouvert->dossier().'/ticket.jpg', 'x');
+
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $ouvert->id])
+            ->assertSee('Supprimer le décompte')
+            ->call('supprimerDecompte')
+            ->assertRedirect(route('defraiements.index'));
+        $this->assertModelMissing($ouvert);
+        $this->assertSame(0, LigneDecompte::count());
+        Storage::disk('local')->assertMissing($ouvert->dossier().'/ticket.jpg');
+
+        // Envoyé : plus supprimable, ni par l'auteur ni par un autre.
+        $envoye = $this->decompte($moniteur);
+        $envoye->update(['statut' => 'envoye', 'envoye_le' => now()]);
+        Livewire::actingAs($moniteur)->test(FicheDecompte::class, ['decompte' => $envoye->id])
+            ->assertDontSee('Supprimer le décompte')
+            ->call('supprimerDecompte')->assertForbidden();
+        $this->assertModelExists($envoye);
+    }
 }

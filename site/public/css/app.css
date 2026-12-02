@@ -928,3 +928,4 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .badge--decompte-paye { background: #eeeeee; color: #555; }
 .renvoi-decompte { margin-top: 1rem; }
 .filtre-statut-decompte { max-width: 22rem; }
+.formulaire-en-ligne .actions { margin-top: 1rem; }

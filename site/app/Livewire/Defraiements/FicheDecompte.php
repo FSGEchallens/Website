@@ -157,6 +157,30 @@ class FicheDecompte extends Component
         $this->confirmation = 'La ligne a été supprimée.';
     }
 
+    /**
+     * Supprimer tout le décompte (auteur, tant qu'il n'est pas envoyé au comité). Les justificatifs sont archivés
+     * dans le journal avant d'être effacés.
+     */
+    public function supprimerDecompte(): void
+    {
+        $decompte = $this->decompteModifiable();
+
+        DB::transaction(function () use ($decompte): void {
+            foreach ($decompte->lignes as $ligne) {
+                if ($ligne->justificatif) {
+                    $ligne->archiverFichier('justificatif', Decompte::DISQUE, $ligne->justificatif);
+                }
+                $ligne->delete();
+            }
+
+            $decompte->delete();
+        });
+
+        Storage::disk(Decompte::DISQUE)->deleteDirectory($decompte->dossier());
+        session()->flash('confirmation', 'Le décompte « '.$decompte->titre.' » a été supprimé.');
+        $this->redirectRoute('defraiements.index');
+    }
+
     public function envoyer(): void
     {
         $decompte = $this->decompteModifiable();

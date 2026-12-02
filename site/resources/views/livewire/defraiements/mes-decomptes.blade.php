@@ -5,6 +5,9 @@
         pendant plusieurs mois ; à la fin de la période, envoyez-le au comité. Il est ensuite contrôlé par deux membres
         du comité, puis payé.
     </p>
+    @if (session('confirmation'))
+        <div class="alerte alerte--succes" role="status">{{ session('confirmation') }}</div>
+    @endif
     <div class="alerte alerte--info">Conservez tous les justificatifs originaux jusqu’au paiement.</div>
 
     <section class="carte">
