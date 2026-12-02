@@ -963,3 +963,8 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .fonction__ajout select { flex: 1 1 auto; min-width: 0; padding: .35rem .4rem; font: inherit; border: 1px solid #ccc; border-radius: 4px; }
 .titre-commissions { margin: 2.5rem 0 .5rem; color: var(--vert-fonce); }
 .commission h3 { margin: 1.2rem 0 .6rem; color: var(--vert-fonce); text-transform: uppercase; font-size: .95rem; letter-spacing: .03em; }
+/* Cartes des fonctions : les boutons passent sous le titre quand la place manque (sans déborder de la carte). */
+.fonction__entete { flex-wrap: wrap; }
+.fonction__entete > div { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.fonction__entete .actions-ligne { flex: 0 0 auto; margin-left: auto; }
+.fonction__membres .actions-ligne { flex: 0 0 auto; }
