@@ -422,4 +422,25 @@ class DefraiementsTest extends TestCase
         $this->assertModelMissing($decompte);
         $this->assertSame(0, LigneDecompte::count());
     }
+
+    public function test_croix_de_suppression_dans_les_listes(): void
+    {
+        $moniteur = $this->moniteur();
+        $admin = User::factory()->avecRole(Role::Administrateur)->create();
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $valide = $this->decompte($moniteur);
+        $valide->update(['statut' => 'valide', 'envoye_le' => now()]);
+        $ouvert = $this->decompte($moniteur);
+
+        // Contrôle : la croix seulement pour l'administrateur.
+        Livewire::actingAs($comite)->test(ControleDecomptes::class)->assertDontSee('title="Supprimer"', false)
+            ->call('supprimer', $valide->id)->assertForbidden();
+        Livewire::actingAs($admin)->test(ControleDecomptes::class)->assertSee('title="Supprimer"', false)
+            ->call('supprimer', $valide->id)->assertSee('a été supprimé');
+        $this->assertModelMissing($valide);
+
+        // Mes défraiements : l'auteur supprime un décompte encore ouvert.
+        Livewire::actingAs($moniteur)->test(MesDecomptes::class)->call('supprimer', $ouvert->id);
+        $this->assertModelMissing($ouvert);
+    }
 }

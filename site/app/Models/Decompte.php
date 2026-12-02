@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -96,6 +97,33 @@ class Decompte extends Model
     public function total(): float
     {
         return round((float) $this->lignes->sum('montant'), 2);
+    }
+
+    /**
+     * L'auteur peut supprimer son décompte tant qu'il n'est pas envoyé ; l'administrateur à tout moment.
+     */
+    public function peutEtreSupprimePar(User $user): bool
+    {
+        return $user->estAdministrateur() || ($this->estOuvert() && $this->user_id === $user->id);
+    }
+
+    /**
+     * Supprime le décompte, ses lignes et ses justificatifs (archivés dans le journal avant d'être effacés).
+     */
+    public function supprimerAvecJustificatifs(): void
+    {
+        DB::transaction(function (): void {
+            foreach ($this->lignes as $ligne) {
+                if ($ligne->justificatif) {
+                    $ligne->archiverFichier('justificatif', self::DISQUE, $ligne->justificatif);
+                }
+                $ligne->delete();
+            }
+
+            $this->delete();
+        });
+
+        Storage::disk(self::DISQUE)->deleteDirectory($this->dossier());
     }
 
     public function dossier(): string

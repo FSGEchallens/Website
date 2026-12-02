@@ -308,21 +308,10 @@ class FicheDecompte extends Component
      */
     public function supprimerDecompte(): void
     {
-        // L'auteur tant que le décompte n'est pas envoyé ; l'administrateur à tout moment (ex. décomptes de test).
-        $decompte = auth()->user()->estAdministrateur() ? $this->decompte() : $this->decompteModifiable();
+        $decompte = $this->decompte();
+        abort_unless($decompte->peutEtreSupprimePar(auth()->user()), 403);
 
-        DB::transaction(function () use ($decompte): void {
-            foreach ($decompte->lignes as $ligne) {
-                if ($ligne->justificatif) {
-                    $ligne->archiverFichier('justificatif', Decompte::DISQUE, $ligne->justificatif);
-                }
-                $ligne->delete();
-            }
-
-            $decompte->delete();
-        });
-
-        Storage::disk(Decompte::DISQUE)->deleteDirectory($decompte->dossier());
+        $decompte->supprimerAvecJustificatifs();
         session()->flash('confirmation', 'Le décompte « '.$decompte->titre.' » a été supprimé.');
         $this->redirectRoute($decompte->user_id === auth()->id() ? 'defraiements.index' : 'defraiements.controle');
     }

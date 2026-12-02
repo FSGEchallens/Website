@@ -15,12 +15,26 @@ use Livewire\Component;
 #[Title('Contrôle des défraiements')]
 class ControleDecomptes extends Component
 {
+    public ?string $confirmation = null;
+
     #[Url(as: 'statut')]
     public string $filtre = 'a_traiter';
 
     public function mount(): void
     {
         $this->authorize('controler-defraiements');
+    }
+
+    /**
+     * Croix dans la liste : l'auteur tant que le décompte n'est pas envoyé, l'administrateur à tout moment.
+     */
+    public function supprimer(int $id): void
+    {
+        $decompte = Decompte::findOrFail($id);
+        abort_unless($decompte->peutEtreSupprimePar(auth()->user()), 403);
+
+        $decompte->supprimerAvecJustificatifs();
+        $this->confirmation = 'Le décompte « '.$decompte->titre.' » a été supprimé.';
     }
 
     public function render(): View

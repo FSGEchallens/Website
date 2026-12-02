@@ -5,8 +5,8 @@
             <div class="actions"><a class="bouton bouton--secondaire" href="{{ route('defraiements.parametres') }}">Tarifs</a></div>
         @endcan
     </div>
-    @if (session('confirmation'))
-        <div class="alerte alerte--succes" role="status">{{ session('confirmation') }}</div>
+    @if (session('confirmation') || $confirmation)
+        <div class="alerte alerte--succes" role="status">{{ $confirmation ?? session('confirmation') }}</div>
     @endif
     <p class="discret">
         Chaque décompte envoyé est validé par un membre du comité (jamais par son auteur),
@@ -39,7 +39,15 @@
                             <td data-label="Validé par">{{ $decompte->validateurs->map->nomComplet()->implode(', ') ?: '—' }}</td>
                             <td data-label="Total" class="nombre">{{ \App\Livewire\Defraiements\FicheDecompte::chf($decompte->total()) }}</td>
                             <td data-label="Envoyé le">{{ $decompte->envoye_le?->timezone('Europe/Zurich')->format('d.m.Y') ?? '—' }}</td>
-                            <td><x-apercu-pdf :url="route('defraiements.pdf', $decompte)" :titre="'Décompte n° '.$decompte->id.' – '.$decompte->titre" /></td>
+                            <td>
+                                <span class="actions-ligne">
+                                    <x-apercu-pdf :url="route('defraiements.pdf', $decompte)" :titre="'Décompte n° '.$decompte->id.' – '.$decompte->titre" />
+                                    @if ($decompte->peutEtreSupprimePar(auth()->user()))
+                                        <x-bouton-icone icone="croix" titre="Supprimer" danger wire:click="supprimer({{ $decompte->id }})"
+                                                        wire:confirm="Supprimer définitivement le décompte « {{ $decompte->titre }} » ({{ $decompte->libelleStatut() }}) et toutes ses lignes ?" />
+                                    @endif
+                                </span>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>

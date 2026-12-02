@@ -13,6 +13,8 @@ use Livewire\Component;
 #[Title('Mes défraiements')]
 class MesDecomptes extends Component
 {
+    public ?string $confirmation = null;
+
     public string $titre = '';
 
     public function mount(): void
@@ -27,6 +29,18 @@ class MesDecomptes extends Component
         $decompte = Decompte::create(['user_id' => auth()->id(), 'titre' => trim($this->titre), 'statut' => 'ouvert']);
 
         $this->redirectRoute('defraiements.fiche', $decompte);
+    }
+
+    /**
+     * Croix dans la liste : l'auteur tant que le décompte n'est pas envoyé, l'administrateur à tout moment.
+     */
+    public function supprimer(int $id): void
+    {
+        $decompte = Decompte::findOrFail($id);
+        abort_unless($decompte->peutEtreSupprimePar(auth()->user()), 403);
+
+        $decompte->supprimerAvecJustificatifs();
+        $this->confirmation = 'Le décompte « '.$decompte->titre.' » a été supprimé.';
     }
 
     public function render(): View
