@@ -50,19 +50,22 @@
             <section class="carte">
                 <h2>Société</h2>
                 <div class="grille grille--societe">
-                    <div @class(['champ', 'champ--erreur' => $errors->has('identifiant_email')])>
-                        <label for="champ-identifiant_email">E-mail société</label>
-                        <div class="groupe-email">
-                            <input id="champ-identifiant_email" type="text" wire:model="identifiant_email"
-                                   placeholder="prenom.nom" autocomplete="off" autocapitalize="none" spellcheck="false">
-                            <span class="groupe-email__domaine">{{ '@'.\App\Livewire\Membres\FicheMembre::domaineEmail() }}</span>
-                        </div>
+                    <div @class(['champ', 'champ--erreur' => $errors->has('login')])>
+                        <label for="champ-login">Login</label>
+                        <input id="champ-login" type="text" wire:model="login" placeholder="prenom.nom"
+                               autocomplete="off" autocapitalize="none" spellcheck="false"
+                               x-on:input="$el.value = $el.value.toLowerCase()">
+                        <div class="aide">Sert à se connecter. Sans login, le membre ne peut pas se connecter.</div>
+                        @error('login') <div class="erreur">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="champ">
+                        <label class="case"><input type="checkbox" wire:model="email_societe"> E-mail de société</label>
+                        <input type="text" readonly class="lecture-seule" x-show="$wire.email_societe" aria-label="E-mail de société"
+                               x-bind:value="(($wire.login || 'login').split('@')[0].trim().toLowerCase()) + '{{ '@'.\App\Livewire\Membres\FicheMembre::domaineEmail() }}'">
                         @if ($emailHorsDomaine)
-                            <div class="aide">Adresse actuelle : <strong>{{ $emailHorsDomaine }}</strong>. Elle est conservée tant que vous ne saisissez pas d'identifiant {{ '@'.\App\Livewire\Membres\FicheMembre::domaineEmail() }}.</div>
-                        @else
-                            <div class="aide">Sert d'identifiant de connexion. Sans e-mail société, le membre ne peut pas se connecter.</div>
+                            <div class="aide" x-show="! $wire.email_societe">Adresse actuelle : <strong>{{ $emailHorsDomaine }}</strong>. Elle est conservée tant que la case n’est pas cochée.</div>
                         @endif
-                        @error('identifiant_email') <div class="erreur">{{ $message }}</div> @enderror
+                        <div class="aide" x-show="! $wire.email_societe">Sans e-mail de société, les e-mails du site (code de connexion…) partent à l’e-mail privé.</div>
                     </div>
                     <x-champ nom="date_entree" libelle="Date d'entrée" type="date" />
                     <x-champ nom="date_sortie" libelle="Date de sortie" type="date" aide="Laisser vide tant que la personne est membre." />
@@ -133,7 +136,7 @@
         @endcan
     @endif
 
-    @if ($membre?->email)
+    @if ($membre?->login)
         <section class="carte">
             <h2>Compte de connexion</h2>
             <p class="discret">
@@ -141,7 +144,7 @@
                 · Dernière connexion : {{ $membre->derniere_connexion_le?->format('d.m.Y à H:i') ?? 'jamais' }}
             </p>
             <button type="button" class="bouton bouton--secondaire" wire:click="envoyerLienMotDePasse"
-                    wire:confirm="Envoyer à {{ $membre->email }} un lien pour choisir son mot de passe ?">
+                    wire:confirm="Envoyer à {{ $membre->routeNotificationForMail() }} un lien pour choisir son mot de passe ?">
                 Envoyer un lien pour choisir le mot de passe
             </button>
         </section>

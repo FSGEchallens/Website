@@ -92,7 +92,7 @@ class MembresTest extends TestCase
             ->assertSet('enEdition', true)
             ->set('npa', '1040')
             ->set('localite', 'Echallens')
-            ->set('identifiant_email', 'Julie.Exemple')
+            ->set('login', 'Julie.Exemple')->set('email_societe', true)
             ->set('avs', '7561234567897')
             ->set('date_naissance', '1990-05-12')
             ->set('afficher_mobile', true)
@@ -221,7 +221,7 @@ class MembresTest extends TestCase
     public function test_e_mail_societe_saisi_sans_le_domaine(): void
     {
         $this->nouveauMembre()
-            ->set('identifiant_email', 'Anne.Rochat@autre-domaine.ch')
+            ->set('login', 'Anne.Rochat@autre-domaine.ch')->set('email_societe', true)
             ->call('enregistrer')
             ->assertHasNoErrors();
 
@@ -233,14 +233,14 @@ class MembresTest extends TestCase
         User::factory()->create(['email' => 'pris@gymechallens.ch']);
 
         $this->nouveauMembre()
-            ->set('identifiant_email', 'pris')
+            ->set('login', 'pris')->set('email_societe', true)
             ->call('enregistrer')
-            ->assertHasErrors('identifiant_email');
+            ->assertHasErrors('login');
 
         $this->nouveauMembre()
-            ->set('identifiant_email', 'éric durand')
+            ->set('login', 'éric durand')
             ->call('enregistrer')
-            ->assertHasErrors(['identifiant_email' => 'regex']);
+            ->assertHasErrors(['login' => 'regex']);
     }
 
     public function test_une_fiche_affiche_seulement_l_identifiant(): void
@@ -248,7 +248,8 @@ class MembresTest extends TestCase
         $membre = User::factory()->create(['email' => 'aline.rochat@gymechallens.ch']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->assertSet('identifiant_email', 'aline.rochat')
+            ->assertSet('login', 'aline.rochat')
+            ->assertSet('email_societe', true)
             ->assertSee('@gymechallens.ch');
     }
 
@@ -257,7 +258,7 @@ class MembresTest extends TestCase
         $membre = User::factory()->create(['email' => 'jennifer@gmail.com']);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre])
-            ->assertSet('identifiant_email', '')
+            ->assertSet('email_societe', false)
             ->assertSee('jennifer@gmail.com')
             ->set('localite', 'Echallens')
             ->call('enregistrer')
@@ -266,7 +267,7 @@ class MembresTest extends TestCase
         $this->assertSame('jennifer@gmail.com', $membre->fresh()->email);
 
         Livewire::test(FicheMembre::class, ['membre' => $membre->fresh()])
-            ->set('identifiant_email', 'jennifer.elese')
+            ->set('login', 'jennifer.elese')->set('email_societe', true)
             ->call('enregistrer')
             ->assertHasNoErrors();
 

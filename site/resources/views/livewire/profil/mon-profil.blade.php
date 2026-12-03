@@ -20,8 +20,11 @@
                     <dt>Nom</dt>
                     <dd>{{ $membre->civilite?->libelle() }} {{ $membre->nomComplet() }}</dd>
 
+                    <dt>Login</dt>
+                    <dd>{{ $membre->login ?? '—' }}</dd>
+
                     <dt>E-mail société</dt>
-                    <dd>{{ $membre->email }}</dd>
+                    <dd>{{ $membre->email ?? '—' }}</dd>
 
                     <dt>Autorisation</dt>
                     <dd>

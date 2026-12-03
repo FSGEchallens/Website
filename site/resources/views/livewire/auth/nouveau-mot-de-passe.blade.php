@@ -8,8 +8,8 @@
 
     <form wire:submit="enregistrer" novalidate>
         <div class="champ">
-            <label for="champ-email">E-mail société</label>
-            <input id="champ-email" type="email" value="{{ $email }}" autocomplete="username" readonly class="lecture-seule">
+            <label for="champ-login">Login</label>
+            <input id="champ-login" type="text" value="{{ $login }}" autocomplete="username" readonly class="lecture-seule">
         </div>
 
         <x-nouveau-mot-de-passe autofocus />

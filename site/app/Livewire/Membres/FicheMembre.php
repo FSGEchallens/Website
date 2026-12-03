@@ -51,10 +51,13 @@ class FicheMembre extends Component
 
     public string $email_prive = '';
 
-    /** Partie avant le @ de l'e-mail société (le domaine est ajouté automatiquement). */
-    public string $identifiant_email = '';
+    /** Identifiant de connexion (ex. prenom.nom). */
+    public string $login = '';
 
-    /** Ancienne adresse société qui n'est pas @gymechallens.ch : conservée tant qu'aucun identifiant n'est saisi. */
+    /** Case « E-mail de société » : l'adresse est alors login@gymechallens.ch. */
+    public bool $email_societe = false;
+
+    /** Ancienne adresse société qui n'est pas @gymechallens.ch : conservée tant que la case n'est pas cochée. */
     #[Locked]
     public ?string $emailHorsDomaine = null;
 
@@ -108,7 +111,9 @@ class FicheMembre extends Component
             ...ReglesMembre::coordonnees(),
             'avs' => ['nullable', 'string', new NumeroAvs],
             'date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'identifiant_email' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/'],
+            'login' => ['nullable', 'required_if_accepted:email_societe', 'string', 'max:64', 'regex:/^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/',
+                Rule::unique('users', 'login')->ignore($this->membre?->getKey())],
+            'email_societe' => ['boolean'],
             'date_entree' => ['nullable', 'date'],
             'date_sortie' => ['nullable', 'date', 'after_or_equal:date_entree'],
             ...ReglesMembre::affichage(),
@@ -125,7 +130,7 @@ class FicheMembre extends Component
         return [
             ...ReglesMembre::attributs(),
             'civilite' => 'titre',
-            'identifiant_email' => 'e-mail société',
+            'login' => 'login',
             'avs' => 'n° AVS',
             'date_naissance' => 'date de naissance',
             'date_entree' => 'date d\'entrée',
@@ -145,7 +150,9 @@ class FicheMembre extends Component
             'date_naissance.before' => 'La date de naissance doit être dans le passé.',
             'date_naissance.after' => 'La date de naissance n\'est pas plausible.',
             'date_sortie.after_or_equal' => 'La date de sortie ne peut pas être avant la date d\'entrée.',
-            'identifiant_email.regex' => 'Utilisez seulement des lettres sans accents, des chiffres, des points, des tirets ou des tirets bas (par exemple prenom.nom).',
+            'login.regex' => 'Utilisez seulement des lettres sans accents, des chiffres, des points, des tirets ou des tirets bas (par exemple prenom.nom).',
+            'login.required_if_accepted' => 'Indiquez le login : l’e-mail de société en dépend.',
+            'login.unique' => 'Ce login est déjà utilisé par un autre membre.',
             ...$this->messagesPhoto(),
         ];
     }
@@ -156,15 +163,15 @@ class FicheMembre extends Component
     }
 
     /**
-     * Adresse société complète à partir de l'identifiant saisi (ou l'ancienne adresse conservée).
+     * Adresse société : login@domaine si la case est cochée, sinon l'ancienne adresse hors domaine conservée.
      */
-    private function emailSociete(?string $identifiant): ?string
+    private function emailSociete(?string $login, bool $emailSociete): ?string
     {
-        if ($identifiant === null) {
-            return $this->emailHorsDomaine;
+        if ($emailSociete && $login !== null) {
+            return $login.'@'.self::domaineEmail();
         }
 
-        return mb_strtolower($identifiant).'@'.self::domaineEmail();
+        return $this->emailHorsDomaine;
     }
 
     public function enregistrer(PhotoMembre $photos): void
@@ -175,8 +182,8 @@ class FicheMembre extends Component
 
         $this->autoriserModification();
 
-        // Si une adresse complète a été collée, on ne garde que la partie avant le @.
-        $this->identifiant_email = trim(explode('@', $this->identifiant_email)[0]);
+        // Si une adresse complète a été collée, on ne garde que la partie avant le @ (en minuscules).
+        $this->login = mb_strtolower(trim(explode('@', $this->login)[0]));
 
         $donnees = $this->validate();
 
@@ -185,12 +192,13 @@ class FicheMembre extends Component
 
         $donnees = ReglesMembre::nettoyer($donnees);
         $donnees['avs'] = NumeroAvs::formater($donnees['avs']);
-        $donnees['email'] = $this->emailSociete($donnees['identifiant_email']);
-        unset($donnees['identifiant_email']);
+        $donnees['login'] = $donnees['login'] ?? null;
+        $donnees['email_societe'] = (bool) $donnees['email_societe'];
+        $donnees['email'] = $this->emailSociete($donnees['login'], $donnees['email_societe']);
 
         if ($donnees['email'] !== null && User::where('email', $donnees['email'])->whereKeyNot($this->membre?->getKey())->exists()) {
             throw ValidationException::withMessages([
-                'identifiant_email' => 'L\'adresse '.$donnees['email'].' est déjà utilisée par un autre membre.',
+                'login' => 'L\'adresse '.$donnees['email'].' est déjà utilisée par un autre membre.',
             ]);
         }
 
@@ -207,7 +215,7 @@ class FicheMembre extends Component
             ? 'Le membre '.$membre->nomComplet().' a été créé.'
             : 'La fiche de '.$membre->nomComplet().' a été enregistrée.';
 
-        if ($estNouveau && $membre->email !== null) {
+        if ($estNouveau && $membre->login !== null) {
             $membre->envoyerInvitation();
             $message .= ' Un e-mail lui a été envoyé pour choisir son mot de passe.';
         }
@@ -265,15 +273,15 @@ class FicheMembre extends Component
     {
         $this->autoriserModification();
 
-        if ($this->membre?->email === null) {
-            $this->addError('identifiant_email', 'Ce membre n\'a pas d\'e-mail société enregistré.');
+        if ($this->membre?->login === null) {
+            $this->addError('login', 'Ce membre n\'a pas de login enregistré.');
 
             return;
         }
 
         $this->membre->envoyerInvitation();
 
-        session()->flash('message', 'Un lien pour choisir son mot de passe a été envoyé à '.$this->membre->email.'.');
+        session()->flash('message', 'Un lien pour choisir son mot de passe a été envoyé à '.$this->membre->routeNotificationForMail().'.');
 
         $this->redirectRoute('membres.edit', $this->membre, navigate: false);
     }
@@ -291,7 +299,9 @@ class FicheMembre extends Component
             'mobile' => NumeroMobile::separer($membre->mobile)['numero'],
             'mobile_pays' => NumeroMobile::separer($membre->mobile)['pays'],
             'email_prive' => (string) $membre->email_prive,
-            ...$this->separerEmailSociete($membre->email),
+            'login' => (string) $membre->login,
+            'email_societe' => (bool) $membre->email_societe,
+            'emailHorsDomaine' => $this->emailHorsDomaine($membre->email),
             'avs' => (string) $membre->avs,
             'date_naissance' => (string) $membre->date_naissance?->toDateString(),
             'date_entree' => (string) $membre->date_entree?->toDateString(),
@@ -302,17 +312,11 @@ class FicheMembre extends Component
     }
 
     /**
-     * @return array{identifiant_email: string, emailHorsDomaine: ?string}
+     * Ancienne adresse société qui n'est pas @domaine (null sinon).
      */
-    private function separerEmailSociete(?string $email): array
+    private function emailHorsDomaine(?string $email): ?string
     {
-        $suffixe = '@'.self::domaineEmail();
-
-        if ($email !== null && str_ends_with(mb_strtolower($email), $suffixe)) {
-            return ['identifiant_email' => substr($email, 0, -strlen($suffixe)), 'emailHorsDomaine' => null];
-        }
-
-        return ['identifiant_email' => '', 'emailHorsDomaine' => $email];
+        return $email !== null && ! str_ends_with(mb_strtolower($email), '@'.self::domaineEmail()) ? $email : null;
     }
 
     private function autoriserModification(): void

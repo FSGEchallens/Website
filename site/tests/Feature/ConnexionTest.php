@@ -37,7 +37,7 @@ class ConnexionTest extends TestCase
     private function etapeMotDePasse(): string
     {
         Livewire::test(Connexion::class)
-            ->set('email', 'Julie@Example.org')
+            ->set('login', 'Julie@Example.org')
             ->set('password', 'MotDePasse123')
             ->call('seConnecter')
             ->assertHasNoErrors()
@@ -90,10 +90,10 @@ class ConnexionTest extends TestCase
         $this->membre();
 
         Livewire::test(Connexion::class)
-            ->set('email', 'julie@example.org')
+            ->set('login', 'julie@example.org')
             ->set('password', 'faux')
             ->call('seConnecter')
-            ->assertHasErrors('email');
+            ->assertHasErrors('login');
 
         Notification::assertNothingSent();
         $this->assertGuest();
@@ -102,10 +102,10 @@ class ConnexionTest extends TestCase
     public function test_un_compte_inconnu_donne_le_meme_message(): void
     {
         Livewire::test(Connexion::class)
-            ->set('email', 'personne@example.org')
+            ->set('login', 'personne@example.org')
             ->set('password', 'MotDePasse123')
             ->call('seConnecter')
-            ->assertSee('E-mail ou mot de passe incorrect.');
+            ->assertSee('Login ou mot de passe incorrect.');
     }
 
     public function test_un_ancien_membre_ne_peut_pas_se_connecter(): void
@@ -114,10 +114,10 @@ class ConnexionTest extends TestCase
         $this->membre(['date_sortie' => now()->subDay()]);
 
         Livewire::test(Connexion::class)
-            ->set('email', 'julie@example.org')
+            ->set('login', 'julie@example.org')
             ->set('password', 'MotDePasse123')
             ->call('seConnecter')
-            ->assertHasErrors('email');
+            ->assertHasErrors('login');
 
         Notification::assertNothingSent();
     }
@@ -128,13 +128,13 @@ class ConnexionTest extends TestCase
 
         for ($i = 0; $i < Connexion::TENTATIVES_MAX; $i++) {
             Livewire::test(Connexion::class)
-                ->set('email', 'julie@example.org')
+                ->set('login', 'julie@example.org')
                 ->set('password', 'faux')
                 ->call('seConnecter');
         }
 
         Livewire::test(Connexion::class)
-            ->set('email', 'julie@example.org')
+            ->set('login', 'julie@example.org')
             ->set('password', 'MotDePasse123')
             ->call('seConnecter')
             ->assertSee('Trop de tentatives');
@@ -192,7 +192,7 @@ class ConnexionTest extends TestCase
         $membre = $this->membre();
 
         Livewire::test(MotDePasseOublie::class)
-            ->set('email', 'julie@example.org')
+            ->set('login', 'julie@example.org')
             ->call('envoyerLien')
             ->assertSet('envoye', true);
 
@@ -205,7 +205,7 @@ class ConnexionTest extends TestCase
 
         Livewire::withQueryParams(['email' => 'julie@example.org'])
             ->test(NouveauMotDePasse::class, ['token' => $token])
-            ->assertSet('email', 'julie@example.org')
+            ->assertSet('login', 'julie')
             ->set('password', 'Nouveau-Secret42!')
             ->set('password_confirmation', 'Nouveau-Secret42!')
             ->call('enregistrer')
@@ -220,7 +220,7 @@ class ConnexionTest extends TestCase
         Notification::fake();
 
         Livewire::test(MotDePasseOublie::class)
-            ->set('email', 'inconnu@example.org')
+            ->set('login', 'inconnu@example.org')
             ->call('envoyerLien')
             ->assertSet('envoye', true);
 
@@ -247,7 +247,7 @@ class ConnexionTest extends TestCase
 
         Livewire::withQueryParams(['email' => 'julie@example.org'])
             ->test(NouveauMotDePasse::class, ['token' => 'abc'])
-            ->set('email', 'pirate@example.org');
+            ->set('login', 'pirate@example.org');
     }
 
     public function test_un_lien_sans_e_mail_est_refuse(): void
@@ -352,5 +352,22 @@ class ConnexionTest extends TestCase
         }
 
         $this->assertTrue(Hash::check('Premier-Secret42!', $membre->fresh()->password));
+    }
+
+    public function test_connexion_avec_le_login_et_code_a_l_e_mail_prive_sans_e_mail_de_societe(): void
+    {
+        Notification::fake();
+        $membre = User::factory()->create(['email' => null, 'email_prive' => 'prive@example.org', 'password' => 'MotDePasse123']);
+        $membre->forceFill(['login' => 'paul.exemple', 'email_societe' => false])->save();
+
+        Livewire::test(Connexion::class)
+            ->set('login', 'Paul.Exemple')
+            ->set('password', 'MotDePasse123')
+            ->call('seConnecter')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('connexion.code'));
+
+        Notification::assertSentTo($membre, CodeConnexion::class,
+            fn ($notification, array $canaux, User $destinataire) => $destinataire->routeNotificationForMail() === 'prive@example.org');
     }
 }

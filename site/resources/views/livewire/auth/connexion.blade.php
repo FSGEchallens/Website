@@ -4,8 +4,8 @@
     <h1>Connexion</h1>
 
     <form wire:submit="seConnecter" novalidate>
-        <x-champ nom="email" libelle="E-mail société" type="email" autocomplete="username" autofocus
-                 aide="Votre adresse @gymechallens.ch." />
+        <x-champ nom="login" libelle="Login" autocomplete="username" autofocus
+                 aide="Par exemple prenom.nom (votre e-mail société complet fonctionne aussi)." />
         <x-champ nom="password" libelle="Mot de passe" type="password" autocomplete="current-password" />
 
         <div class="actions">

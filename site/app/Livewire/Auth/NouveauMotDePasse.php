@@ -26,7 +26,7 @@ class NouveauMotDePasse extends Component
 
     /** Vient du lien reçu par e-mail : non modifiable. */
     #[Locked]
-    public string $email = '';
+    public string $login = '';
 
     public string $password = '';
 
@@ -36,12 +36,14 @@ class NouveauMotDePasse extends Component
     {
         $this->token = $token;
         $this->invitation = $invitation || request()->routeIs('bienvenue');
-        $this->email = (string) request()->query('email', '');
+        // Les anciens liens contenaient l'e-mail société : on retrouve le login correspondant.
+        $saisie = (string) (request()->query('login') ?? request()->query('email', ''));
+        $this->login = str_contains($saisie, '@') ? (string) User::parLogin($saisie)?->login : mb_strtolower(trim($saisie));
     }
 
     public function enregistrer(): void
     {
-        if (! filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
+        if ($this->login === '') {
             throw ValidationException::withMessages([
                 'password' => 'Ce lien est incomplet. Ouvrez-le à nouveau depuis l\'e-mail reçu, ou demandez un nouveau lien avec « Mot de passe oublié ».',
             ]);
@@ -57,7 +59,7 @@ class NouveauMotDePasse extends Component
 
         $statut = Password::broker($this->invitation ? 'invitations' : 'users')->reset(
             [
-                'email' => mb_strtolower(trim($this->email)),
+                'login' => $this->login,
                 'password' => $this->password,
                 'token' => $this->token,
             ],
@@ -75,7 +77,7 @@ class NouveauMotDePasse extends Component
             $this->reset('password', 'password_confirmation');
 
             throw ValidationException::withMessages([
-                'password' => 'Ce lien n\'est plus valable ou ne correspond pas à cette adresse e-mail. Demandez un nouveau lien avec « Mot de passe oublié ».',
+                'password' => 'Ce lien n\'est plus valable ou ne correspond pas à ce login. Demandez un nouveau lien avec « Mot de passe oublié ».',
             ]);
         }
 

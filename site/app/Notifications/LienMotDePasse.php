@@ -29,7 +29,7 @@ class LienMotDePasse extends Notification
     {
         $url = route($this->invitation ? 'bienvenue' : 'password.reset', [
             'token' => $this->token,
-            'email' => $notifiable->email,
+            'login' => $notifiable->login,
         ]);
 
         $message = (new MailMessage)->greeting('Bonjour '.$notifiable->prenom.',');
@@ -38,7 +38,7 @@ class LienMotDePasse extends Notification
             return $message
                 ->subject('Votre compte sur le site de la '.config('app.name'))
                 ->line('Un compte a été créé pour vous sur le site de la '.config('app.name').'.')
-                ->line('Votre identifiant de connexion est : **'.$notifiable->email.'**')
+                ->line('Votre login (identifiant de connexion) est : **'.$notifiable->login.'**')
                 ->action('Choisir mon mot de passe', $url)
                 ->line('Ce lien est valable 7 jours. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.');
         }

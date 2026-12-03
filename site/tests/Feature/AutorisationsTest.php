@@ -105,7 +105,7 @@ class AutorisationsTest extends TestCase
             ->set('mobile', '079 000 00 00')
             ->set('email_prive', 'nouveau@example.net')
             ->set('role', 'moniteur')
-            ->set('identifiant_email', 'nouveau')
+            ->set('login', 'nouveau')->set('email_societe', true)
             ->call('enregistrer')
             ->assertHasNoErrors();
 

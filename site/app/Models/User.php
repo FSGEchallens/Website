@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Password;
 #[Fillable([
     'civilite', 'prenom', 'nom',
     'rue', 'numero', 'npa', 'localite', 'mobile', 'email_prive',
-    'email', 'avs', 'date_naissance', 'date_entree', 'date_sortie',
+    'login', 'email', 'email_societe', 'avs', 'date_naissance', 'date_entree', 'date_sortie',
     'afficher_mobile',
 ])]
 #[Hidden(['password', 'remember_token', 'avs', 'code_connexion'])]
@@ -55,7 +55,7 @@ class User extends Authenticatable
         return [
             'civilite' => 'Titre', 'prenom' => 'Prénom', 'nom' => 'Nom', 'rue' => 'Rue', 'numero' => 'N°',
             'npa' => 'Code postal', 'localite' => 'Localité', 'mobile' => 'Mobile', 'email_prive' => 'E-mail privé',
-            'photo' => 'Photo', 'email' => 'E-mail société', 'role' => 'Autorisation', 'avs' => 'N° AVS',
+            'photo' => 'Photo', 'login' => 'Login', 'email' => 'E-mail société', 'email_societe' => 'E-mail de société', 'role' => 'Autorisation', 'avs' => 'N° AVS',
             'date_naissance' => 'Date de naissance', 'date_entree' => 'Date d\'entrée', 'date_sortie' => 'Date de sortie',
             'afficher_mobile' => 'Afficher le mobile', 'password' => 'Mot de passe',
         ];
@@ -151,6 +151,7 @@ class User extends Authenticatable
             'date_entree' => 'date',
             'date_sortie' => 'date',
             'afficher_mobile' => 'boolean',
+            'email_societe' => 'boolean',
             'code_connexion_expire_le' => 'datetime',
             'derniere_connexion_le' => 'datetime',
         ];
@@ -209,6 +210,58 @@ class User extends Authenticatable
     }
 
     /**
+     * Un membre créé sans login (imports, commandes) reçoit la partie avant le @ de son e-mail société.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            $domaine = '@'.mb_strtolower((string) config('app.domaine_email'));
+            $email = mb_strtolower((string) $user->email);
+
+            if ($user->login === null && $email !== '') {
+                $login = explode('@', $email)[0];
+
+                if (! static::where('login', $login)->whereKeyNot($user->getKey())->exists()) {
+                    $user->login = $login;
+                    $user->email_societe = str_ends_with($email, $domaine);
+                }
+            }
+        });
+    }
+
+    /**
+     * Retrouve un membre d'après ce qu'il a saisi pour se connecter : son login, ou son e-mail société.
+     */
+    public static function parLogin(string $saisie): ?self
+    {
+        $saisie = mb_strtolower(trim($saisie));
+
+        if ($saisie === '') {
+            return null;
+        }
+
+        return str_contains($saisie, '@')
+            ? static::where('email', $saisie)->whereNotNull('login')->first()
+            : static::where('login', $saisie)->first();
+    }
+
+    /**
+     * Les liens « mot de passe » sont rattachés au login (tables password_reset_tokens et invitation_tokens).
+     */
+    public function getEmailForPasswordReset(): string
+    {
+        return (string) $this->login;
+    }
+
+    /**
+     * Adresse des e-mails du site au membre (code de connexion, liens) : l'e-mail société, sinon l'e-mail privé.
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->email ?: $this->email_prive;
+    }
+
+    /**
      * E-mail « mot de passe oublié » en français.
      *
      * @param  string  $token
@@ -223,7 +276,7 @@ class User extends Authenticatable
      */
     public function envoyerInvitation(): void
     {
-        if ($this->email === null) {
+        if ($this->login === null || $this->routeNotificationForMail() === null) {
             return;
         }
 

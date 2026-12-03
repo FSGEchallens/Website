@@ -20,29 +20,30 @@ class Connexion extends Component
 {
     public const TENTATIVES_MAX = 5;
 
-    public string $email = '';
+    /** Login (ex. prenom.nom) ; l'e-mail société complet est aussi accepté. */
+    public string $login = '';
 
     public string $password = '';
 
     public function seConnecter(): void
     {
         $this->validate([
-            'email' => ['required', 'email'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
-        ], attributes: ['email' => 'e-mail', 'password' => 'mot de passe']);
+        ], attributes: ['login' => 'login', 'password' => 'mot de passe']);
 
-        $email = mb_strtolower(trim($this->email));
-        $cleLimite = 'connexion:'.Str::transliterate($email).'|'.request()->ip();
+        $saisie = mb_strtolower(trim($this->login));
+        $cleLimite = 'connexion:'.Str::transliterate($saisie).'|'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($cleLimite, self::TENTATIVES_MAX)) {
             $minutes = (int) ceil(RateLimiter::availableIn($cleLimite) / 60);
 
             throw ValidationException::withMessages([
-                'email' => "Trop de tentatives. Réessayez dans {$minutes} minute(s).",
+                'login' => "Trop de tentatives. Réessayez dans {$minutes} minute(s).",
             ]);
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::parLogin($saisie);
 
         // Hachage factice si le compte n'existe pas, pour ne pas révéler son existence par le temps de réponse.
         $motDePasseCorrect = Hash::check($this->password, $user?->password ?? '$2y$12$'.str_repeat('a', 53));
@@ -52,7 +53,7 @@ class Connexion extends Component
             $this->reset('password');
 
             throw ValidationException::withMessages([
-                'email' => 'E-mail ou mot de passe incorrect.',
+                'login' => 'Login ou mot de passe incorrect.',
             ]);
         }
 
