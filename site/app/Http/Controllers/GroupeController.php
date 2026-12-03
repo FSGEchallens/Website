@@ -43,7 +43,7 @@ class GroupeController extends Controller
         // Salles (avec leur bâtiment) et moniteurs de tous les cours et sessions, chargés une seule fois.
         $elements = $cours->flatMap(fn (Cours $c) => [$c, ...$c->sessions->all()]);
         $salles = Salle::with('batiment')->whereIn('id', $elements->flatMap(fn ($e) => $e->idsSalles())->unique())->get();
-        $membres = User::whereIn('id', $elements->flatMap(fn ($e) => $e->idsMoniteurs())->unique())->get();
+        $membres = User::whereIn('id', $elements->flatMap(fn ($e) => [...$e->idsMoniteurs(), ...$e->idsAides()])->unique())->get();
 
         // Moniteurs du groupe (sans doublon), dans l'ordre des cours.
         $moniteurs = $elements->flatMap(fn ($e) => $e->idsMoniteurs())->unique()

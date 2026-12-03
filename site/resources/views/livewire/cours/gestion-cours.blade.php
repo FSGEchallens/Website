@@ -416,7 +416,7 @@
                                 </select>
                                 <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="ajouterAide">Ajouter</button>
                             </div>
-                            <div class="aide">Ils ne sont pas affichés sur la page publique du groupe (souvent des jeunes). Ils apparaissent dans le plan horaire et sur leur fiche.</div>
+                            <div class="aide">Affichés sur la page publique sous les moniteurs, dans le plan horaire et sur leur fiche.</div>
                             @error('donnees.aides.*') <div class="erreur">{{ $message }}</div> @enderror
                         </fieldset>
 

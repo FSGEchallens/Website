@@ -355,4 +355,16 @@ class GestionCoursTest extends TestCase
         $this->assertTrue($aide->coursDonnes()->sole()['aide']);
         $this->assertSame(['moniteur ou aide-moniteur de 1 cours ou session(s)'], $aide->donneesLiees());
     }
+
+    public function test_la_page_publique_affiche_les_aides_sous_les_moniteurs(): void
+    {
+        $groupe = Groupe::factory()->create(['nom' => 'Agrès public', 'visible' => true]);
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Odile', 'nom' => 'Exemple']);
+        $aide = User::factory()->avecRole(Role::AideMoniteur)->create(['prenom' => 'Léa', 'nom' => 'Aidante']);
+        Cours::factory()->create(['groupe_id' => $groupe->id, 'jour' => 2, 'heure_debut' => '18:00', 'heure_fin' => '19:30',
+            'moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id], 'aides' => [$aide->id], 'actif' => true]);
+
+        $this->get(route('groupes.show', $groupe->slug))->assertOk()
+            ->assertSeeInOrder(['Moniteur·trice responsable', 'Odile Exemple', 'Aide-moniteur·trice', 'Léa Aidante']);
+    }
 }

@@ -107,14 +107,15 @@
                                     'salles' => $s->idsSalles() ?: $unCours->idsSalles(),
                                     'moniteurs' => $s->idsMoniteurs() ?: $unCours->idsMoniteurs(),
                                     'principaux' => $s->idsMoniteurs() !== [] ? $s->idsMoniteursPrincipaux() : $unCours->idsMoniteursPrincipaux(),
+                                    'aides' => $s->idsAides() ?: $unCours->idsAides(),
                                 ])
-                                : collect([['session' => null, 'horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs(), 'principaux' => $unCours->idsMoniteursPrincipaux()]]);
+                                : collect([['session' => null, 'horaire' => $unCours->libelleHoraire(), 'salles' => $unCours->idsSalles(), 'moniteurs' => $unCours->idsMoniteurs(), 'principaux' => $unCours->idsMoniteursPrincipaux(), 'aides' => $unCours->idsAides()]]);
 
                             // Mêmes salles et mêmes moniteurs pour toutes les sessions : affichés une seule fois.
-                            $commun = $lignes->unique(fn ($l) => implode(',', $l['salles']).'|'.implode(',', $l['moniteurs']))->count() === 1;
+                            $commun = $lignes->unique(fn ($l) => implode(',', $l['salles']).'|'.implode(',', $l['moniteurs']).'|'.implode(',', $l['aides']))->count() === 1;
                             $blocs = $commun
-                                ? collect([['horaires' => $lignes->filter(fn ($l) => $l['horaire']), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs'], 'principaux' => $lignes->first()['principaux']]])
-                                : $lignes->map(fn ($l) => ['horaires' => collect([$l])->filter(fn ($x) => $x['horaire']), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs'], 'principaux' => $l['principaux']]);
+                                ? collect([['horaires' => $lignes->filter(fn ($l) => $l['horaire']), 'salles' => $lignes->first()['salles'], 'moniteurs' => $lignes->first()['moniteurs'], 'principaux' => $lignes->first()['principaux'], 'aides' => $lignes->first()['aides']]])
+                                : $lignes->map(fn ($l) => ['horaires' => collect([$l])->filter(fn ($x) => $x['horaire']), 'salles' => $l['salles'], 'moniteurs' => $l['moniteurs'], 'principaux' => $l['principaux'], 'aides' => $l['aides']]);
                         @endphp
 
                         <article class="cours-fiche">
@@ -190,8 +191,13 @@
                                                     ['titre' => $responsables->count() > 1 ? 'Moniteurs responsables' : 'Moniteur·trice responsable', 'membres' => $responsables],
                                                     ['titre' => $autres->count() > 1 ? 'Moniteurs' : 'Moniteur·trice', 'membres' => $autres],
                                                 ], fn ($g) => $g['membres']->isNotEmpty());
+                                            // Aide-moniteurs en dernier.
+                                            $aides = $equipeDe($bloc['aides']);
+                                            if ($aides->isNotEmpty()) {
+                                                $sousGroupes[] = ['titre' => $aides->count() > 1 ? 'Aide-moniteurs' : 'Aide-moniteur·trice', 'membres' => $aides];
+                                            }
                                         @endphp
-                                        @if ($equipe->isNotEmpty())
+                                        @if ($equipe->isNotEmpty() || $aides->isNotEmpty())
                                             <div class="cours-fiche__equipe">
                                                 @foreach ($sousGroupes as $sousGroupe)
                                                 <p class="cours-fiche__etiquette"><x-icone nom="personne" :taille="16" /> {{ $sousGroupe['titre'] }}</p>
