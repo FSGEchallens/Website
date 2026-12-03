@@ -77,7 +77,8 @@
                         @endforeach
                     </optgroup>
                     <optgroup label="À facturer">
-                        @foreach (\App\Models\Inscription::FACTURATION as $cle => $libelle)
+                        {{-- « Oui - spécial » : seulement dans la fiche, avec son info de facturation. --}}
+                        @foreach (\Illuminate\Support\Arr::except(\App\Models\Inscription::FACTURATION, ['oui_special']) as $cle => $libelle)
                             <option value="a_facturer:{{ $cle }}">À facturer : {{ $libelle }}</option>
                         @endforeach
                     </optgroup>

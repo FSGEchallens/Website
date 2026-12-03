@@ -250,7 +250,8 @@ class GestionInscriptions extends Component
 
     /**
      * Modification en masse des lignes cochées (seulement celles que la personne a le droit de voir) :
-     * « statut:inscrit » change le statut, « a_facturer:oui_normal » (non, oui_normal, oui_special) change « À facturer ».
+     * « statut:inscrit » change le statut, « a_facturer:oui_normal » (non ou oui_normal ; « Oui - spécial » se règle
+     * fiche par fiche, avec son info de facturation) change « À facturer » et efface l'info de facturation.
      * Chaque inscription est inscrite au journal. La sélection est gardée (ex. pour un export ensuite).
      */
     public function modifierEnMasse(ListeInscriptions $liste): void
@@ -260,7 +261,7 @@ class GestionInscriptions extends Component
 
         $modification = match (true) {
             $champ === 'statut' && array_key_exists($valeur, Inscription::STATUTS) => ['statut' => $valeur],
-            $champ === 'a_facturer' && array_key_exists($valeur, Inscription::FACTURATION) => ['a_facturer' => $valeur],
+            $champ === 'a_facturer' && in_array($valeur, ['non', 'oui_normal'], true) => ['a_facturer' => $valeur, 'info_facturation' => null],
             default => null,
         };
 

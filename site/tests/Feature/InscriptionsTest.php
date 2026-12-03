@@ -481,7 +481,12 @@ class InscriptionsTest extends TestCase
             ->assertSet('modificationEnMasse', '')
             ->set('modificationEnMasse', 'a_facturer:oui_normal')
             ->call('modifierEnMasse')
-            ->assertSee('2 inscriptions modifiées : « À facturer : Oui - normal ».');
+            ->assertSee('2 inscriptions modifiées : « À facturer : Oui - normal ».')
+            // « Oui - spécial » ne se fait pas en masse (seulement dans la fiche, avec son info de facturation).
+            ->assertDontSee('À facturer : Oui - spécial')
+            ->set('modificationEnMasse', 'a_facturer:oui_special')
+            ->call('modifierEnMasse')
+            ->assertHasErrors('modificationEnMasse');
         $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
         $this->assertSame('non', $ailleurs->fresh()->a_facturer);
 
