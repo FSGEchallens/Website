@@ -21,6 +21,9 @@
                             @foreach ($creneau['moniteurs'] as $moniteur)
                                 <div class="plan-horaire__moniteur">{{ $moniteur }}</div>
                             @endforeach
+                            @foreach ($creneau['aides'] as $aide)
+                                <div class="plan-horaire__aide">{{ $aide }} (aide)</div>
+                            @endforeach
                             @if ($creneau['remarque'])
                                 <div class="plan-horaire__remarque">{{ $creneau['remarque'] }}</div>
                             @endif

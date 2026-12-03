@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Session d'un cours qui a plusieurs entraînements par semaine (ex. lundi et jeudi).
  * Salle et moniteurs vides = ceux du cours.
  */
-#[Fillable(['cours_id', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'moniteurs_principaux', 'remarque'])]
+#[Fillable(['cours_id', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'moniteurs_principaux', 'aides', 'remarque'])]
 class SessionCours extends Model
 {
     /** @use HasFactory<SessionCoursFactory> */
@@ -31,6 +31,7 @@ class SessionCours extends Model
             'jour' => 'integer',
             'salles' => 'array',
             'moniteurs' => 'array',
+            'aides' => 'array',
             'moniteurs_principaux' => 'array',
             'ordre' => 'integer',
         ];
@@ -60,6 +61,16 @@ class SessionCours extends Model
         return $this->idsMoniteurs() !== [] ? $this->idsMoniteurs() : ($this->cours?->idsMoniteurs() ?? []);
     }
 
+    /**
+     * Aide-moniteurs de la session, sinon ceux du cours.
+     *
+     * @return array<int, int>
+     */
+    public function idsAidesEffectifs(): array
+    {
+        return $this->idsAides() !== [] ? $this->idsAides() : ($this->cours?->idsAides() ?? []);
+    }
+
     public function libelleJournal(): string
     {
         return 'Session « '.($this->libelleHoraire() ?? '?').' » du cours « '.($this->cours?->libelle() ?? '?').' »';
@@ -72,7 +83,7 @@ class SessionCours extends Model
     {
         return [
             'jour' => 'Jour', 'heure_debut' => 'Début', 'heure_fin' => 'Fin', 'salles' => 'Salles',
-            'moniteurs' => 'Moniteurs', 'moniteurs_principaux' => 'Moniteurs principaux', 'remarque' => 'Remarque', 'ordre' => 'Ordre',
+            'moniteurs' => 'Moniteurs', 'moniteurs_principaux' => 'Moniteurs principaux', 'aides' => 'Aide-moniteurs', 'remarque' => 'Remarque', 'ordre' => 'Ordre',
         ];
     }
 }

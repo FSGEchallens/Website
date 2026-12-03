@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Cours d'un groupe, en général une fois par semaine (jour, heures, salle, moniteurs).
  * S'il a plusieurs entraînements par semaine, ils sont décrits par ses sessions.
  */
-#[Fillable(['groupe_id', 'nom', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'moniteurs_principaux', 'remarque', 'actif'])]
+#[Fillable(['groupe_id', 'nom', 'jour', 'heure_debut', 'heure_fin', 'salles', 'moniteurs', 'moniteurs_principaux', 'aides', 'remarque', 'actif'])]
 class Cours extends Model
 {
     /** @use HasFactory<CoursFactory> */
@@ -32,6 +32,7 @@ class Cours extends Model
             'jour' => 'integer',
             'salles' => 'array',
             'moniteurs' => 'array',
+            'aides' => 'array',
             'moniteurs_principaux' => 'array',
             'ordre' => 'integer',
             'actif' => 'boolean',
@@ -74,7 +75,7 @@ class Cours extends Model
     {
         return [
             'groupe_id' => 'Groupe', 'nom' => 'Nom', 'jour' => 'Jour', 'heure_debut' => 'Début', 'heure_fin' => 'Fin',
-            'salles' => 'Salles', 'moniteurs' => 'Moniteurs', 'moniteurs_principaux' => 'Moniteurs principaux', 'remarque' => 'Remarque', 'ordre' => 'Ordre', 'actif' => 'Actif',
+            'salles' => 'Salles', 'moniteurs' => 'Moniteurs', 'moniteurs_principaux' => 'Moniteurs principaux', 'aides' => 'Aide-moniteurs', 'remarque' => 'Remarque', 'ordre' => 'Ordre', 'actif' => 'Actif',
         ];
     }
 }

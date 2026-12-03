@@ -73,7 +73,7 @@
                                     @if ($cours->nom && $cours->libelleHoraire()) <span>{{ $cours->libelleHoraire() }}</span> @endif
                                     @unless ($cours->actif) <span class="badge">inactif</span> @endunless
                                     <span class="arbre__details">
-                                        {{ collect([$nomsSalles($cours->idsSalles()), $noms($cours->idsMoniteurs()), trim(html_entity_decode(strip_tags((string) $cours->remarque)))])->filter()->implode(' · ') }}
+                                        {{ collect([$nomsSalles($cours->idsSalles()), $noms($cours->idsMoniteurs()), $cours->idsAides() !== [] ? 'Aides : '.$noms($cours->idsAides()) : null, trim(html_entity_decode(strip_tags((string) $cours->remarque)))])->filter()->implode(' · ') }}
                                     </span>
                                 </div>
                                 <div class="arbre__actions">
@@ -97,6 +97,7 @@
                                                     {{ collect([
                                                         $session->idsSalles() !== [] ? $nomsSalles($session->idsSalles()) : ($cours->idsSalles() !== [] ? $nomsSalles($cours->idsSalles()).' (comme le cours)' : null),
                                                         $session->idsMoniteurs() !== [] ? $noms($session->idsMoniteurs()) : ($cours->idsMoniteurs() !== [] ? $noms($cours->idsMoniteurs()).' (comme le cours)' : null),
+                                                        $session->idsAides() !== [] ? 'Aides : '.$noms($session->idsAides()) : ($cours->idsAides() !== [] ? 'Aides : '.$noms($cours->idsAides()).' (comme le cours)' : null),
                                                         trim(html_entity_decode(strip_tags((string) $session->remarque))),
                                                     ])->filter()->implode(' · ') }}
                                                 </span>
@@ -382,6 +383,41 @@
                             </div>
                             <div class="aide">Tous les membres de la société sont proposés. Cochez « Principal » pour le ou les moniteurs principaux (plusieurs possibles). Glissez-déposez (ou ↑ ↓) pour l’ordre d’affichage.</div>
                             @error('donnees.moniteurs.*') <div class="erreur">{{ $message }}</div> @enderror
+                        </fieldset>
+
+                        <fieldset class="groupe">
+                            <legend>Aide-moniteurs</legend>
+                            @if (($donnees['aides'] ?? []) === [])
+                                <p class="discret">
+                                    @if ($type === 'session' && $parent && $parent->idsAides() !== [])
+                                        Aucun : ce sont ceux du cours ({{ $noms($parent->idsAides()) }}).
+                                    @else
+                                        Aucun aide-moniteur choisi.
+                                    @endif
+                                </p>
+                            @else
+                                <ul class="liste-moniteurs">
+                                    @foreach ($donnees['aides'] as $index => $id)
+                                        <li wire:key="aide-{{ $id }}">
+                                            <span class="liste-moniteurs__nom">{{ $parId->get($id)?->nomComplet() ?? $moniteursPossibles->firstWhere('id', $id)?->nomComplet() ?? 'Membre introuvable' }}</span>
+                                            <button type="button" class="lien lien--danger" wire:click="retirerAide({{ $index }})">retirer</button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            <div class="ajout-moniteur">
+                                <select wire:model="aideAAjouter" aria-label="Aide-moniteur à ajouter">
+                                    <option value="">— Ajouter un aide-moniteur —</option>
+                                    @foreach ($moniteursPossibles as $possible)
+                                        @unless (in_array($possible->id, $donnees['aides'] ?? [], true) || in_array($possible->id, $donnees['moniteurs'] ?? [], true))
+                                            <option value="{{ $possible->id }}">{{ $possible->nom }} {{ $possible->prenom }}</option>
+                                        @endunless
+                                    @endforeach
+                                </select>
+                                <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="ajouterAide">Ajouter</button>
+                            </div>
+                            <div class="aide">Ils ne sont pas affichés sur la page publique du groupe (souvent des jeunes). Ils apparaissent dans le plan horaire et sur leur fiche.</div>
+                            @error('donnees.aides.*') <div class="erreur">{{ $message }}</div> @enderror
                         </fieldset>
 
                         <div class="bloc">

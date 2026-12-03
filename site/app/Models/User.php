@@ -69,21 +69,25 @@ class User extends Authenticatable
      */
     /**
      * Cours actifs que ce membre donne (comme moniteur du cours ou d'une de ses sessions), triés par groupe :
-     * le cours, les sessions qu'il donne (vide = cours sans sessions) et s'il en est responsable (« Principal »).
+     * le cours, les sessions qu'il donne (vide = cours sans sessions), s'il en est responsable (« Principal ») et s'il
+     * n'y est qu'aide-moniteur.
      *
-     * @return Collection<int, array{cours: Cours, sessions: Collection<int, SessionCours>, responsable: bool}>
+     * @return Collection<int, array{cours: Cours, sessions: Collection<int, SessionCours>, responsable: bool, aide: bool}>
      */
     public function coursDonnes(): Collection
     {
         return Cours::with(['groupe', 'sessions'])->where('actif', true)->get()
             ->map(function (Cours $cours): ?array {
                 if ($cours->sessions->isEmpty()) {
-                    return in_array($this->id, $cours->idsMoniteurs(), true)
-                        ? ['cours' => $cours, 'sessions' => collect(), 'responsable' => $cours->estMoniteurPrincipal($this->id)]
+                    $moniteur = in_array($this->id, $cours->idsMoniteurs(), true);
+
+                    return $moniteur || in_array($this->id, $cours->idsAides(), true)
+                        ? ['cours' => $cours, 'sessions' => collect(), 'responsable' => $cours->estMoniteurPrincipal($this->id), 'aide' => ! $moniteur]
                         : null;
                 }
 
-                $sessions = $cours->sessions->filter(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteursEffectifs(), true))->values();
+                $sessions = $cours->sessions->filter(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteursEffectifs(), true)
+                    || in_array($this->id, $s->idsAidesEffectifs(), true))->values();
 
                 if ($sessions->isEmpty()) {
                     return null;
@@ -92,8 +96,9 @@ class User extends Authenticatable
                 $responsable = $sessions->contains(fn (SessionCours $s) => $s->idsMoniteurs() !== []
                     ? $s->estMoniteurPrincipal($this->id)
                     : $cours->estMoniteurPrincipal($this->id));
+                $moniteur = $sessions->contains(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteursEffectifs(), true));
 
-                return ['cours' => $cours, 'sessions' => $sessions, 'responsable' => $responsable];
+                return ['cours' => $cours, 'sessions' => $sessions, 'responsable' => $responsable, 'aide' => ! $moniteur];
             })
             ->filter()
             ->sortBy(fn (array $ligne) => sprintf('%05d-%05d-%05d', $ligne['cours']->groupe?->ordre ?? 0, $ligne['cours']->groupe_id, $ligne['cours']->ordre ?? 0))
@@ -102,12 +107,12 @@ class User extends Authenticatable
 
     public function donneesLiees(): array
     {
-        $cours = Cours::all()->filter(fn (Cours $c) => in_array($this->id, $c->idsMoniteurs(), true))->count()
-            + SessionCours::all()->filter(fn (SessionCours $s) => in_array($this->id, $s->idsMoniteurs(), true))->count();
+        $cours = Cours::all()->filter(fn (Cours $c) => in_array($this->id, [...$c->idsMoniteurs(), ...$c->idsAides()], true))->count()
+            + SessionCours::all()->filter(fn (SessionCours $s) => in_array($this->id, [...$s->idsMoniteurs(), ...$s->idsAides()], true))->count();
 
         return array_values(array_filter([
             $this->fonctions()->exists() ? 'fait partie du comité ou d’une commission' : null,
-            $cours > 0 ? 'moniteur de '.$cours.' cours ou session(s)' : null,
+            $cours > 0 ? 'moniteur ou aide-moniteur de '.$cours.' cours ou session(s)' : null,
             SalaireHoraire::where('user_id', $this->id)->exists() ? 'a des salaires horaires' : null,
             Decompte::where('user_id', $this->id)->orWhere('paye_par', $this->id)->exists() ? 'a des notes de frais' : null,
             DB::table('validations_decompte')->where('user_id', $this->id)->exists() ? 'a validé des notes de frais' : null,

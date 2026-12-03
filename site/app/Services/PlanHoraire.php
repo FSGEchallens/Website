@@ -18,14 +18,16 @@ class PlanHoraire
     public const JOURS = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
 
     /**
-     * @return array{jours: array<int, string>, colonnes: array<int, array<int, array{horaire: string, salles: ?string, titre: string, moniteurs: array<int, string>, remarque: ?string}>>, lignes: int}
+     * @return array{jours: array<int, string>, colonnes: array<int, array<int, array{horaire: string, salles: ?string, titre: string, moniteurs: array<int, string>, aides: array<int, string>, remarque: ?string}>>, lignes: int}
      */
     public function construire(): array
     {
         $cours = Cours::with(['groupe', 'sessions'])->where('actif', true)
             ->whereHas('groupe', fn ($q) => $q->where('visible', true))->get();
         $salles = Salle::with('batiment')->get();
-        $membres = User::whereIn('id', $cours->flatMap(fn (Cours $c) => [...$c->idsMoniteurs(), ...$c->sessions->flatMap->idsMoniteurs()])->unique())->get();
+        $membres = User::whereIn('id', $cours->flatMap(fn (Cours $c) => [
+            ...$c->idsMoniteurs(), ...$c->idsAides(), ...$c->sessions->flatMap->idsMoniteurs(), ...$c->sessions->flatMap->idsAides(),
+        ])->unique())->get();
 
         $creneaux = collect();
 
@@ -69,6 +71,7 @@ class PlanHoraire
         $principaux = $source->idsMoniteursPrincipaux();
         // Responsables d'abord, puis les autres moniteurs, dans l'ordre enregistré.
         $ids = [...$principaux, ...array_diff($source->idsMoniteurs(), $principaux)];
+        $aides = $session ? $session->idsAidesEffectifs() : $cours->idsAides();
         $remarque = trim(html_entity_decode(strip_tags((string) ($session?->remarque ?: $cours->remarque))));
 
         return [
@@ -78,6 +81,7 @@ class PlanHoraire
             'salles' => Salle::acronymesPour($idsSalles, $salles),
             'titre' => trim($cours->groupe?->nom.($cours->nom ? ' – '.$cours->nom : '')),
             'moniteurs' => collect($ids)->map(fn ($id) => $membres->firstWhere('id', $id)?->nomComplet())->filter()->values()->all(),
+            'aides' => collect($aides)->map(fn ($id) => $membres->firstWhere('id', $id)?->nomComplet())->filter()->values()->all(),
             'remarque' => $remarque !== '' ? $remarque : null,
         ];
     }

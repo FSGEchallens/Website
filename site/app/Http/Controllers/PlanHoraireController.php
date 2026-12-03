@@ -47,6 +47,10 @@ class PlanHoraireController extends Controller
                     $paragraphes[] = [['texte' => $moniteur]];
                 }
 
+                foreach ($creneau['aides'] as $aide) {
+                    $paragraphes[] = [['texte' => $aide.' (aide)']];
+                }
+
                 if ($creneau['remarque']) {
                     $paragraphes[] = [['texte' => mb_strtoupper($creneau['remarque']), 'couleur' => 'E00000']];
                 }

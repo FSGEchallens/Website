@@ -989,3 +989,4 @@ tr.en-attente-vtx td { background: #fdecea; }
 .badge--aide_moniteur { background: #fff3cd; color: #7a5b00; }
 .zone-danger { border-top-color: var(--rouge); }
 .zone-danger h2 { color: var(--rouge); }
+.plan-horaire__aide { font-style: italic; color: #555; }

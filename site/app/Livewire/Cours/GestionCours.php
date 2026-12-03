@@ -64,6 +64,8 @@ class GestionCours extends Component
 
     public ?int $moniteurAAjouter = null;
 
+    public ?int $aideAAjouter = null;
+
     public ?string $confirmation = null;
 
     public function mount(): void
@@ -101,7 +103,7 @@ class GestionCours extends Component
 
         $this->ouvrir('cours', 0, $groupe->id, [
             'nom' => '', 'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [],
-            'moniteurs' => [], 'principaux' => [], 'remarque' => '', 'actif' => true,
+            'moniteurs' => [], 'principaux' => [], 'aides' => [], 'remarque' => '', 'actif' => true,
         ]);
     }
 
@@ -113,7 +115,7 @@ class GestionCours extends Component
             'nom' => (string) $cours->nom, 'jour' => (string) ($cours->jour ?? ''),
             'heure_debut' => substr((string) $cours->heure_debut, 0, 5), 'heure_fin' => substr((string) $cours->heure_fin, 0, 5),
             'salles' => $cours->idsSalles(), 'moniteurs' => $cours->idsMoniteurs(), 'principaux' => $cours->idsMoniteursPrincipaux(),
-            'remarque' => (string) $cours->remarque, 'actif' => $cours->actif,
+            'aides' => $cours->idsAides(), 'remarque' => (string) $cours->remarque, 'actif' => $cours->actif,
         ]);
     }
 
@@ -122,7 +124,7 @@ class GestionCours extends Component
         $cours = Cours::findOrFail($coursId);
 
         $this->ouvrir('session', 0, $cours->id, [
-            'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [], 'moniteurs' => [], 'principaux' => [], 'remarque' => '',
+            'jour' => '', 'heure_debut' => '', 'heure_fin' => '', 'salles' => [], 'moniteurs' => [], 'principaux' => [], 'aides' => [], 'remarque' => '',
         ]);
     }
 
@@ -133,7 +135,7 @@ class GestionCours extends Component
         $this->ouvrir('session', $session->id, $session->cours_id, [
             'jour' => (string) $session->jour,
             'heure_debut' => substr((string) $session->heure_debut, 0, 5), 'heure_fin' => substr((string) $session->heure_fin, 0, 5),
-            'salles' => $session->idsSalles(), 'moniteurs' => $session->idsMoniteurs(), 'principaux' => $session->idsMoniteursPrincipaux(), 'remarque' => (string) $session->remarque,
+            'salles' => $session->idsSalles(), 'moniteurs' => $session->idsMoniteurs(), 'principaux' => $session->idsMoniteursPrincipaux(), 'aides' => $session->idsAides(), 'remarque' => (string) $session->remarque,
         ]);
     }
 
@@ -189,7 +191,7 @@ class GestionCours extends Component
 
     public function fermer(): void
     {
-        $this->reset('type', 'editionId', 'parentId', 'donnees', 'moniteurAAjouter', 'sallesRefusees', 'logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe');
+        $this->reset('type', 'editionId', 'parentId', 'donnees', 'moniteurAAjouter', 'aideAAjouter', 'sallesRefusees', 'logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe');
         $this->resetValidation();
     }
 
@@ -277,6 +279,30 @@ class GestionCours extends Component
             [$moniteurs[$index], $moniteurs[$cible]] = [$moniteurs[$cible], $moniteurs[$index]];
             $this->donnees['moniteurs'] = array_values($moniteurs);
         }
+    }
+
+    /**
+     * Ajoute un aide-moniteur (une personne déjà moniteur de ce cours n'est pas proposée).
+     */
+    public function ajouterAide(): void
+    {
+        $id = (int) $this->aideAAjouter;
+        $aides = array_map('intval', $this->donnees['aides'] ?? []);
+
+        if ($id > 0 && ! in_array($id, $aides, true) && ! in_array($id, array_map('intval', $this->donnees['moniteurs'] ?? []), true)
+            && $this->moniteursPossibles()->contains('id', $id)) {
+            $aides[] = $id;
+        }
+
+        $this->donnees['aides'] = array_values($aides);
+        $this->aideAAjouter = null;
+    }
+
+    public function retirerAide(int $index): void
+    {
+        $aides = $this->donnees['aides'] ?? [];
+        unset($aides[$index]);
+        $this->donnees['aides'] = array_values($aides);
     }
 
     public function retirerMoniteur(int $index): void
@@ -554,6 +580,8 @@ class GestionCours extends Component
             'donnees.moniteurs.*' => ['integer', 'distinct', 'exists:users,id'],
             'donnees.principaux' => ['array'],
             'donnees.principaux.*' => ['integer', Rule::in(array_map('intval', $this->donnees['moniteurs'] ?? []))],
+            'donnees.aides' => ['array', 'max:10'],
+            'donnees.aides.*' => ['integer', 'distinct', 'exists:users,id', Rule::notIn(array_map('intval', $this->donnees['moniteurs'] ?? []))],
             'donnees.remarque' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -571,6 +599,7 @@ class GestionCours extends Component
             'salles' => array_values(array_map('intval', $d['salles'] ?? [])),
             'moniteurs' => array_values(array_map('intval', $d['moniteurs'] ?? [])),
             'moniteurs_principaux' => array_values(array_intersect(array_map('intval', $d['principaux'] ?? []), array_map('intval', $d['moniteurs'] ?? []))),
+            'aides' => array_values(array_diff(array_map('intval', $d['aides'] ?? []), array_map('intval', $d['moniteurs'] ?? []))),
             'remarque' => $this->texteRiche($d['remarque'] ?? null),
         ];
     }
@@ -588,6 +617,7 @@ class GestionCours extends Component
         $this->parentId = $parentId;
         $this->donnees = $donnees;
         $this->moniteurAAjouter = null;
+        $this->aideAAjouter = null;
         $this->reset('logoGroupe', 'retirerLogo', 'photosGroupe', 'nouvellesPhotosGroupe', 'delaiDiaporama');
     }
 
@@ -630,8 +660,8 @@ class GestionCours extends Component
         $groupes = Groupe::dansLOrdre()->with(['cours.sessions'])->get();
 
         $idsMoniteurs = $groupes->flatMap(fn (Groupe $g) => $g->cours->flatMap(
-            fn (Cours $c) => array_merge($c->idsMoniteurs(), $c->sessions->flatMap(fn (SessionCours $s) => $s->idsMoniteurs())->all())
-        ))->merge($this->donnees['moniteurs'] ?? [])->unique()->all();
+            fn (Cours $c) => array_merge($c->idsMoniteurs(), $c->idsAides(), $c->sessions->flatMap(fn (SessionCours $s) => [...$s->idsMoniteurs(), ...$s->idsAides()])->all())
+        ))->merge($this->donnees['moniteurs'] ?? [])->merge($this->donnees['aides'] ?? [])->unique()->all();
 
         $parent = match ($this->type) {
             'cours' => Groupe::find($this->parentId),

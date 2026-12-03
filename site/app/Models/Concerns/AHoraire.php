@@ -42,6 +42,16 @@ trait AHoraire
     }
 
     /**
+     * Aide-moniteurs (en plus des moniteurs), dans l'ordre d'ajout.
+     *
+     * @return array<int, int>
+     */
+    public function idsAides(): array
+    {
+        return array_values(array_map('intval', $this->aides ?? []));
+    }
+
+    /**
      * @return array<int, int>
      */
     public function idsMoniteurs(): array

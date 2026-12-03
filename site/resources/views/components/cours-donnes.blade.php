@@ -30,7 +30,7 @@
                                 <td data-label="Groupe – cours"><strong>{{ $cours->groupe?->nom }}</strong>@if ($cours->nom) – {{ $cours->nom }}@endif</td>
                                 <td data-label="Horaire">{!! collect($horaires)->filter()->map(fn ($h) => e($h))->implode('<br>') ?: '<span class="discret">—</span>' !!}</td>
                                 <td data-label="Lieu">{!! collect($lieux)->filter()->map(fn ($l) => e($l))->implode('<br>') ?: '<span class="discret">—</span>' !!}</td>
-                                <td data-label="Rôle">{{ $ligne['responsable'] ? 'Responsable' : 'Moniteur·trice' }}</td>
+                                <td data-label="Rôle">{{ $ligne['aide'] ? 'Aide-moniteur·trice' : ($ligne['responsable'] ? 'Responsable' : 'Moniteur·trice') }}</td>
                             </tr>
                         @endforeach
                     </tbody>

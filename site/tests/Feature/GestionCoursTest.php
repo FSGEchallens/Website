@@ -14,6 +14,7 @@ use App\Models\LigneDecompte;
 use App\Models\Salle;
 use App\Models\SessionCours;
 use App\Models\User;
+use App\Services\PlanHoraire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -324,5 +325,34 @@ class GestionCoursTest extends TestCase
         Livewire::actingAs($this->comite())->test(GestionCours::class)
             ->call('supprimer', 'groupe', $vide->id)->assertSee('notes de frais')->assertSee('Affiché');
         $this->assertModelExists($vide);
+    }
+
+    public function test_un_cours_a_des_aide_moniteurs_en_plus_des_moniteurs(): void
+    {
+        $groupe = Groupe::factory()->create(['nom' => 'Agrès aides']);
+        $cours = Cours::factory()->create(['groupe_id' => $groupe->id, 'jour' => 2, 'heure_debut' => '18:00', 'heure_fin' => '19:00']);
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $aide = User::factory()->avecRole(Role::AideMoniteur)->create(['prenom' => 'Léa', 'nom' => 'Aidante']);
+
+        $composant = Livewire::actingAs($this->comite())->test(GestionCours::class)
+            ->call('modifierCours', $cours->id)
+            ->set('moniteurAAjouter', $moniteur->id)->call('ajouterMoniteur')
+            ->set('aideAAjouter', $moniteur->id)->call('ajouterAide')
+            ->assertSet('donnees.aides', [])
+            ->set('aideAAjouter', $aide->id)->call('ajouterAide')
+            ->assertSet('donnees.aides', [$aide->id])
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $cours->refresh();
+        $this->assertSame([$moniteur->id], $cours->idsMoniteurs());
+        $this->assertSame([$aide->id], $cours->idsAides());
+        $composant->assertSee('Aides : Léa Aidante');
+
+        // Plan horaire et « Cours donnés ».
+        $plan = app(PlanHoraire::class)->construire();
+        $this->assertSame(['Léa Aidante'], $plan['colonnes'][2][0]['aides']);
+        $this->assertTrue($aide->coursDonnes()->sole()['aide']);
+        $this->assertSame(['moniteur ou aide-moniteur de 1 cours ou session(s)'], $aide->donneesLiees());
     }
 }
