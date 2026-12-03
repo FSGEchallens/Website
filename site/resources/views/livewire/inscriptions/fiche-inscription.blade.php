@@ -74,9 +74,12 @@
 
                 <section class="carte">
                     <h2>Gymnaste</h2>
-                    <x-champ nom="gymnaste.prenom" libelle="Prénom" requis maxlength="100" />
-                    <x-champ nom="gymnaste.nom" libelle="Nom" requis maxlength="100" />
+                    <x-champ nom="gymnaste.prenom" libelle="Prénom" requis maxlength="50" />
+                    <x-champ nom="gymnaste.nom" libelle="Nom" requis maxlength="50" />
                     <x-champ nom="gymnaste.date_naissance" libelle="Date de naissance" type="date" />
+                    <x-champ-liste nom="gymnaste.sexe" libelle="Sexe" vide="—" :options="\App\Models\Participant::SEXES" />
+                    <x-champ-liste nom="gymnaste.nationalite" libelle="Nationalité" vide="—" :options="\App\Models\Participant::NATIONALITES" />
+                    <x-champ-liste nom="gymnaste.langue_maternelle" libelle="Langue maternelle" vide="—" :options="\App\Models\Participant::LANGUES" />
                     <x-champ nom="gymnaste.avs" libelle="N° AVS" placeholder="756.1234.5678.97" maxlength="16" inputmode="numeric" oninput="formaterAvs(this)" onblur="formaterAvs(this)" />
                     <x-champ nom="gymnaste.no_fsg" libelle="N° FSG" maxlength="20" />
                     <x-champ-mobile champ="gymnaste.mobile" champ-pays="gymnaste.mobile_pays" :pays="$gymnaste['mobile_pays'] ?? 'CH'" />
@@ -101,13 +104,14 @@
                         <p class="discret">Ces coordonnées sont communes à toute la famille ({{ $famille->count() + 1 }} inscriptions).</p>
                     @endif
                     @unless ($participant?->est_le_payeur)
-                        <x-champ nom="representant.prenom" libelle="Prénom" requis maxlength="100" />
-                        <x-champ nom="representant.nom" libelle="Nom" requis maxlength="100" />
+                        <x-champ nom="representant.prenom" libelle="Prénom" requis maxlength="50" />
+                        <x-champ nom="representant.nom" libelle="Nom" requis maxlength="50" />
                     @endunless
-                    <x-champ nom="representant.rue" libelle="Rue" maxlength="150" />
-                    <x-champ nom="representant.numero" libelle="N°" maxlength="20" />
+                    <x-champ nom="representant.rue" libelle="Rue" maxlength="60" />
+                    <x-champ nom="representant.numero" libelle="N°" maxlength="10" />
                     <x-champ nom="representant.npa" libelle="NPA" maxlength="10" />
-                    <x-champ nom="representant.localite" libelle="Localité" maxlength="100" />
+                    <x-champ nom="representant.localite" libelle="Localité" maxlength="40" />
+                    <x-champ-liste nom="representant.pays" libelle="Pays" :options="collect(\App\Support\Indicatifs::liste())->map(fn ($p) => $p['nom'])->all()" />
                     <x-champ-mobile champ="representant.mobile" champ-pays="representant.mobile_pays" :pays="$representant['mobile_pays'] ?? 'CH'" />
                     <x-champ nom="representant.email" libelle="E-mail" type="email" maxlength="255" />
                     @unless ($participant?->est_le_payeur)
@@ -166,6 +170,9 @@
                                 <span class="discret">({{ $participant->age() }} ans{{ $participant->estMineur() ? ', mineur·e' : '' }})</span>
                             @endif
                         </dd>
+                        <dt>Sexe</dt><dd>{{ \App\Models\Participant::SEXES[$participant->sexe] ?? '—' }}</dd>
+                        <dt>Nationalité</dt><dd>{{ \App\Models\Participant::NATIONALITES[$participant->nationalite] ?? '—' }}</dd>
+                        <dt>Langue maternelle</dt><dd>{{ \App\Models\Participant::LANGUES[$participant->langue_maternelle] ?? '—' }}</dd>
                         <dt>N° AVS</dt><dd>{{ $participant->avs ?? '—' }}</dd>
                         <dt>N° FSG</dt><dd>{{ $participant->no_fsg ?? '—' }}</dd>
                         <dt>Mobile</dt><dd>@if ($participant->mobile)<a href="tel:{{ str_replace(' ', '', $participant->mobile) }}">{{ $participant->mobile }}</a>@else — @endif</dd>
@@ -191,6 +198,7 @@
                         <dt>N°</dt><dd>{{ $payeur->numero ?? '—' }}</dd>
                         <dt>NPA</dt><dd>{{ $payeur->npa ?? '—' }}</dd>
                         <dt>Localité</dt><dd>{{ $payeur->localite ?? '—' }}</dd>
+                        <dt>Pays</dt><dd>{{ \App\Support\Indicatifs::liste()[$payeur->pays ?: 'CH']['nom'] ?? $payeur->pays }}</dd>
                         <dt>Mobile</dt><dd>@if ($payeur->mobile)<a href="tel:{{ str_replace(' ', '', $payeur->mobile) }}">{{ $payeur->mobile }}</a>@else — @endif</dd>
                         <dt>E-mail</dt><dd>@if ($payeur->email)<a href="mailto:{{ $payeur->email }}">{{ $payeur->email }}</a>@else — @endif</dd>
                         @unless ($participant?->est_le_payeur)

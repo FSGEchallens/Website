@@ -2,27 +2,37 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Inscription;
+use App\Models\Participant;
 use App\Services\ListeInscriptions;
 use App\Support\EcrivainXlsx;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
+use ZipArchive;
 
 /**
  * Exports de la liste des inscriptions, telle qu'elle est affichée dans la gestion (filtres, colonnes et ordre
  * gardés en session). Si des lignes sont cochées, seules celles-ci sont exportées :
  * - xlsx : Excel ;
  * - csv : colonnes affichées (UTF-8 avec BOM, point-virgule, lisible par Excel) ;
- * - subsides : CSV pour les subventions J+S et cantonales (comité et administrateur) ;
+ * - subsides : fichier d'importation des personnes de Jeunesse+Sport (comité et administrateur) ;
  * - pdf : liste à imprimer (le navigateur l'enregistre en PDF).
  */
 class ExportInscriptionsController extends Controller
 {
-    /** Colonnes du CSV des subsides (format à ajuster quand l'accès à la plateforme J+S sera disponible). */
-    private const COLONNES_SUBSIDES = [
-        'avs' => 'N° AVS', 'nom' => 'Nom', 'prenom' => 'Prénom', 'naissance' => 'Date de naissance',
-        'rue' => 'Rue', 'numero' => 'N°', 'npa' => 'NPA', 'localite' => 'Localité',
-        'groupe' => 'Groupe', 'cours' => 'Groupe / cours', 'statut' => 'Statut', 'no_fsg' => 'N° FSG',
+    /**
+     * Importation de personnes J+S (« person_JA_FR.csv », notice de l'OFSPO du 26.07.2024) : en-tête obligatoire,
+     * colonnes ni supprimées ni déplacées, en-tête => longueur maximale (0 = pas de valeur fournie par le site).
+     */
+    public const COLONNES_JS = [
+        'N° PERSONNEL' => 9, 'NOM' => 50, 'PRENOM' => 50, 'DATE DE NAISSANCE' => 10, 'SEXE' => 8, 'N_AVS' => 16,
+        'PEID' => 12, 'NATIONALITE' => 6, 'LANGUE MATERNELLE' => 6, 'RUE' => 60, 'NUMERO' => 10, 'NPA' => 10,
+        'LOCALITE' => 40, 'PAYS' => 3,
     ];
+
+    /** J+S n'accepte que 200 personnes par fichier : au-delà, plusieurs fichiers dans un ZIP. */
+    public const PERSONNES_PAR_FICHIER_JS = 200;
 
     public function __invoke(Request $request, string $format, ListeInscriptions $liste): Response
     {
@@ -44,16 +54,70 @@ class ExportInscriptionsController extends Controller
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ])->deleteFileAfterSend(),
             'csv' => $this->csv($entetes, $tableau, $nom.'.csv'),
-            'subsides' => $this->csv(array_values(self::COLONNES_SUBSIDES), $lignes->map(function (array $ligne): array {
-                $payeur = $ligne['inscription']->participant?->payeur;
-                $valeurs = $ligne['valeurs'] + ['rue' => (string) $payeur?->rue, 'numero' => (string) $payeur?->numero,
-                    'npa' => (string) $payeur?->npa, 'localite' => (string) $payeur?->localite];
-
-                return array_map(fn ($colonne) => $valeurs[$colonne] ?? '', array_keys(self::COLONNES_SUBSIDES));
-            })->all(), 'subsides-'.$nom.'.csv'),
+            'subsides' => $this->fichierJs($lignes),
             'pdf' => response()->view('inscriptions.liste-impression', ['entetes' => $entetes, 'tableau' => $tableau]),
             default => abort(404),
         };
+    }
+
+    /**
+     * Fichier J+S : une ligne par gymnaste (même s'il suit plusieurs cours), dans l'ordre de la liste.
+     *
+     * @param  Collection<int, array{inscription: Inscription, valeurs: array<string, string>}>  $lignes
+     */
+    private function fichierJs(Collection $lignes): Response
+    {
+        $personnes = $lignes->map(fn (array $ligne) => $ligne['inscription']->participant)->filter()->unique('id')->values();
+        $tableau = $personnes->map(fn (Participant $participant) => self::ligneJs($participant))->all();
+        $entetes = array_keys(self::COLONNES_JS);
+        $nom = 'JS-personnes-'.now()->format('Y-m-d');
+        $paquets = array_chunk($tableau, self::PERSONNES_PAR_FICHIER_JS);
+
+        if (count($paquets) <= 1) {
+            return $this->csv($entetes, $tableau, $nom.'.csv');
+        }
+
+        $chemin = tempnam(sys_get_temp_dir(), 'js');
+        $zip = new ZipArchive;
+        abort_unless($zip->open($chemin, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true, 500);
+
+        foreach ($paquets as $numero => $paquet) {
+            $zip->addFromString($nom.'-'.($numero + 1).'.csv', self::contenuCsv($entetes, $paquet));
+        }
+
+        $zip->close();
+
+        return response()->download($chemin, $nom.'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
+    /**
+     * Valeurs d'un gymnaste au format J+S, coupées à la longueur maximale de chaque colonne.
+     * Adresse : celle du représentant légal (domicile de l'enfant), ou de l'adulte inscrit lui-même.
+     *
+     * @return array<int, string>
+     */
+    public static function ligneJs(Participant $participant): array
+    {
+        $payeur = $participant->payeur;
+        $valeurs = [
+            'N° PERSONNEL' => '',
+            'NOM' => $participant->nom,
+            'PRENOM' => $participant->prenom,
+            'DATE DE NAISSANCE' => $participant->date_naissance?->format('d.m.Y'),
+            'SEXE' => $participant->sexe,
+            'N_AVS' => $participant->avs,
+            'PEID' => '',
+            'NATIONALITE' => $participant->nationalite,
+            'LANGUE MATERNELLE' => $participant->langue_maternelle,
+            'RUE' => $payeur?->rue,
+            'NUMERO' => $payeur?->numero,
+            'NPA' => $payeur?->npa,
+            'LOCALITE' => $payeur?->localite,
+            'PAYS' => $payeur ? ($payeur->pays ?: 'CH') : '',
+        ];
+
+        return array_map(fn (string $colonne) => mb_substr(trim((string) $valeurs[$colonne]), 0, self::COLONNES_JS[$colonne]),
+            array_keys(self::COLONNES_JS));
     }
 
     /**
@@ -63,16 +127,31 @@ class ExportInscriptionsController extends Controller
     private function csv(array $entetes, array $tableau, string $nomFichier): Response
     {
         return response()->streamDownload(function () use ($entetes, $tableau): void {
-            $sortie = fopen('php://output', 'w');
-            fwrite($sortie, "\xEF\xBB\xBF");
-            fputcsv($sortie, $entetes, ';', '"', '');
-
-            foreach ($tableau as $ligne) {
-                // Une valeur commençant par = + - @ serait prise pour une formule par Excel.
-                fputcsv($sortie, array_map(fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'".$v : $v, $ligne), ';', '"', '');
-            }
-
-            fclose($sortie);
+            echo self::contenuCsv($entetes, $tableau);
         }, $nomFichier, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * CSV en UTF-8 avec BOM, séparé par des points-virgules (lisible par Excel et accepté par J+S).
+     *
+     * @param  array<int, string>  $entetes
+     * @param  array<int, array<int, string>>  $tableau
+     */
+    private static function contenuCsv(array $entetes, array $tableau): string
+    {
+        $sortie = fopen('php://temp', 'w+');
+        fwrite($sortie, "\xEF\xBB\xBF");
+        fputcsv($sortie, $entetes, ';', '"', '');
+
+        foreach ($tableau as $ligne) {
+            // Une valeur commençant par = + - @ serait prise pour une formule par Excel.
+            fputcsv($sortie, array_map(fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'".$v : $v, $ligne), ';', '"', '');
+        }
+
+        rewind($sortie);
+        $contenu = (string) stream_get_contents($sortie);
+        fclose($sortie);
+
+        return $contenu;
     }
 }

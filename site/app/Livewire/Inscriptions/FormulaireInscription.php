@@ -68,6 +68,13 @@ class FormulaireInscription extends Component
 
     public string $g_avs = '';
 
+    /** Sexe, nationalité et langue maternelle : demandés par Jeunesse+Sport (pas pour le parents-enfants). */
+    public string $g_sexe = '';
+
+    public string $g_nationalite = 'CH';
+
+    public string $g_langue = 'FR';
+
     public string $g_mobile = '';
 
     public string $g_mobile_pays = 'CH';
@@ -100,6 +107,8 @@ class FormulaireInscription extends Component
     public string $r_npa = '';
 
     public string $r_localite = '';
+
+    public string $r_pays = 'CH';
 
     public string $remarque = '';
 
@@ -147,10 +156,13 @@ class FormulaireInscription extends Component
         $regles = [
             'groupe_id' => ['required', Rule::in($this->groupes()->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'cours_id' => ['required', Rule::in($this->coursDuGroupe()->pluck('id')->map(fn ($id) => (string) $id)->all())],
-            'g_prenom' => ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
-            'g_nom' => ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
+            'g_prenom' => ['required', 'string', 'max:50', 'not_regex:/[<>\r\n]/'],
+            'g_nom' => ['required', 'string', 'max:50', 'not_regex:/[<>\r\n]/'],
             'g_naissance' => ['required', 'date', 'before:today', 'after:'.now()->subYears(100)->toDateString()],
             'g_avs' => $categorie === 'jeunesse' ? ['required', new NumeroAvs] : ($avecAvs ? ['nullable', new NumeroAvs] : ['nullable']),
+            'g_sexe' => $avecAvs ? ['required', Rule::in(array_keys(Participant::SEXES))] : ['nullable'],
+            'g_nationalite' => $avecAvs ? ['required', Rule::in(array_keys(Participant::NATIONALITES))] : ['nullable'],
+            'g_langue' => $avecAvs ? ['required', Rule::in(array_keys(Participant::LANGUES))] : ['nullable'],
             'g_mobile' => ['nullable', 'string', 'max:30'],
             'g_mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'g_email' => ['nullable', 'email', 'max:255'],
@@ -162,10 +174,11 @@ class FormulaireInscription extends Component
             'r_mobile' => ['required', 'string', 'max:30'],
             'r_mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'r_email' => ['required', 'email', 'max:255'],
-            'r_rue' => ['required', 'string', 'max:150'],
-            'r_numero' => ['nullable', 'string', 'max:20'],
+            'r_rue' => ['required', 'string', 'max:60'],
+            'r_numero' => ['nullable', 'string', 'max:10'],
             'r_npa' => ['required', 'string', 'max:10'],
-            'r_localite' => ['required', 'string', 'max:100'],
+            'r_localite' => ['required', 'string', 'max:40'],
+            'r_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'remarque' => ['nullable', 'string', 'max:1000'],
             'conditions' => ['accepted'],
             'benevolat' => ['accepted'],
@@ -178,6 +191,7 @@ class FormulaireInscription extends Component
             'cours_id.in' => 'Choisissez un cours de la liste.',
             'g_avs.required' => 'Le n° AVS est obligatoire pour ce cours (subventions Jeunesse+Sport). Il figure sur la carte d’assurance maladie.',
             'g_droit_image.required' => 'Indiquez si les photos sont autorisées.',
+            'g_sexe.required' => 'Indiquez le sexe.',
             'g_soins.required' => 'Indiquez si les soins sont autorisés.',
             'conditions.accepted' => 'Vous devez accepter les conditions générales.',
             'benevolat.accepted' => 'Merci de prendre connaissance de l’engagement bénévole.',
@@ -185,7 +199,7 @@ class FormulaireInscription extends Component
         ], [
             'g_prenom' => 'prénom', 'g_nom' => 'nom', 'g_naissance' => 'date de naissance', 'g_email' => 'e-mail',
             'r_prenom' => 'prénom', 'r_nom' => 'nom', 'r_naissance' => 'date de naissance', 'r_mobile' => 'mobile',
-            'r_email' => 'e-mail', 'r_rue' => 'rue', 'r_npa' => 'NPA', 'r_localite' => 'localité', 'remarque' => 'message',
+            'r_email' => 'e-mail', 'r_rue' => 'rue', 'r_npa' => 'NPA', 'r_localite' => 'localité', 'r_pays' => 'pays', 'g_nationalite' => 'nationalité', 'g_langue' => 'langue maternelle', 'remarque' => 'message',
         ]);
 
         $mobileRepresentant = NumeroMobile::normaliser($this->r_mobile, $this->r_mobile_pays)
@@ -238,7 +252,7 @@ class FormulaireInscription extends Component
      */
     public function nouvelleInscription(): void
     {
-        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_mobile', 'g_mobile_pays', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
+        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_sexe', 'g_nationalite', 'g_langue', 'g_mobile', 'g_mobile_pays', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
             'remarque', 'conditions', 'benevolat', 'site_web', 'altcha', 'envoi');
         $this->resetValidation();
         session()->put('inscription.debut', now()->timestamp);
@@ -344,7 +358,7 @@ class FormulaireInscription extends Component
         $coordonnees = [
             'mobile' => $mobileRepresentant, 'email' => $email,
             'rue' => $texte($this->r_rue), 'numero' => $texte($this->r_numero), 'npa' => $texte($this->r_npa),
-            'localite' => $texte($this->r_localite),
+            'localite' => $texte($this->r_localite), 'pays' => $this->r_pays,
             'date_naissance' => $soi ? $this->g_naissance : $texte($this->r_naissance),
         ];
 
@@ -359,6 +373,9 @@ class FormulaireInscription extends Component
 
         $details = [
             'avs' => $avecAvs && trim($this->g_avs) !== '' ? NumeroAvs::formater($this->g_avs) : null,
+            'sexe' => $avecAvs ? $this->g_sexe : null,
+            'nationalite' => $avecAvs ? $this->g_nationalite : null,
+            'langue_maternelle' => $avecAvs ? $this->g_langue : null,
             'mobile' => $soi ? null : $mobileGymnaste,
             'email' => $soi ? null : $texte(mb_strtolower($this->g_email)),
             'droit_image' => $this->g_droit_image === 'oui',

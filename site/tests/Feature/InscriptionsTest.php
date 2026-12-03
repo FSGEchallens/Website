@@ -228,6 +228,39 @@ class InscriptionsTest extends TestCase
         $this->get(route('inscriptions.export', 'subsides'))->assertForbidden();
     }
 
+    public function test_fichier_jeunesse_et_sport_une_ligne_par_gymnaste_aux_longueurs_j_s(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $payeur = Payeur::factory()->create(['rue' => str_repeat('Chemin ', 12), 'numero' => '12a', 'npa' => '1040',
+            'localite' => 'Echallens', 'pays' => 'CH']);
+        $zoe = Participant::factory()->create(['payeur_id' => $payeur->id, 'prenom' => 'Zoé', 'nom' => 'Fictive',
+            'date_naissance' => '2015-03-07', 'sexe' => 'f', 'nationalite' => 'CH', 'langue_maternelle' => 'FR']);
+        // Zoé suit deux cours : une seule ligne dans le fichier J+S.
+        Inscription::factory()->create(['participant_id' => $zoe->id]);
+        Inscription::factory()->create(['participant_id' => $zoe->id]);
+
+        $this->actingAs($comite);
+        session([ListeInscriptions::CLE_SESSION => ['choix' => ['statut' => ['Inscrit']]]]);
+        $reponse = $this->get(route('inscriptions.export', 'subsides'))->assertOk()
+            ->assertDownload('JS-personnes-'.now()->format('Y-m-d').'.csv');
+        $lignes = explode("\n", trim(str_replace("\xEF\xBB\xBF", '', $reponse->streamedContent())));
+
+        $this->assertSame('"N° PERSONNEL";NOM;PRENOM;"DATE DE NAISSANCE";SEXE;N_AVS;PEID;NATIONALITE;"LANGUE MATERNELLE";RUE;NUMERO;NPA;LOCALITE;PAYS', $lignes[0]);
+        $this->assertCount(2, $lignes);
+        $this->assertSame(';Fictive;Zoé;07.03.2015;f;756.1234.5678.97;;CH;FR;"'.mb_substr(trim(str_repeat('Chemin ', 12)), 0, 60).'";12a;1040;Echallens;CH', $lignes[1]);
+    }
+
+    public function test_fichier_jeunesse_et_sport_de_plus_de_200_personnes_en_zip(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        Inscription::factory()->count(201)->create(['cours_id' => Cours::factory()->create()->id]);
+
+        $this->actingAs($comite);
+        session([ListeInscriptions::CLE_SESSION => ['choix' => ['statut' => ['Inscrit']]]]);
+        $this->get(route('inscriptions.export', 'subsides'))->assertOk()
+            ->assertDownload('JS-personnes-'.now()->format('Y-m-d').'.zip');
+    }
+
     public function test_selection_tout_selectionner_et_export_des_lignes_cochees(): void
     {
         $comite = User::factory()->avecRole(Role::Comite)->create();

@@ -49,7 +49,7 @@ class FormulaireInscriptionTest extends TestCase
             ->set('groupe_id', (string) $cours->groupe_id)
             ->assertSet('cours_id', (string) $cours->id)
             ->set('g_prenom', 'léo')->set('g_nom', 'Fictif')->set('g_naissance', $naissance)
-            ->set('g_droit_image', 'oui')->set('g_soins', 'oui')
+            ->set('g_sexe', 'h')->set('g_droit_image', 'oui')->set('g_soins', 'oui')
             ->set('r_prenom', 'Paula')->set('r_nom', 'Fictive')->set('r_email', 'Paula@Exemple.ch')->set('r_mobile', '079 000 00 01')
             ->set('r_rue', 'Rue du Test')->set('r_numero', '3')->set('r_npa', '1040')->set('r_localite', 'Echallens')
             ->set('conditions', true)->set('benevolat', true)
@@ -62,7 +62,7 @@ class FormulaireInscriptionTest extends TestCase
     private function encoreUnEnfant(Testable $page, Cours $cours): Testable
     {
         $page->call('nouvelleInscription')->set('groupe_id', (string) $cours->groupe_id)
-            ->set('g_prenom', 'Mia')->set('g_naissance', '2019-01-01')->set('g_avs', '7561234567897')
+            ->set('g_prenom', 'Mia')->set('g_naissance', '2019-01-01')->set('g_avs', '7561234567897')->set('g_sexe', 'f')
             ->set('g_droit_image', 'non')->set('g_soins', 'oui')->set('conditions', true)->set('benevolat', true)
             ->set('altcha', AltchaTest::resoudre());
         $this->travel(5)->seconds();
@@ -85,7 +85,8 @@ class FormulaireInscriptionTest extends TestCase
     {
         $cours = $this->cours('jeunesse');
 
-        $page = $this->enfant($cours)->call('envoyer')->assertHasErrors('g_avs');
+        $page = $this->enfant($cours)->set('g_sexe', '')->set('g_nationalite', 'XX')->call('envoyer')->assertHasErrors(['g_avs', 'g_sexe', 'g_nationalite']);
+        $page->set('g_sexe', 'h')->set('g_nationalite', 'CH');
         $page->set('g_avs', '7561234567897')->call('envoyer')->assertHasNoErrors()->assertSee('est enregistrée');
 
         $inscription = Inscription::with('participant.payeur')->sole();
@@ -93,6 +94,9 @@ class FormulaireInscriptionTest extends TestCase
         $this->assertTrue($inscription->conditions_acceptees && $inscription->benevolat_accepte);
         $this->assertSame('Léo', $inscription->participant->prenom);
         $this->assertSame('756.1234.5678.97', $inscription->participant->avs);
+        // Champs J+S : nationalité et langue présélectionnées (Suisse, français), pays de l'adresse : Suisse.
+        $this->assertSame(['h', 'CH', 'FR', 'CH'], [$inscription->participant->sexe, $inscription->participant->nationalite,
+            $inscription->participant->langue_maternelle, $inscription->participant->payeur->pays]);
         $this->assertFalse($inscription->participant->est_le_payeur);
         $this->assertSame(['paula@exemple.ch', '+41 79 000 00 01'], [$inscription->participant->payeur->email, $inscription->participant->payeur->mobile]);
 
@@ -147,7 +151,7 @@ class FormulaireInscriptionTest extends TestCase
             ->set('groupe_id', (string) $cours->groupe_id)
             ->set('g_naissance', now()->subYears(30)->toDateString())
             ->assertSee('Vos coordonnées')->assertDontSee('Représentant légal')
-            ->set('g_prenom', 'Anna')->set('g_nom', 'Adulte')->set('g_droit_image', 'non')->set('g_etudiant', true)
+            ->set('g_prenom', 'Anna')->set('g_nom', 'Adulte')->set('g_sexe', 'f')->set('g_droit_image', 'non')->set('g_etudiant', true)
             ->set('r_email', 'anna@exemple.ch')->set('r_mobile', '078 222 33 44')
             ->set('r_rue', 'Chemin Vert')->set('r_npa', '1040')->set('r_localite', 'Echallens')
             ->set('conditions', true)->set('benevolat', true)->set('altcha', AltchaTest::resoudre());

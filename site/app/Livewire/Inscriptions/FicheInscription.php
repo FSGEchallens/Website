@@ -4,6 +4,7 @@ namespace App\Livewire\Inscriptions;
 
 use App\Models\Cours;
 use App\Models\Inscription;
+use App\Models\Participant;
 use App\Rules\NumeroAvs;
 use App\Services\ListeInscriptions;
 use App\Support\Indicatifs;
@@ -50,9 +51,9 @@ class FicheInscription extends Component
 
     public ?string $confirmation = null;
 
-    private const CHAMPS_GYMNASTE = ['prenom', 'nom', 'date_naissance', 'avs', 'no_fsg', 'mobile', 'email', 'droit_image', 'autorisation_soins', 'etudiant'];
+    private const CHAMPS_GYMNASTE = ['prenom', 'nom', 'date_naissance', 'sexe', 'nationalite', 'langue_maternelle', 'avs', 'no_fsg', 'mobile', 'email', 'droit_image', 'autorisation_soins', 'etudiant'];
 
-    private const CHAMPS_REPRESENTANT = ['prenom', 'nom', 'rue', 'numero', 'npa', 'localite', 'mobile', 'email', 'date_naissance'];
+    private const CHAMPS_REPRESENTANT = ['prenom', 'nom', 'rue', 'numero', 'npa', 'localite', 'pays', 'mobile', 'email', 'date_naissance'];
 
     /** Champs oui / non / non renseigné (listes « — / Oui / Non »). */
     private const CHAMPS_OUI_NON = ['droit_image', 'autorisation_soins', 'etudiant'];
@@ -87,9 +88,11 @@ class FicheInscription extends Component
 
         $this->representant = [];
         foreach (self::CHAMPS_REPRESENTANT as $champ) {
-            $this->representant[$champ] = $champ === 'date_naissance'
-                ? (string) $payeur?->date_naissance?->format('Y-m-d')
-                : (string) $payeur?->getAttribute($champ);
+            $this->representant[$champ] = match ($champ) {
+                'date_naissance' => (string) $payeur?->date_naissance?->format('Y-m-d'),
+                'pays' => (string) ($payeur?->pays ?: 'CH'),
+                default => (string) $payeur?->getAttribute($champ),
+            };
         }
 
         // Mobiles : pays (liste avec drapeaux) et numéro sans indicatif, comme dans la fiche membre.
@@ -127,8 +130,11 @@ class FicheInscription extends Component
             'inscriptionForm.a_facturer' => ['required', Rule::in(array_keys(Inscription::FACTURATION))],
             'inscriptionForm.info_facturation' => ['nullable', 'string', 'max:255'],
             'inscriptionForm.cours_id' => [$liste->voitTout(auth()->user()) ? 'nullable' : 'required', Rule::in($coursPossibles)],
-            'gymnaste.prenom' => ['required', 'string', 'max:100'],
-            'gymnaste.nom' => ['required', 'string', 'max:100'],
+            'gymnaste.prenom' => ['required', 'string', 'max:50'],
+            'gymnaste.nom' => ['required', 'string', 'max:50'],
+            'gymnaste.sexe' => ['nullable', Rule::in(array_keys(Participant::SEXES))],
+            'gymnaste.nationalite' => ['nullable', Rule::in(array_keys(Participant::NATIONALITES))],
+            'gymnaste.langue_maternelle' => ['nullable', Rule::in(array_keys(Participant::LANGUES))],
             'gymnaste.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
             'gymnaste.avs' => ['nullable', 'string', 'max:20'],
             'gymnaste.no_fsg' => ['nullable', 'string', 'max:20'],
@@ -138,12 +144,13 @@ class FicheInscription extends Component
             'gymnaste.droit_image' => ['nullable', Rule::in(['', '0', '1'])],
             'gymnaste.autorisation_soins' => ['nullable', Rule::in(['', '0', '1'])],
             'gymnaste.etudiant' => ['nullable', Rule::in(['', '0', '1'])],
-            'representant.prenom' => ['required', 'string', 'max:100'],
-            'representant.nom' => ['required', 'string', 'max:100'],
-            'representant.rue' => ['nullable', 'string', 'max:150'],
-            'representant.numero' => ['nullable', 'string', 'max:20'],
+            'representant.prenom' => ['required', 'string', 'max:50'],
+            'representant.nom' => ['required', 'string', 'max:50'],
+            'representant.rue' => ['nullable', 'string', 'max:60'],
+            'representant.numero' => ['nullable', 'string', 'max:10'],
             'representant.npa' => ['nullable', 'string', 'max:10'],
-            'representant.localite' => ['nullable', 'string', 'max:100'],
+            'representant.localite' => ['nullable', 'string', 'max:40'],
+            'representant.pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'representant.mobile' => ['nullable', 'string', 'max:30'],
             'representant.mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'representant.email' => ['nullable', 'email', 'max:255'],
@@ -183,6 +190,9 @@ class FicheInscription extends Component
             $participant->update([
                 'prenom' => $g['prenom'], 'nom' => $g['nom'],
                 'date_naissance' => $this->texte($g['date_naissance'] ?? null),
+                'sexe' => $this->texte($g['sexe'] ?? null),
+                'nationalite' => $this->texte($g['nationalite'] ?? null),
+                'langue_maternelle' => $this->texte($g['langue_maternelle'] ?? null),
                 'avs' => $avs,
                 'no_fsg' => $this->texte($g['no_fsg'] ?? null),
                 'mobile' => $mobileGymnaste,
@@ -198,6 +208,7 @@ class FicheInscription extends Component
                 'nom' => $participant->est_le_payeur ? $g['nom'] : $r['nom'],
                 'rue' => $this->texte($r['rue'] ?? null), 'numero' => $this->texte($r['numero'] ?? null),
                 'npa' => $this->texte($r['npa'] ?? null), 'localite' => $this->texte($r['localite'] ?? null),
+                'pays' => $r['pays'],
                 'mobile' => $mobileRepresentant,
                 'email' => $this->texte(mb_strtolower((string) ($r['email'] ?? ''))),
                 'date_naissance' => $this->texte($r['date_naissance'] ?? null),

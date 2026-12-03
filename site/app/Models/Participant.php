@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Le n° AVS est chiffré dans la base (clé APP_KEY) ; il n'est pas demandé pour le parents-enfants.
  */
 #[Fillable([
-    'payeur_id', 'est_le_payeur', 'prenom', 'nom', 'date_naissance', 'avs', 'no_fsg', 'mobile', 'email',
+    'payeur_id', 'est_le_payeur', 'prenom', 'nom', 'date_naissance', 'sexe', 'nationalite', 'langue_maternelle', 'avs', 'no_fsg', 'mobile', 'email',
     'droit_image', 'autorisation_soins', 'etudiant',
 ])]
 #[Hidden(['avs'])]
@@ -31,6 +31,18 @@ class Participant extends Model
 
     /** Âge de la majorité : en dessous, un représentant légal est obligatoire (même dans un cours adulte « dès 16 ans »). */
     public const MAJORITE = 18;
+
+    /** Sexe (valeurs de l'importation Jeunesse+Sport) : valeur => libellé. */
+    public const SEXES = ['f' => 'Féminin', 'h' => 'Masculin'];
+
+    /** Nationalité (valeurs J+S) : valeur => libellé. */
+    public const NATIONALITES = ['CH' => 'Suisse', 'LI' => 'Liechtenstein', 'autre' => 'Autre'];
+
+    /** Langue maternelle (valeurs J+S) : valeur => libellé. */
+    public const LANGUES = ['FR' => 'Français', 'DE' => 'Allemand', 'IT' => 'Italien', 'autre' => 'Autre'];
+
+    /** Longueurs maximales de l'importation J+S (prénom et nom). */
+    public const LONGUEUR_NOM = 50;
 
     /**
      * @return array<string, string>
@@ -98,7 +110,7 @@ class Participant extends Model
     {
         return [
             'payeur_id' => 'Payeur', 'est_le_payeur' => 'Est le payeur', 'prenom' => 'Prénom', 'nom' => 'Nom',
-            'date_naissance' => 'Date de naissance', 'avs' => 'N° AVS', 'no_fsg' => 'N° FSG', 'mobile' => 'Mobile',
+            'date_naissance' => 'Date de naissance', 'sexe' => 'Sexe', 'nationalite' => 'Nationalité', 'langue_maternelle' => 'Langue maternelle', 'avs' => 'N° AVS', 'no_fsg' => 'N° FSG', 'mobile' => 'Mobile',
             'email' => 'E-mail', 'droit_image' => 'Droit à l\'image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e',
         ];
     }

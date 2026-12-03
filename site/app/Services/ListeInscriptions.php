@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Cours;
 use App\Models\Inscription;
+use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -38,6 +39,9 @@ class ListeInscriptions
         'prenom_nom' => 'Prénom Nom (G)',
         'nom_prenom' => 'Nom Prénom (G)',
         'naissance' => 'Naissance (G)',
+        'sexe' => 'Sexe (G)',
+        'nationalite' => 'Nationalité (G)',
+        'langue' => 'Langue maternelle (G)',
         'avs' => 'N° AVS (G)',
         'no_fsg' => 'N° FSG (G)',
         'mobile' => 'Mobile (G)',
@@ -54,6 +58,7 @@ class ListeInscriptions
         'numero_r' => 'N° (R)',
         'npa_r' => 'NPA (R)',
         'localite_r' => 'Localité (R)',
+        'pays_r' => 'Pays (R)',
         'rue_numero_r' => 'Rue et n° (R)',
         'npa_localite_r' => 'NPA et localité (R)',
         'adresse_r' => 'Adresse (R)',
@@ -280,6 +285,9 @@ class ListeInscriptions
             'prenom_nom' => trim($participant?->prenom.' '.$participant?->nom),
             'nom_prenom' => trim($participant?->nom.' '.$participant?->prenom),
             'naissance' => $participant?->date_naissance?->format('d.m.Y') ?? '',
+            'sexe' => Participant::SEXES[$participant?->sexe ?? ''] ?? '',
+            'nationalite' => Participant::NATIONALITES[$participant?->nationalite ?? ''] ?? '',
+            'langue' => Participant::LANGUES[$participant?->langue_maternelle ?? ''] ?? '',
             'avs' => (string) $participant?->avs,
             'no_fsg' => (string) $participant?->no_fsg,
             'prenom_r' => (string) $payeur?->prenom,
@@ -295,6 +303,7 @@ class ListeInscriptions
             'numero_r' => (string) $payeur?->numero,
             'npa_r' => (string) $payeur?->npa,
             'localite_r' => (string) $payeur?->localite,
+            'pays_r' => $payeur ? ($payeur->pays ?: 'CH') : '',
             'rue_numero_r' => trim($payeur?->rue.' '.$payeur?->numero),
             'npa_localite_r' => trim($payeur?->npa.' '.$payeur?->localite),
             'adresse_r' => (string) $payeur?->adresse(),

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Payeur : l'adulte inscrit lui-même, ou le représentant légal d'un enfant. C'est l'adresse de facturation.
  * (Pas de compte de connexion pour le moment.)
  */
-#[Fillable(['prenom', 'nom', 'mobile', 'email', 'rue', 'numero', 'npa', 'localite', 'date_naissance'])]
+#[Fillable(['prenom', 'nom', 'mobile', 'email', 'rue', 'numero', 'npa', 'localite', 'pays', 'date_naissance'])]
 class Payeur extends Model
 {
     /** @use HasFactory<PayeurFactory> */
@@ -22,6 +22,9 @@ class Payeur extends Model
 
     /** Champs qui commencent toujours par une majuscule. */
     public const CHAMPS_MAJUSCULE = ['prenom', 'nom', 'rue', 'localite'];
+
+    /** Longueurs maximales de l'adresse, alignées sur l'importation Jeunesse+Sport. */
+    public const LONGUEURS = ['rue' => 60, 'numero' => 10, 'npa' => 10, 'localite' => 40];
 
     /**
      * @return array<string, string>
@@ -61,7 +64,7 @@ class Payeur extends Model
     {
         return [
             'prenom' => 'Prénom', 'nom' => 'Nom', 'mobile' => 'Mobile', 'email' => 'E-mail',
-            'rue' => 'Rue', 'numero' => 'N°', 'npa' => 'NPA', 'localite' => 'Localité', 'date_naissance' => 'Date de naissance',
+            'rue' => 'Rue', 'numero' => 'N°', 'npa' => 'NPA', 'localite' => 'Localité', 'pays' => 'Pays', 'date_naissance' => 'Date de naissance',
         ];
     }
 }

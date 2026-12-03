@@ -74,14 +74,23 @@
                 <section class="carte">
                     <h2>2. {{ $adulteSeul ? 'Vous (le/la gymnaste)' : 'Le/la gymnaste' }}</h2>
                     <div class="grille">
-                        <x-champ nom="g_prenom" libelle="Prénom" requis maxlength="100" autocomplete="{{ $adulteSeul ? 'given-name' : 'off' }}" />
-                        <x-champ nom="g_nom" libelle="Nom" requis maxlength="100" autocomplete="{{ $adulteSeul ? 'family-name' : 'off' }}" />
+                        <x-champ nom="g_prenom" libelle="Prénom" requis maxlength="50" autocomplete="{{ $adulteSeul ? 'given-name' : 'off' }}" />
+                        <x-champ nom="g_nom" libelle="Nom" requis maxlength="50" autocomplete="{{ $adulteSeul ? 'family-name' : 'off' }}" />
                         <x-champ nom="g_naissance" libelle="Date de naissance" type="date" requis modificateur=".live" max="{{ now()->toDateString() }}" />
                         @if ($groupe->categorie !== 'parents-enfants')
                             <x-champ nom="g_avs" libelle="N° AVS" :requis="$groupe->categorie === 'jeunesse'" placeholder="756.1234.5678.97" maxlength="16" inputmode="numeric" oninput="formaterAvs(this)" onblur="formaterAvs(this)"
                                      aide="Il figure sur la carte d’assurance maladie. {{ $groupe->categorie === 'jeunesse' ? 'Obligatoire pour les subventions Jeunesse+Sport.' : 'Facultatif.' }}" />
                         @endif
                     </div>
+
+                    @if ($groupe->categorie !== 'parents-enfants')
+                        {{-- Demandés par Jeunesse+Sport pour les subventions --}}
+                        <div class="grille">
+                            <x-champ-liste nom="g_sexe" libelle="Sexe" requis vide="— Choisir —" :options="\App\Models\Participant::SEXES" />
+                            <x-champ-liste nom="g_nationalite" libelle="Nationalité" requis :options="\App\Models\Participant::NATIONALITES" />
+                            <x-champ-liste nom="g_langue" libelle="Langue maternelle" requis :options="\App\Models\Participant::LANGUES" />
+                        </div>
+                    @endif
 
                     @if ($groupe->categorie === 'adulte' && $mineurCoursAdulte)
                         <div class="alerte alerte--info">Moins de 18 ans : merci d’indiquer aussi un représentant légal ci-dessous.</div>
@@ -119,19 +128,20 @@
                     <p class="discret">{{ $adulteSeul ? 'Adresse de facturation.' : 'Parent ou représentant légal ; c’est aussi l’adresse de facturation.' }}</p>
                     @unless ($adulteSeul)
                         <div class="grille">
-                            <x-champ nom="r_prenom" libelle="Prénom" requis maxlength="100" autocomplete="given-name" />
-                            <x-champ nom="r_nom" libelle="Nom" requis maxlength="100" autocomplete="family-name" />
+                            <x-champ nom="r_prenom" libelle="Prénom" requis maxlength="50" autocomplete="given-name" />
+                            <x-champ nom="r_nom" libelle="Nom" requis maxlength="50" autocomplete="family-name" />
                             <x-champ nom="r_naissance" libelle="Date de naissance" type="date" max="{{ now()->toDateString() }}" aide="Facultatif." />
                         </div>
                     @endunless
                     <div class="grille grille--adresse">
-                        <x-champ nom="r_rue" libelle="Rue" requis maxlength="150" autocomplete="address-line1" />
-                        <x-champ nom="r_numero" libelle="N°" maxlength="20" />
+                        <x-champ nom="r_rue" libelle="Rue" requis maxlength="60" autocomplete="address-line1" />
+                        <x-champ nom="r_numero" libelle="N°" maxlength="10" />
                         <span></span>
                     </div>
                     <div class="grille">
                         <x-champ nom="r_npa" libelle="NPA" requis maxlength="10" inputmode="numeric" autocomplete="postal-code" />
-                        <x-champ nom="r_localite" libelle="Localité" requis maxlength="100" autocomplete="address-level2" />
+                        <x-champ nom="r_localite" libelle="Localité" requis maxlength="40" autocomplete="address-level2" />
+                        <x-champ-liste nom="r_pays" libelle="Pays" requis :options="collect(\App\Support\Indicatifs::liste())->map(fn ($p) => $p['nom'])->all()" />
                     </div>
                     <div class="grille">
                         <x-champ-mobile champ="r_mobile" champ-pays="r_mobile_pays" :pays="$r_mobile_pays" requis />
