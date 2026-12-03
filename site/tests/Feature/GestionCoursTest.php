@@ -366,5 +366,6 @@ class GestionCoursTest extends TestCase
 
         $this->get(route('groupes.show', $groupe->slug))->assertOk()
             ->assertSeeInOrder(['Moniteur·trice responsable', 'Odile Exemple', 'Aide-moniteur·trice', 'Léa Aidante']);
+        $this->assertSame(1, substr_count($this->get(route('groupes.show', $groupe->slug))->getContent(), 'Écrire un message'), 'Pas de bouton pour l’aide.');
     }
 }

@@ -194,7 +194,7 @@
                                             // Aide-moniteurs en dernier.
                                             $aides = $equipeDe($bloc['aides']);
                                             if ($aides->isNotEmpty()) {
-                                                $sousGroupes[] = ['titre' => $aides->count() > 1 ? 'Aide-moniteurs' : 'Aide-moniteur·trice', 'membres' => $aides];
+                                                $sousGroupes[] = ['titre' => $aides->count() > 1 ? 'Aide-moniteurs' : 'Aide-moniteur·trice', 'membres' => $aides, 'contact' => false];
                                             }
                                         @endphp
                                         @if ($equipe->isNotEmpty() || $aides->isNotEmpty())
@@ -214,7 +214,8 @@
                                                             @if ($moniteur->email)
                                                                 <span class="cours-fiche__mobile">{{ $moniteur->email }}</span>
                                                             @endif
-                                                            @if ($moniteur->email_prive || $moniteur->email)
+                                                            {{-- Pas de « Écrire un message » pour les aide-moniteurs. --}}
+                                                            @if (($sousGroupe['contact'] ?? true) && ($moniteur->email_prive || $moniteur->email))
                                                                 <button type="button" class="lien" x-data
                                                                         x-on:click="Livewire.dispatch('ecrire-moniteur', { id: {{ $moniteur->id }} })">Écrire un message</button>
                                                             @endif

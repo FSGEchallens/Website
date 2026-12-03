@@ -13,7 +13,7 @@ use Livewire\Attributes\On;
 /**
  * « Écrire au moniteur » depuis la page d'un groupe : même formulaire et même protection anti-spam que la page
  * Contact, mais le message part à l'adresse privée du moniteur (sinon à son e-mail société), JAMAIS affichée.
- * Seuls les moniteurs et aide-moniteurs d'un cours actif d'un groupe visible peuvent être contactés.
+ * Seuls les moniteurs (pas les aide-moniteurs) d'un cours actif d'un groupe visible peuvent être contactés.
  */
 class ContactMoniteur extends FormulaireContact
 {
@@ -87,7 +87,7 @@ class ContactMoniteur extends FormulaireContact
         }
 
         $ids = $groupe->cours()->where('actif', true)->with('sessions')->get()
-            ->flatMap(fn (Cours $c) => [...$c->idsMoniteurs(), ...$c->idsAides(), ...$c->sessions->flatMap->idsMoniteurs()->all(), ...$c->sessions->flatMap->idsAides()->all()])
+            ->flatMap(fn (Cours $c) => [...$c->idsMoniteurs(), ...$c->sessions->flatMap->idsMoniteurs()->all()])
             ->unique();
 
         return $ids->contains($id) ? User::find($id) : null;
