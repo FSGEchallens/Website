@@ -39,8 +39,8 @@ class FicheInscription extends Component
 
     public bool $edition = false;
 
-    /** @var array{statut: string, a_facturer: bool, cours_id: string} */
-    public array $inscriptionForm = ['statut' => '', 'a_facturer' => false, 'cours_id' => ''];
+    /** @var array{statut: string, a_facturer: string, info_facturation: string, cours_id: string} */
+    public array $inscriptionForm = ['statut' => '', 'a_facturer' => 'non', 'info_facturation' => '', 'cours_id' => ''];
 
     /** @var array<string, string> */
     public array $gymnaste = [];
@@ -70,7 +70,8 @@ class FicheInscription extends Component
 
         $this->inscriptionForm = [
             'statut' => $inscription->statut,
-            'a_facturer' => (bool) $inscription->a_facturer,
+            'a_facturer' => array_key_exists((string) $inscription->a_facturer, Inscription::FACTURATION) ? $inscription->a_facturer : 'non',
+            'info_facturation' => (string) $inscription->info_facturation,
             'cours_id' => (string) ($inscription->cours_id ?? ''),
         ];
 
@@ -123,7 +124,8 @@ class FicheInscription extends Component
             'inscriptionForm' => $this->inscriptionForm, 'gymnaste' => $this->gymnaste, 'representant' => $this->representant,
         ], [
             'inscriptionForm.statut' => ['required', Rule::in(array_keys(Inscription::STATUTS))],
-            'inscriptionForm.a_facturer' => ['boolean'],
+            'inscriptionForm.a_facturer' => ['required', Rule::in(array_keys(Inscription::FACTURATION))],
+            'inscriptionForm.info_facturation' => ['nullable', 'string', 'max:255'],
             'inscriptionForm.cours_id' => [$liste->voitTout(auth()->user()) ? 'nullable' : 'required', Rule::in($coursPossibles)],
             'gymnaste.prenom' => ['required', 'string', 'max:100'],
             'gymnaste.nom' => ['required', 'string', 'max:100'],
@@ -171,7 +173,10 @@ class FicheInscription extends Component
         DB::transaction(function () use ($inscription, $participant, $payeur, $donnees, $avs, $mobileGymnaste, $mobileRepresentant, $ouiNon, $g, $r): void {
             $inscription->update([
                 'statut' => $donnees['inscriptionForm']['statut'],
-                'a_facturer' => (bool) ($donnees['inscriptionForm']['a_facturer'] ?? false),
+                'a_facturer' => $donnees['inscriptionForm']['a_facturer'],
+                // L'info de facturation ne sert que pour « Oui - spécial ».
+                'info_facturation' => $donnees['inscriptionForm']['a_facturer'] === 'oui_special'
+                    ? $this->texte($donnees['inscriptionForm']['info_facturation'] ?? null) : null,
                 'cours_id' => ($donnees['inscriptionForm']['cours_id'] ?? '') !== '' ? (int) $donnees['inscriptionForm']['cours_id'] : null,
             ]);
 

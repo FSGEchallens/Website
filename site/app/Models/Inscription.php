@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Inscription d'un participant à un cours. Sans durée : elle est reconduite chaque année jusqu'à la démission.
  * Statuts repris de l'ancien site (STATUTS). `cours_origine` garde le libellé de l'ancien site.
  */
-#[Fillable(['participant_id', 'cours_id', 'cours_origine', 'statut', 'a_facturer', 'date_inscription', 'remarque', 'conditions_acceptees', 'benevolat_accepte'])]
+#[Fillable(['participant_id', 'cours_id', 'cours_origine', 'statut', 'a_facturer', 'info_facturation', 'date_inscription', 'remarque', 'conditions_acceptees', 'benevolat_accepte'])]
 class Inscription extends Model
 {
     /** @use HasFactory<InscriptionFactory> */
@@ -30,6 +30,19 @@ class Inscription extends Model
     ];
 
     /** Statuts « en cours ». */
+    /** « À facturer » : valeur => libellé. « Oui - spécial » permet une info de facturation (rabais…). */
+    public const FACTURATION = ['non' => 'Non', 'oui_normal' => 'Oui - normal', 'oui_special' => 'Oui - spécial'];
+
+    public function libelleFacturation(): string
+    {
+        return self::FACTURATION[$this->a_facturer] ?? 'Non';
+    }
+
+    public function estAFacturer(): bool
+    {
+        return in_array($this->a_facturer, ['oui_normal', 'oui_special'], true);
+    }
+
     public const STATUTS_ACTIFS = ['nouvelle', 'en_attente', 'essai', 'inscrit', 'en_arret'];
 
     /** Inscriptions terminées : pas chargées dans la gestion, sauf si on coche « Afficher aussi… ». */
@@ -44,7 +57,6 @@ class Inscription extends Model
     protected function casts(): array
     {
         return [
-            'a_facturer' => 'boolean',
             'date_inscription' => 'datetime',
             'conditions_acceptees' => 'boolean',
             'benevolat_accepte' => 'boolean',
@@ -84,7 +96,7 @@ class Inscription extends Model
     {
         return [
             'participant_id' => 'Participant', 'cours_id' => 'Cours', 'cours_origine' => 'Cours (ancien site)', 'statut' => 'Statut',
-            'a_facturer' => 'À facturer', 'date_inscription' => 'Date d\'inscription', 'remarque' => 'Remarque',
+            'a_facturer' => 'À facturer', 'info_facturation' => 'Info facturation', 'date_inscription' => 'Date d\'inscription', 'remarque' => 'Remarque',
             'conditions_acceptees' => 'Conditions acceptées', 'benevolat_accepte' => 'Bénévolat accepté',
         ];
     }

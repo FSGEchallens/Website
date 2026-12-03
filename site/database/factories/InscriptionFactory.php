@@ -22,7 +22,7 @@ class InscriptionFactory extends Factory
             'cours_id' => Cours::factory(),
             'cours_origine' => null,
             'statut' => 'inscrit',
-            'a_facturer' => false,
+            'a_facturer' => 'non',
             'date_inscription' => now(),
             'remarque' => null,
             'conditions_acceptees' => true,

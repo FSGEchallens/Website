@@ -45,7 +45,7 @@ class GestionInscriptions extends Component
 
     public ?string $confirmation = null;
 
-    /** Modification en masse choisie pour les lignes cochées (« statut:inscrit », « a_facturer:1 »…). */
+    /** Modification en masse choisie pour les lignes cochées (« statut:inscrit », « a_facturer:oui_normal »…). */
     public string $modificationEnMasse = '';
 
     /** Charger aussi les démissions et annulations (non chargées par défaut, pour la rapidité). */
@@ -65,7 +65,7 @@ class GestionInscriptions extends Component
 
     /** Colonnes affichées par défaut (avec les noms et l'adresse en colonnes séparées). */
     private const VISIBLES_PAR_DEFAUT = [
-        'date', 'statut', 'a_facturer', 'cours', 'prenom', 'nom', 'naissance', 'avs',
+        'date', 'statut', 'a_facturer', 'info_facturation', 'cours', 'prenom', 'nom', 'naissance', 'avs',
         'prenom_r', 'nom_r', 'mobile_r', 'email_r', 'rue_r', 'numero_r', 'npa_r', 'localite_r',
     ];
 
@@ -250,7 +250,7 @@ class GestionInscriptions extends Component
 
     /**
      * Modification en masse des lignes cochées (seulement celles que la personne a le droit de voir) :
-     * « statut:inscrit » change le statut, « a_facturer:1 » / « a_facturer:0 » met « À facturer » à oui / non.
+     * « statut:inscrit » change le statut, « a_facturer:oui_normal » (non, oui_normal, oui_special) change « À facturer ».
      * Chaque inscription est inscrite au journal. La sélection est gardée (ex. pour un export ensuite).
      */
     public function modifierEnMasse(ListeInscriptions $liste): void
@@ -260,7 +260,7 @@ class GestionInscriptions extends Component
 
         $modification = match (true) {
             $champ === 'statut' && array_key_exists($valeur, Inscription::STATUTS) => ['statut' => $valeur],
-            $champ === 'a_facturer' && in_array($valeur, ['0', '1'], true) => ['a_facturer' => $valeur === '1'],
+            $champ === 'a_facturer' && array_key_exists($valeur, Inscription::FACTURATION) => ['a_facturer' => $valeur],
             default => null,
         };
 
@@ -281,7 +281,7 @@ class GestionInscriptions extends Component
             }
         }
 
-        $ce = $champ === 'statut' ? 'au statut « '.Inscription::STATUTS[$valeur].' »' : '« À facturer : '.($valeur === '1' ? 'oui' : 'non').' »';
+        $ce = $champ === 'statut' ? 'au statut « '.Inscription::STATUTS[$valeur].' »' : '« À facturer : '.Inscription::FACTURATION[$valeur].' »';
         $this->modificationEnMasse = '';
         $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' modifiée'.($modifiees > 1 ? 's' : '').' : '.$ce.'.';
     }

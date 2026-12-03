@@ -33,7 +33,7 @@ class BilanInscriptions extends Command
         $this->info(Inscription::count().' inscription(s) dans la base.');
 
         foreach (Inscription::selectRaw('statut, a_facturer, count(*) as nombre')->groupBy('statut', 'a_facturer')->get() as $ligne) {
-            $this->line(' - '.$ligne->libelleStatut().($ligne->a_facturer ? ' (à facturer)' : '').' : '.$ligne->nombre);
+            $this->line(' - '.$ligne->libelleStatut().($ligne->estAFacturer() ? ' (à facturer : '.$ligne->libelleFacturation().')' : '').' : '.$ligne->nombre);
         }
 
         $this->newLine();

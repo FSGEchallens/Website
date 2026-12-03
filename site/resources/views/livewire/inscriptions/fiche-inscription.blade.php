@@ -58,7 +58,18 @@
                             @endforeach
                         </select>
                     </div>
-                    <label class="case-simple"><input type="checkbox" wire:model="inscriptionForm.a_facturer"> À facturer</label>
+                    <div class="champ">
+                        <label for="champ-a_facturer">À facturer</label>
+                        <select id="champ-a_facturer" wire:model.live="inscriptionForm.a_facturer">
+                            @foreach (\App\Models\Inscription::FACTURATION as $cle => $libelle)
+                                <option value="{{ $cle }}">{{ $libelle }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @if (($inscriptionForm['a_facturer'] ?? '') === 'oui_special')
+                        <x-champ nom="inscriptionForm.info_facturation" libelle="Info facturation" maxlength="255"
+                                 placeholder="Ex. 1 adulte avec ses 2 jumeaux, -40 %" />
+                    @endif
                 </section>
 
                 <section class="carte">
@@ -129,7 +140,10 @@
                         @endif
                     </dd>
                     <dt>Statut</dt><dd>{{ $inscription->libelleStatut() }}</dd>
-                    <dt>À facturer</dt><dd>{{ $inscription->a_facturer ? 'Oui' : 'Non' }}</dd>
+                    <dt>À facturer</dt><dd>{{ $inscription->libelleFacturation() }}</dd>
+                    @if ($inscription->info_facturation)
+                        <dt>Info facturation</dt><dd>{{ $inscription->info_facturation }}</dd>
+                    @endif
                     <dt>Inscrit le</dt><dd>{{ $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y à H:i') ?? '—' }}</dd>
                     <dt>Conditions générales</dt><dd>{{ $ouiNon($inscription->conditions_acceptees) }}</dd>
                     <dt>Bénévolat</dt><dd>{{ $ouiNon($inscription->benevolat_accepte) }}</dd>

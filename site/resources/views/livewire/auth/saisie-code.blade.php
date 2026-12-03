@@ -8,8 +8,9 @@
     @endif
 
     <form wire:submit="verifier" novalidate>
-        <x-champ nom="code" libelle="Code reçu par e-mail" inputmode="numeric" autocomplete="one-time-code"
-                 maxlength="6" autofocus class="code" />
+        <x-champ nom="code" libelle="Code reçu par e-mail" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+                 maxlength="6" autofocus class="code"
+                 x-data x-on:input="$el.value = $el.value.replace(/\D/g, '').slice(0, 6)" />
 
         <div class="actions">
             <button type="submit" class="bouton">

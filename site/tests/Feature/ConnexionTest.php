@@ -370,4 +370,19 @@ class ConnexionTest extends TestCase
         Notification::assertSentTo($membre, CodeConnexion::class,
             fn ($notification, array $canaux, User $destinataire) => $destinataire->routeNotificationForMail() === 'prive@example.org');
     }
+
+    public function test_le_code_ne_garde_que_les_chiffres(): void
+    {
+        Notification::fake();
+        $this->membre();
+        $code = $this->etapeMotDePasse();
+
+        // Code collé avec des espaces : seuls les chiffres comptent.
+        Livewire::test(SaisieCode::class)
+            ->set('code', substr($code, 0, 3).' '.substr($code, 3))
+            ->call('verifier')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+        $this->assertAuthenticated();
+    }
 }

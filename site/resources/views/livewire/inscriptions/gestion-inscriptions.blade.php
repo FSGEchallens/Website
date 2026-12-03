@@ -77,8 +77,9 @@
                         @endforeach
                     </optgroup>
                     <optgroup label="À facturer">
-                        <option value="a_facturer:1">À facturer : oui</option>
-                        <option value="a_facturer:0">À facturer : non</option>
+                        @foreach (\App\Models\Inscription::FACTURATION as $cle => $libelle)
+                            <option value="a_facturer:{{ $cle }}">À facturer : {{ $libelle }}</option>
+                        @endforeach
                     </optgroup>
                 </select>
                 <button type="button" class="bouton bouton--petit" wire:click="modifierEnMasse"

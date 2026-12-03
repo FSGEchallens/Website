@@ -33,6 +33,9 @@ class SaisieCode extends Component
 
     public function verifier(): void
     {
+        // Chiffres seulement (espaces ou tirets collés depuis l'e-mail ignorés), 6 au maximum.
+        $this->code = substr((string) preg_replace('/\D/', '', $this->code), 0, 6);
+
         $this->validate(
             ['code' => ['required', 'regex:/^\s*[0-9]{6}\s*$/']],
             ['code.regex' => 'Le code doit contenir 6 chiffres.'],

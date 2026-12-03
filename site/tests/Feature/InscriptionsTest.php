@@ -119,7 +119,7 @@ class InscriptionsTest extends TestCase
         $inscriptionMia = $mia->inscriptions->first();
         $this->assertSame($mardiTot->id, $inscriptionMia->cours_id);
         $this->assertSame('inscrit', $inscriptionMia->statut);
-        $this->assertTrue($inscriptionMia->a_facturer);
+        $this->assertSame('oui_normal', $inscriptionMia->a_facturer);
 
         $albert = Participant::where('prenom', 'Albert')->firstOrFail();
         $this->assertTrue($albert->est_le_payeur);
@@ -446,19 +446,19 @@ class InscriptionsTest extends TestCase
             ->assertHasNoErrors()
             ->assertSee('2 inscriptions modifiées : au statut « Inscrit ».')
             ->assertSet('modificationEnMasse', '')
-            ->set('modificationEnMasse', 'a_facturer:1')
+            ->set('modificationEnMasse', 'a_facturer:oui_normal')
             ->call('modifierEnMasse')
-            ->assertSee('2 inscriptions modifiées : « À facturer : oui ».');
-        $this->assertTrue($zoe->fresh()->a_facturer);
-        $this->assertFalse($ailleurs->fresh()->a_facturer);
+            ->assertSee('2 inscriptions modifiées : « À facturer : Oui - normal ».');
+        $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
+        $this->assertSame('non', $ailleurs->fresh()->a_facturer);
 
         // « À facturer » est indépendant du statut, et a sa propre colonne Oui / Non.
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
             ->set('choix', [])->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:demission')->call('modifierEnMasse');
-        $this->assertTrue($zoe->fresh()->a_facturer);
+        $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
         $this->assertSame('Démission', $zoe->fresh()->libelleStatut());
         $valeurs = app(ListeInscriptions::class)->valeurs($hugo->fresh());
-        $this->assertSame('Oui', $valeurs['a_facturer']);
+        $this->assertSame('Oui - normal', $valeurs['a_facturer']);
         $this->assertSame('Inscrit', $valeurs['statut']);
 
         $this->assertSame('demission', $zoe->fresh()->statut);

@@ -31,6 +31,7 @@ class ListeInscriptions
         'date' => 'Inscrit le',
         'statut' => 'Statut',
         'a_facturer' => 'À facturer',
+        'info_facturation' => 'Info facturation',
         'cours' => 'Groupe / cours',
         'prenom' => 'Prénom (G)',
         'nom' => 'Nom (G)',
@@ -269,7 +270,8 @@ class ListeInscriptions
         return [
             'date' => $inscription->date_inscription?->timezone('Europe/Zurich')->format('d.m.Y H:i') ?? '',
             'statut' => $inscription->libelleStatut(),
-            'a_facturer' => $inscription->a_facturer ? 'Oui' : 'Non',
+            'a_facturer' => $inscription->libelleFacturation(),
+            'info_facturation' => (string) $inscription->info_facturation,
             'cours' => $this->libelleCours($inscription),
             // Pas une colonne du tableau : utilisé par l'export des subsides.
             'groupe' => $inscription->cours?->groupe?->nom ?? '',

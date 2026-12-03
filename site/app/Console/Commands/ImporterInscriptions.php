@@ -182,7 +182,7 @@ class ImporterInscriptions extends Command
             'cours_id' => $coursId,
             'cours_origine' => Str::limit($coursOrigine, 150, ''),
             'statut' => $statut,
-            'a_facturer' => $aFacturer,
+            'a_facturer' => $aFacturer ? 'oui_normal' : 'non',
             'date_inscription' => $dateInscription,
             'conditions_acceptees' => true,
             'benevolat_accepte' => true,

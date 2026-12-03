@@ -56,7 +56,8 @@ class FicheInscriptionTest extends TestCase
             ->set('gymnaste.avs', '7561234567897')
             ->set('gymnaste.prenom', 'théo')
             ->set('inscriptionForm.statut', 'inscrit')
-            ->set('inscriptionForm.a_facturer', true)
+            ->set('inscriptionForm.a_facturer', 'oui_special')
+            ->set('inscriptionForm.info_facturation', '1 adulte avec ses 2 jumeaux, -40 %')
             ->set('inscriptionForm.cours_id', (string) $autreGroupe->id)
             ->set('representant.rue', 'rue neuve')
             ->set('representant.mobile', '078 111 22 33')
@@ -66,7 +67,7 @@ class FicheInscriptionTest extends TestCase
             ->assertSee('Les modifications ont été enregistrées.');
 
         $inscription->refresh();
-        $this->assertSame(['inscrit', true, $autreGroupe->id], [$inscription->statut, $inscription->a_facturer, $inscription->cours_id]);
+        $this->assertSame(['inscrit', 'oui_special', '1 adulte avec ses 2 jumeaux, -40 %', $autreGroupe->id], [$inscription->statut, $inscription->a_facturer, $inscription->info_facturation, $inscription->cours_id]);
         $this->assertSame('Théo', $inscription->participant->prenom);
         $this->assertSame('756.1234.5678.97', $inscription->participant->avs);
         $this->assertSame('079 pas valable', $inscription->participant->mobile);

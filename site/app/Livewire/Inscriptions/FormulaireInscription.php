@@ -390,7 +390,7 @@ class FormulaireInscription extends Component
             'participant_id' => $participant->id,
             'cours_id' => $cours->id,
             'statut' => 'nouvelle',
-            'a_facturer' => false,
+            'a_facturer' => 'non',
             'date_inscription' => now(),
             'remarque' => $texte($this->remarque),
             'conditions_acceptees' => true,
