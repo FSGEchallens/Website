@@ -156,7 +156,7 @@ class InscriptionsTest extends TestCase
 
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)->assertSee('Zoé')->assertDontSee('Hugo');
         Livewire::actingAs($secondaire)->test(GestionInscriptions::class)->assertDontSee('Zoé');
-        Livewire::actingAs($comite)->test(GestionInscriptions::class)->assertSee('Zoé')->assertSee('Hugo')
+        Livewire::actingAs($comite)->test(GestionInscriptions::class)->assertSee('Zoé')->assertSee('Hugo')->assertSeeHtml('wire:click="$refresh"')->call('$refresh')->assertSee('Zoé')
             ->assertDontSee('(9 ans)');
 
         $this->actingAs(User::factory()->create())->get(route('inscriptions.gestion'))->assertForbidden();

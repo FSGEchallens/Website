@@ -99,6 +99,10 @@
 
     {{-- Paramètres du tableau (roue dentée, en haut à droite du tableau) --}}
     <div class="tableau-outils" x-data="{ parametres: false }" x-on:keydown.escape.window="parametres = false">
+        <button type="button" class="bouton-icone" wire:click="$refresh" title="Rafraîchir la liste" aria-label="Rafraîchir la liste"
+                wire:loading.class="bouton-icone--tourne" wire:target="$refresh">
+            <x-icone nom="rafraichir" :taille="20" />
+        </button>
         <button type="button" class="bouton-icone" x-on:click="parametres = true" title="Paramètres du tableau" aria-label="Paramètres du tableau">
             <x-icone nom="parametres" :taille="20" />
         </button>
