@@ -13,6 +13,8 @@ class DocumentMembreController extends Controller
 {
     public function __invoke(DocumentMembre $document): BinaryFileResponse
     {
+        abort_unless($document->estVisiblePar(auth()->user()), 403);
+
         $chemin = $document->cheminFichier();
 
         abort_if($chemin === null || ! Storage::disk(DocumentMembre::DISQUE)->exists($chemin), 404);

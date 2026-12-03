@@ -33,6 +33,7 @@ use App\Livewire\Defraiements\ControleDecomptes;
 use App\Livewire\Defraiements\FicheDecompte;
 use App\Livewire\Defraiements\MesDecomptes;
 use App\Livewire\Defraiements\ParametresDefraiements;
+use App\Livewire\Espace\Aide;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
 use App\Livewire\Inscriptions\FicheInscription;
@@ -155,6 +156,7 @@ Route::livewire('/profil', MonProfil::class)->middleware('auth')->name('profil')
 // Informations à télécharger : membres connectés (lecture) ; le comité ajoute, modifie, supprime.
 Route::middleware('auth')->group(function () {
     Route::livewire('/informations', InformationsATelecharger::class)->name('documents.index');
+    Route::livewire('/aide', Aide::class)->name('aide.index');
     Route::get('/informations/{document}/fichier', DocumentMembreController::class)->name('documents.fichier');
 });
 

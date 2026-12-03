@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Livewire\Espace\Aide;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Models\DocumentMembre;
 use App\Models\JournalModification;
@@ -120,5 +121,31 @@ class InformationsATelechargerTest extends TestCase
         $this->assertSame(0, DocumentMembre::count());
         Storage::disk('local')->assertMissing($chemin);
         $this->assertNotEmpty(JournalModification::where('sujet_type', DocumentMembre::class)->latest('id')->first()->fichiers);
+    }
+
+    public function test_la_page_aide_montre_les_guides_selon_le_niveau(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+
+        Livewire::actingAs($comite)->test(Aide::class)
+            ->assertSee('+ Ajouter un guide')
+            ->call('ajouter')
+            ->set('titre', 'Guide du comité')
+            ->set('role_minimal', 'comite')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+        Livewire::actingAs($comite)->test(Aide::class)
+            ->call('ajouter')->set('titre', 'Guide des notes de frais')->call('enregistrer')->assertHasNoErrors();
+
+        $guide = DocumentMembre::firstWhere('titre', 'Guide du comité');
+        $this->assertSame('aide', $guide->rubrique);
+
+        // Un membre ne voit que le guide pour tous ; les guides ne sont pas dans « Informations à télécharger ».
+        $membre = User::factory()->create();
+        Livewire::actingAs($membre)->test(Aide::class)
+            ->assertSee('Guide des notes de frais')->assertDontSee('Guide du comité');
+        Livewire::actingAs($comite)->test(InformationsATelecharger::class)->assertDontSee('Guide du comité');
+        $this->actingAs($membre)->get(route('documents.fichier', $guide))->assertForbidden();
+        $this->actingAs($membre)->get(route('aide.index'))->assertOk();
     }
 }

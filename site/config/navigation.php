@@ -55,6 +55,9 @@ return [
             ['libelle' => 'E-mails', 'route' => 'messagerie.index', 'actif' => 'messagerie.*', 'role' => 'administrateur'],
             ['libelle' => 'Journal des modifications', 'route' => 'journal.index', 'actif' => 'journal.*', 'role' => 'administrateur'],
         ]],
+        ['titre' => 'Aide', 'liens' => [
+            ['libelle' => 'Guides de formation', 'route' => 'aide.index', 'actif' => 'aide.*', 'role' => 'membre'],
+        ]],
     ],
 
 ];

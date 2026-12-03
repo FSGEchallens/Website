@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Espace;
 
+use App\Enums\Role;
 use App\Models\DocumentMembre;
 use App\Support\NettoyeurHtml;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -24,6 +26,10 @@ class InformationsATelecharger extends Component
 {
     use WithFileUploads;
 
+    /** Rubrique affichée (« informations » ; « aide » pour la page Aide). */
+    #[Locked]
+    public string $rubrique = 'informations';
+
     /** null = pas de fenêtre ; 0 = nouvelle information ; sinon identifiant de celle modifiée. */
     #[Locked]
     public ?int $edition = null;
@@ -33,6 +39,9 @@ class InformationsATelecharger extends Component
     public string $description = '';
 
     public string $lien = '';
+
+    /** Niveau minimal pour voir le document. */
+    public string $role_minimal = 'membre';
 
     public ?TemporaryUploadedFile $fichier = null;
 
@@ -50,10 +59,11 @@ class InformationsATelecharger extends Component
     public function modifier(int $id): void
     {
         $this->authorize('gerer-contenu');
-        $document = DocumentMembre::findOrFail($id);
+        $document = DocumentMembre::deLaRubrique($this->rubrique)->findOrFail($id);
 
         $this->viderFormulaire();
         $this->edition = $document->id;
+        $this->role_minimal = $document->roleMinimal()->value;
         $this->titre = $document->titre;
         $this->description = (string) $document->description;
         $this->lien = (string) $document->lien;
@@ -79,9 +89,10 @@ class InformationsATelecharger extends Component
             'description' => ['nullable', 'string', 'max:20000'],
             'lien' => ['nullable', 'url:http,https', 'max:2000'],
             'fichier' => $this->regleFichier(),
-        ], [], ['lien' => 'lien', 'fichier' => 'fichier PDF']);
+            'role_minimal' => ['required', Rule::in(array_keys(self::niveaux()))],
+        ], [], ['lien' => 'lien', 'fichier' => 'fichier PDF', 'role_minimal' => 'visible par']);
 
-        $document = $this->edition ? DocumentMembre::findOrFail($this->edition) : new DocumentMembre;
+        $document = $this->edition ? DocumentMembre::deLaRubrique($this->rubrique)->findOrFail($this->edition) : new DocumentMembre;
 
         // Un vrai PDF commence par « %PDF- ».
         if ($this->fichier !== null && ! str_starts_with((string) file_get_contents($this->fichier->getRealPath(), length: 5), '%PDF-')) {
@@ -93,10 +104,11 @@ class InformationsATelecharger extends Component
                 'titre' => trim($this->titre),
                 'description' => NettoyeurHtml::estVide($this->description) ? null : NettoyeurHtml::nettoyer($this->description),
                 'lien' => trim($this->lien) ?: null,
+                'role_minimal' => $this->role_minimal,
             ]);
             if (! $document->exists) {
                 // Une nouvelle information se place en haut de la liste.
-                $document->forceFill(['ordre' => (int) DocumentMembre::min('ordre') - 1]);
+                $document->forceFill(['rubrique' => $this->rubrique, 'ordre' => (int) DocumentMembre::deLaRubrique($this->rubrique)->min('ordre') - 1]);
             }
 
             $document->save();
@@ -129,7 +141,7 @@ class InformationsATelecharger extends Component
     {
         $this->authorize('gerer-contenu');
 
-        $documents = DocumentMembre::dansLOrdre()->get();
+        $documents = DocumentMembre::deLaRubrique($this->rubrique)->dansLOrdre()->get();
         $ids = $documents->pluck('id')->all();
         $position = array_search($id, $ids, true);
         $cible = $position === false ? false : $position + ($sens < 0 ? -1 : 1);
@@ -155,7 +167,7 @@ class InformationsATelecharger extends Component
     public function supprimer(int $id): void
     {
         $this->authorize('gerer-contenu');
-        $document = DocumentMembre::findOrFail($id);
+        $document = DocumentMembre::deLaRubrique($this->rubrique)->findOrFail($id);
 
         $this->supprimerFichier($document);
         $document->delete();
@@ -185,15 +197,38 @@ class InformationsATelecharger extends Component
 
     private function viderFormulaire(): void
     {
-        $this->reset('edition', 'titre', 'description', 'lien', 'fichier', 'retirerFichier', 'confirmation');
+        $this->reset('edition', 'titre', 'description', 'lien', 'role_minimal', 'fichier', 'retirerFichier', 'confirmation');
         $this->resetValidation();
+    }
+
+    /**
+     * Choix « Visible par » : niveau minimal (chaque niveau voit aussi ce qui est destiné aux niveaux inférieurs).
+     *
+     * @return array<string, string>
+     */
+    public static function niveaux(): array
+    {
+        return [
+            Role::Membre->value => 'Tous les membres',
+            Role::Moniteur->value => 'Moniteurs, comité et administrateur',
+            Role::Comite->value => 'Comité et administrateur',
+            Role::Administrateur->value => 'Administrateur seulement',
+        ];
     }
 
     public function render(): View
     {
+        $user = auth()->user();
+        $gestion = $user->can('gerer-contenu');
+
         return view('livewire.espace.informations-a-telecharger', [
-            'documents' => DocumentMembre::dansLOrdre()->get(),
-            'documentEdite' => $this->edition ? DocumentMembre::find($this->edition) : null,
+            'titrePage' => DocumentMembre::RUBRIQUES[$this->rubrique] ?? 'Informations à télécharger',
+            // Le comité voit tout pour le gérer (avec la mention « Visible par ») ; les autres, ce qui les concerne.
+            'documents' => DocumentMembre::deLaRubrique($this->rubrique)->dansLOrdre()->get()
+                ->filter(fn (DocumentMembre $d) => $gestion || $d->estVisiblePar($user))->values(),
+            'documentEdite' => $this->edition ? DocumentMembre::deLaRubrique($this->rubrique)->find($this->edition) : null,
+            'niveaux' => self::niveaux(),
+            'gestion' => $gestion,
         ]);
     }
 }

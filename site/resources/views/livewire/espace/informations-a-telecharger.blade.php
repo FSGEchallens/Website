@@ -1,9 +1,9 @@
 <div>
     <div class="barre">
-        <h1>Informations à télécharger</h1>
+        <h1>{{ $titrePage }}</h1>
         @can('gerer-contenu')
             <div class="actions">
-                <button type="button" class="bouton" wire:click="ajouter">+ Ajouter une information</button>
+                <button type="button" class="bouton" wire:click="ajouter">{{ $rubrique === 'aide' ? '+ Ajouter un guide' : '+ Ajouter une information' }}</button>
             </div>
         @endcan
     </div>
@@ -16,6 +16,9 @@
         <article class="carte document-membre" wire:key="document-{{ $document->id }}">
             <div class="document-membre__texte">
                 <h2>{{ $document->titre }}</h2>
+                @if ($gestion && $document->roleMinimal() !== \App\Enums\Role::Membre)
+                    <p class="discret">Visible par : {{ $niveaux[$document->roleMinimal()->value] ?? '' }}</p>
+                @endif
                 @if ($document->description)
                     <div class="texte-riche">{!! $document->description !!}</div>
                 @endif
@@ -39,14 +42,14 @@
             @endcan
         </article>
     @empty
-        <p class="discret">Aucune information à télécharger pour le moment.</p>
+        <p class="discret">{{ $rubrique === 'aide' ? 'Aucun guide pour le moment.' : 'Aucune information à télécharger pour le moment.' }}</p>
     @endforelse
 
     @if ($edition !== null)
         <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre-document" wire:key="fenetre-document-{{ $edition }}"
              x-data x-on:keydown.escape.window="$wire.annuler()">
             <div class="fenetre__boite fenetre__boite--large">
-                <h3 id="titre-fenetre-document">{{ $edition ? 'Modifier l’information' : 'Nouvelle information' }}</h3>
+                <h3 id="titre-fenetre-document">{{ $rubrique === 'aide' ? ($edition ? 'Modifier le guide' : 'Nouveau guide') : ($edition ? 'Modifier l’information' : 'Nouvelle information') }}</h3>
                 <form wire:submit="enregistrer" novalidate>
                     <x-champ nom="titre" libelle="Titre" requis placeholder="Ex. Règlement des moniteurs" />
 
@@ -56,6 +59,16 @@
                     </div>
 
                     <x-champ nom="lien" libelle="Lien (facultatif)" type="url" placeholder="https://…" />
+
+                    <div class="champ">
+                        <label for="champ-role_minimal">Visible par</label>
+                        <select id="champ-role_minimal" wire:model="role_minimal">
+                            @foreach ($niveaux as $valeur => $libelle)
+                                <option value="{{ $valeur }}">{{ $libelle }}</option>
+                            @endforeach
+                        </select>
+                        @error('role_minimal') <div class="erreur">{{ $message }}</div> @enderror
+                    </div>
 
                     <fieldset class="groupe" x-data="controleFichiers(20, ['pdf'])" x-on:change.capture="verifier($event)">
                         <legend>Fichier PDF (facultatif)</legend>
