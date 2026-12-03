@@ -121,6 +121,13 @@ class FicheInscription extends Component
         $payeur = $participant?->payeur;
         abort_if($participant === null || $payeur === null, 404);
 
+        // Adulte inscrit lui-même : nom, prénom et date de naissance des coordonnées (champs cachés) = ceux du gymnaste.
+        if ($participant->est_le_payeur) {
+            foreach (['prenom', 'nom', 'date_naissance'] as $champ) {
+                $this->representant[$champ] = $this->gymnaste[$champ] ?? '';
+            }
+        }
+
         $coursPossibles = $this->coursPossibles($inscription, $liste)->pluck('id')->map(fn ($id) => (string) $id)->all();
 
         $donnees = Validator::make([

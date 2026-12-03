@@ -103,17 +103,22 @@ class FicheInscriptionTest extends TestCase
     public function test_adulte_inscrit_lui_meme_un_seul_nom(): void
     {
         $comite = User::factory()->avecRole(Role::Comite)->create();
-        $payeur = Payeur::factory()->create(['prenom' => 'Anna', 'nom' => 'Adulte']);
-        $inscription = $this->inscription(Cours::factory()->create(), ['payeur_id' => $payeur->id, 'est_le_payeur' => true, 'prenom' => 'Anna', 'nom' => 'Adulte']);
+        // Date de naissance mal saisie (1892) aussi sur les coordonnées, où le champ est caché pour un adulte.
+        $payeur = Payeur::factory()->create(['prenom' => 'Anna', 'nom' => 'Adulte', 'date_naissance' => '1892-04-02']);
+        $inscription = $this->inscription(Cours::factory()->create(), ['payeur_id' => $payeur->id, 'est_le_payeur' => true, 'prenom' => 'Anna', 'nom' => 'Adulte',
+            'date_naissance' => '1892-04-02']);
 
         Livewire::actingAs($comite)->test(FicheInscription::class, ['inscription' => $inscription->id])
             ->assertSee('Adresse et coordonnées')
             ->call('modifier')
             ->set('gymnaste.nom', 'Mariée')
+            ->set('gymnaste.date_naissance', '1992-04-02')
+            ->set('gymnaste.sexe', 'f')
             ->call('enregistrer')
             ->assertHasNoErrors();
 
-        $this->assertSame('Mariée', $payeur->fresh()->nom);
+        $this->assertSame(['Mariée', '1992-04-02'], [$payeur->fresh()->nom, $payeur->fresh()->date_naissance->toDateString()]);
+        $this->assertSame(['1992-04-02', 'f'], [$inscription->participant->fresh()->date_naissance->toDateString(), $inscription->participant->fresh()->sexe]);
     }
 
     public function test_la_famille_n_affiche_pas_les_demissions_ni_annulations(): void

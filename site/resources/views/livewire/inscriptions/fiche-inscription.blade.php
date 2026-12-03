@@ -26,6 +26,11 @@
             $listeOuiNon = ['' => '—', '1' => 'Oui', '0' => 'Non'];
         @endphp
         <form wire:submit="enregistrer" novalidate>
+            @if ($errors->any())
+                <div class="alerte alerte--erreur" role="alert">
+                    Les modifications n’ont pas été enregistrées : {{ implode(' ', array_unique($errors->all())) }}
+                </div>
+            @endif
             <div class="grille fiche-inscription">
                 <section class="carte">
                     <h2>Inscription</h2>
