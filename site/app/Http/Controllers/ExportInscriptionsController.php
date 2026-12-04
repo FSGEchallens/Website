@@ -14,11 +14,11 @@ use ZipArchive;
 
 /**
  * Exports de la liste des inscriptions, telle qu'elle est affichée dans la gestion (filtres, colonnes et ordre
- * gardés en session). Si des lignes sont cochées, seules celles-ci sont exportées :
+ * gardés en session). Si des lignes sont cochées, seules celles-ci sont exportées ; s'il n'y a personne à exporter,
+ * retour à la liste avec un message :
  * - xlsx : Excel ;
  * - csv : colonnes affichées (UTF-8 avec BOM, point-virgule, lisible par Excel) ;
- * - facturation : Excel de toutes les inscriptions actives regroupées par famille, avec un total par famille
- *   (comité et administrateur, sans tenir compte des filtres) ;
+ * - facturation : Excel regroupé par famille, avec un total par famille (comité et administrateur) ;
  * - subsides : fichier d'importation des personnes de Jeunesse+Sport (comité et administrateur) ;
  * - pdf : liste à imprimer (le navigateur l'enregistre en PDF).
  */
@@ -42,16 +42,19 @@ class ExportInscriptionsController extends Controller
         $user = $request->user();
         abort_if(in_array($format, ['subsides', 'facturation'], true) && ! $liste->voitTout($user), 403);
 
-        if ($format === 'facturation') {
-            return $this->facturation($liste);
-        }
-
         $vue = session(ListeInscriptions::CLE_SESSION, []);
         $colonnes = array_values(array_intersect($vue['colonnes'] ?? array_keys(ListeInscriptions::COLONNES), array_keys(ListeInscriptions::COLONNES)));
         $selection = array_values(array_map('intval', (array) ($vue['selection'] ?? [])));
         $lignes = $liste->lignes($user, (array) ($vue['filtres'] ?? []), (array) ($vue['choix'] ?? []), (string) ($vue['recherche'] ?? ''),
             (string) ($vue['tri'] ?? 'date'), (string) ($vue['sens'] ?? 'desc'), $selection !== [] ? $selection : null,
             (bool) ($vue['avec_termines'] ?? false));
+
+        // Personne à exporter (aucune ligne cochée et liste filtrée vide) : retour à la liste avec un message.
+        if ($lignes->isEmpty()) {
+            return redirect()->route('inscriptions.gestion')
+                ->with('erreur', 'Il n’y a aucune inscription à exporter : cochez des lignes, ou modifiez les filtres pour que la liste ne soit pas vide.');
+        }
+
         $entetes = array_map(fn ($colonne) => ListeInscriptions::COLONNES[$colonne], $colonnes);
         $tableau = $lignes->map(fn (array $ligne) => array_map(fn ($colonne) => $ligne['valeurs'][$colonne] ?? '', $colonnes))->all();
         $nom = 'inscriptions-'.now()->format('Y-m-d');
@@ -62,21 +65,23 @@ class ExportInscriptionsController extends Controller
             ])->deleteFileAfterSend(),
             'csv' => $this->csv($entetes, $tableau, $nom.'.csv'),
             'subsides' => $this->fichierJs($lignes),
+            'facturation' => $this->facturation($lignes->map(fn (array $ligne) => $ligne['inscription'])->filter(fn (Inscription $i) => $i->participant?->payeur !== null)),
             'pdf' => response()->view('inscriptions.liste-impression', ['entetes' => $entetes, 'tableau' => $tableau]),
             default => abort(404),
         };
     }
 
     /**
-     * Facturation : toutes les inscriptions actives (Inscription::STATUTS_ACTIFS), triées par famille (représentant
-     * légal), une ligne par inscription avec le tarif annuel du groupe, puis une ligne de total en gras par famille
-     * (somme des tarifs des inscriptions « À facturer », avant rabais).
+     * Facturation : les mêmes inscriptions que les autres exports (lignes cochées, sinon la liste filtrée), triées par famille (représentant légal), une ligne par inscription avec
+     * le tarif annuel du groupe, puis une ligne de total en gras par famille (somme des tarifs des inscriptions
+     * « À facturer », avant rabais).
+     *
+     * @param  Collection<int, Inscription>  $inscriptions
      */
-    private function facturation(ListeInscriptions $liste): Response
+    private function facturation(Collection $inscriptions): Response
     {
-        $familles = Inscription::whereIn('statut', Inscription::STATUTS_ACTIFS)->whereHas('participant.payeur')
-            ->with('participant.payeur', 'cours.groupe', 'cours.sessions')->get()
-            ->groupBy(fn (Inscription $inscription) => $inscription->participant->payeur_id)
+        $liste = app(ListeInscriptions::class);
+        $familles = $inscriptions->groupBy(fn (Inscription $inscription) => $inscription->participant->payeur_id)
             ->sortBy(fn (Collection $groupe) => Str::lower(Str::ascii($groupe->first()->participant->payeur->nom.' '.$groupe->first()->participant->payeur->prenom)));
 
         $lignes = [];

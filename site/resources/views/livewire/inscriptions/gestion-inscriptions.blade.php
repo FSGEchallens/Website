@@ -9,7 +9,7 @@
                     <a class="menu-export__lien" href="{{ route('inscriptions.export', 'csv') }}">CSV (colonnes affichées)</a>
                     @if ($voitTout)
                         <a class="menu-export__lien" href="{{ route('inscriptions.export', 'facturation') }}"
-                           title="Toutes les inscriptions actives (sans tenir compte des filtres), regroupées par famille">Facturation par famille (Excel)</a>
+                           title="Lignes cochées (sinon la liste affichée), regroupées par famille">Facturation par famille (Excel)</a>
                         <a class="menu-export__lien" href="{{ route('inscriptions.export', 'subsides') }}">Fichier J+S (importation des personnes, CSV)</a>
                     @endif
                     <a class="menu-export__lien" href="{{ route('inscriptions.export', 'pdf') }}" target="_blank">Liste à imprimer / PDF</a>
@@ -24,6 +24,9 @@
         Glissez un en-tête de colonne pour la déplacer ; double-cliquez sur une ligne pour l’ouvrir.
     </p>
 
+    @if (session('erreur'))
+        <div class="alerte alerte--erreur" role="alert">{{ session('erreur') }}</div>
+    @endif
     @if (session('confirmation'))
         <div class="alerte alerte--succes" role="status">{{ session('confirmation') }}</div>
     @endif

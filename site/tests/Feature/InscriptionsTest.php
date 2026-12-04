@@ -261,15 +261,24 @@ class InscriptionsTest extends TestCase
         $paula = Participant::factory()->create(['payeur_id' => $famille->id, 'est_le_payeur' => true, 'prenom' => 'Paula', 'nom' => 'Zfamille', 'date_naissance' => '1985-01-01']);
         $leo = Participant::factory()->create(['payeur_id' => $famille->id, 'prenom' => 'Léo', 'nom' => 'Zfamille', 'date_naissance' => '2016-01-01']);
         $mia = Participant::factory()->create(['payeur_id' => $famille->id, 'prenom' => 'Mia', 'nom' => 'Zfamille', 'date_naissance' => '2018-01-01']);
-        Inscription::factory()->create(['participant_id' => $paula->id, 'cours_id' => $adulte->id, 'a_facturer' => 'oui_normal']);
-        Inscription::factory()->create(['participant_id' => $leo->id, 'cours_id' => $jeunesse->id, 'a_facturer' => 'oui_special', 'info_facturation' => 'Rabais -40 %']);
-        Inscription::factory()->create(['participant_id' => $mia->id, 'cours_id' => $jeunesse->id, 'statut' => 'essai', 'a_facturer' => 'non']);
+        $cochees = [
+            Inscription::factory()->create(['participant_id' => $paula->id, 'cours_id' => $adulte->id, 'a_facturer' => 'oui_normal'])->id,
+            Inscription::factory()->create(['participant_id' => $leo->id, 'cours_id' => $jeunesse->id, 'a_facturer' => 'oui_special', 'info_facturation' => 'Rabais -40 %'])->id,
+            Inscription::factory()->create(['participant_id' => $mia->id, 'cours_id' => $jeunesse->id, 'statut' => 'essai', 'a_facturer' => 'non'])->id,
+        ];
+        // Pas cochées : pas exportées.
         Inscription::factory()->create(['participant_id' => $mia->id, 'cours_id' => $adulte->id, 'statut' => 'demission', 'a_facturer' => 'oui_normal']);
         Inscription::factory()->create(['participant_id' => Participant::factory()->create(['nom' => 'Autre'])->id, 'cours_id' => $jeunesse->id, 'a_facturer' => 'oui_normal']);
 
-        // Les filtres de la liste ne comptent pas : toutes les inscriptions actives.
         $this->actingAs($comite);
-        session([ListeInscriptions::CLE_SESSION => ['choix' => ['statut' => ['Nouvelle']]]]);
+
+        // Personne à exporter : retour à la liste avec un message (comme pour tous les exports).
+        session([ListeInscriptions::CLE_SESSION => ['choix' => ['statut' => ['Annulée']]]]);
+        $this->get(route('inscriptions.export', 'facturation'))->assertRedirect(route('inscriptions.gestion'))->assertSessionHas('erreur');
+        $this->get(route('inscriptions.export', 'xlsx'))->assertRedirect(route('inscriptions.gestion'));
+
+        // Comme les autres exports : seulement les lignes cochées.
+        session([ListeInscriptions::CLE_SESSION => ['choix' => [], 'selection' => $cochees]]);
         $reponse = $this->get(route('inscriptions.export', 'facturation'))->assertOk()->assertDownload('facturation-'.now()->format('Y-m-d').'.xlsx');
         $lignes = collect(LecteurTableur::lire($reponse->getFile()->getPathname()));
 
@@ -280,6 +289,7 @@ class InscriptionsTest extends TestCase
         $total = $lignes->firstWhere('Représentant légal', 'Total Zfamille Paula');
         $this->assertSame(['3 inscription(s), 2 à facturer', '450'], [$total['Gymnaste'], (string) $total['Tarif annuel (CHF)']]);
         $this->assertSame((string) $zfamille[0]['N° famille'], (string) $total['N° famille']);
+        $this->assertNull($lignes->firstWhere('Gymnaste', 'Autre '.Participant::where('nom', 'Autre')->value('prenom')));
 
         // Réservé au comité.
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
