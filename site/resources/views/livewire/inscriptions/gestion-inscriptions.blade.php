@@ -33,6 +33,9 @@
     @if ($confirmation)
         <div class="alerte alerte--succes" role="status">{{ $confirmation }}</div>
     @endif
+    @error('liste')
+        <div class="alerte alerte--erreur" role="alert">{{ $message }}</div>
+    @enderror
 
     <div class="filtres-inscriptions">
         <input type="search" wire:model.live.debounce.400ms="recherche" placeholder="Rechercher partout…" aria-label="Rechercher dans toutes les colonnes">
@@ -214,7 +217,25 @@
                         </td>
                         @foreach ($colonnes as $colonne)
                             <td data-label="{{ $libelles[$colonne] }}" wire:key="cellule-{{ $ligne['inscription']->id }}-{{ $colonne }}">
-                                @if (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
+                                @if ($colonne === 'statut')
+                                    {{-- Statut modifiable ici : seulement les changements permis depuis le statut actuel. --}}
+                                    <select class="select-cellule" aria-label="Statut de {{ $ligne['valeurs']['prenom'] ?? '' }} {{ $ligne['valeurs']['nom'] ?? '' }}"
+                                            wire:change="changerStatut({{ $ligne['inscription']->id }}, $event.target.value)">
+                                        @foreach ($ligne['inscription']->statutsPossibles() as $cle => $libelleStatut)
+                                            <option value="{{ $cle }}" @selected($cle === $ligne['inscription']->statut)>{{ $libelleStatut }}</option>
+                                        @endforeach
+                                    </select>
+                                @elseif ($colonne === 'a_facturer')
+                                    {{-- « Oui - spécial » : seulement dans la fiche, avec son info de facturation. --}}
+                                    <select class="select-cellule" aria-label="À facturer : {{ $ligne['valeurs']['prenom'] ?? '' }} {{ $ligne['valeurs']['nom'] ?? '' }}"
+                                            wire:change="changerFacturation({{ $ligne['inscription']->id }}, $event.target.value)">
+                                        @foreach (\App\Models\Inscription::FACTURATION as $cle => $libelleFacturation)
+                                            @if ($cle !== 'oui_special' || $ligne['inscription']->a_facturer === 'oui_special')
+                                                <option value="{{ $cle }}" @selected($cle === $ligne['inscription']->a_facturer) @disabled($cle === 'oui_special')>{{ $libelleFacturation }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                @elseif (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
                                     <a href="mailto:{{ $ligne['valeurs'][$colonne] }}">{{ $ligne['valeurs'][$colonne] }}</a>
                                 @else
                                     {{ $ligne['valeurs'][$colonne] }}

@@ -21,7 +21,7 @@ class FicheInscriptionTest extends TestCase
     private function inscription(Cours $cours, array $participant = []): Inscription
     {
         return Inscription::factory()->create([
-            'cours_id' => $cours->id, 'statut' => 'nouvelle', 'cours_origine' => 'Ancien libellé - Mardi',
+            'cours_id' => $cours->id, 'statut' => 'essai', 'cours_origine' => 'Ancien libellé - Mardi',
             'participant_id' => Participant::factory()->create(['prenom' => 'Léo', 'nom' => 'Fictif', 'mobile' => '079 pas valable'] + $participant)->id,
         ]);
     }

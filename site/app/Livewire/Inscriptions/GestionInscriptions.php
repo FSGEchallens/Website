@@ -249,9 +249,63 @@ class GestionInscriptions extends Component
     }
 
     /**
+     * Changement du statut directement dans la liste. Seuls les changements permis sont acceptés
+     * (Inscription::TRANSITIONS) ; passer à « Inscrit » met « À facturer » à « Oui - normal ».
+     */
+    public function changerStatut(int $inscriptionId, string $statut, ListeInscriptions $liste): void
+    {
+        $inscription = $liste->requete(auth()->user())->with('participant')->findOrFail($inscriptionId);
+        $avant = $inscription->libelleStatut();
+
+        if (! $inscription->peutPasserA($statut)) {
+            $this->confirmation = null;
+            $this->addError('liste', 'Ce changement de statut n’est pas permis pour '.$inscription->participant?->nomComplet().' ('.$avant.').');
+
+            return;
+        }
+
+        $this->resetErrorBag('liste');
+        $inscription->changerStatut($statut);
+
+        if (! $inscription->isDirty()) {
+            return;
+        }
+
+        $facturationChangee = $inscription->isDirty('a_facturer');
+        $inscription->save();
+
+        $this->confirmation = $inscription->participant?->nomComplet().' : '.$avant.' → '.$inscription->libelleStatut().'.'
+            .($facturationChangee ? ' À facturer : '.$inscription->libelleFacturation().'.' : '');
+    }
+
+    /**
+     * Changement de « À facturer » directement dans la liste (Non ou Oui - normal ; « Oui - spécial » se règle
+     * dans la fiche, avec son info de facturation).
+     */
+    public function changerFacturation(int $inscriptionId, string $valeur, ListeInscriptions $liste): void
+    {
+        if (! in_array($valeur, ['non', 'oui_normal'], true)) {
+            return;
+        }
+
+        $inscription = $liste->requete(auth()->user())->with('participant')->findOrFail($inscriptionId);
+        $avant = $inscription->libelleFacturation();
+        $inscription->fill(['a_facturer' => $valeur, 'info_facturation' => null]);
+
+        if (! $inscription->isDirty()) {
+            return;
+        }
+
+        $inscription->save();
+        $this->resetErrorBag('liste');
+        $this->confirmation = $inscription->participant?->nomComplet().' : à facturer '.$avant.' → '.$inscription->libelleFacturation().'.';
+    }
+
+    /**
      * Modification en masse des lignes cochées (seulement celles que la personne a le droit de voir) :
-     * « statut:inscrit » change le statut, « a_facturer:oui_normal » (non ou oui_normal ; « Oui - spécial » se règle
-     * fiche par fiche, avec son info de facturation) change « À facturer » et efface l'info de facturation.
+     * « statut:inscrit » change le statut (seulement là où ce changement est permis, Inscription::TRANSITIONS),
+     * « a_facturer:oui_normal » (non ou oui_normal ; « Oui - spécial » se règle fiche par fiche, avec son info
+     * de facturation) change « À facturer » et efface l'info de facturation.
      * Chaque inscription est inscrite au journal. La sélection est gardée (ex. pour un export ensuite).
      */
     public function modifierEnMasse(ListeInscriptions $liste): void
@@ -259,22 +313,33 @@ class GestionInscriptions extends Component
         $this->resetErrorBag('modificationEnMasse');
         [$champ, $valeur] = array_pad(explode(':', $this->modificationEnMasse, 2), 2, '');
 
-        $modification = match (true) {
-            $champ === 'statut' && array_key_exists($valeur, Inscription::STATUTS) => ['statut' => $valeur],
-            $champ === 'a_facturer' && in_array($valeur, ['non', 'oui_normal'], true) => ['a_facturer' => $valeur, 'info_facturation' => null],
-            default => null,
+        $valable = match ($champ) {
+            'statut' => array_key_exists($valeur, Inscription::STATUTS),
+            'a_facturer' => in_array($valeur, ['non', 'oui_normal'], true),
+            default => false,
         };
 
-        if ($modification === null || $this->selection === []) {
+        if (! $valable || $this->selection === []) {
             $this->addError('modificationEnMasse', 'Choisissez une modification et cochez au moins une ligne.');
 
             return;
         }
 
         $modifiees = 0;
+        $refusees = 0;
 
         foreach ($liste->requete(auth()->user())->whereIn('id', $this->selection)->get() as $inscription) {
-            $inscription->fill($modification);
+            if ($champ === 'statut') {
+                if (! $inscription->peutPasserA($valeur)) {
+                    $refusees++;
+
+                    continue;
+                }
+
+                $inscription->changerStatut($valeur);
+            } else {
+                $inscription->fill(['a_facturer' => $valeur, 'info_facturation' => null]);
+            }
 
             if ($inscription->isDirty()) {
                 $inscription->save();
@@ -284,7 +349,8 @@ class GestionInscriptions extends Component
 
         $ce = $champ === 'statut' ? 'au statut « '.Inscription::STATUTS[$valeur].' »' : '« À facturer : '.Inscription::FACTURATION[$valeur].' »';
         $this->modificationEnMasse = '';
-        $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' modifiée'.($modifiees > 1 ? 's' : '').' : '.$ce.'.';
+        $this->confirmation = $modifiees.' inscription'.($modifiees > 1 ? 's' : '').' modifiée'.($modifiees > 1 ? 's' : '').' : '.$ce.'.'
+            .($refusees > 0 ? ' '.$refusees.' non modifiée'.($refusees > 1 ? 's' : '').' : ce changement de statut n’est pas permis depuis leur statut actuel.' : '');
     }
 
     public function render(ListeInscriptions $liste): View

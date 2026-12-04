@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Inscription d'un participant à un cours. Sans durée : elle est reconduite chaque année jusqu'à la démission.
@@ -29,7 +30,19 @@ class Inscription extends Model
         'annule' => 'Annulée',
     ];
 
-    /** Statuts « en cours ». */
+    /**
+     * Changements de statut permis (statut actuel => statuts proposés). Un statut inconnu (ancien site) peut tout.
+     */
+    public const TRANSITIONS = [
+        'nouvelle' => ['en_attente', 'essai', 'annule'],
+        'en_attente' => ['essai', 'annule'],
+        'essai' => ['inscrit', 'annule'],
+        'inscrit' => ['en_arret', 'demission'],
+        'en_arret' => ['inscrit', 'demission'],
+        'demission' => ['inscrit'],
+        'annule' => ['nouvelle'],
+    ];
+
     /** « À facturer » : valeur => libellé. « Oui - spécial » permet une info de facturation (rabais…). */
     public const FACTURATION = ['non' => 'Non', 'oui_normal' => 'Oui - normal', 'oui_special' => 'Oui - spécial'];
 
@@ -43,6 +56,7 @@ class Inscription extends Model
         return in_array($this->a_facturer, ['oui_normal', 'oui_special'], true);
     }
 
+    /** Statuts « en cours ». */
     public const STATUTS_ACTIFS = ['nouvelle', 'en_attente', 'essai', 'inscrit', 'en_arret'];
 
     /** Inscriptions terminées : pas chargées dans la gestion, sauf si on coche « Afficher aussi… ». */
@@ -50,6 +64,53 @@ class Inscription extends Model
 
     /** Filtre par défaut de la gestion : les nouvelles inscriptions, à traiter. */
     public const STATUTS_PAR_DEFAUT = ['nouvelle'];
+
+    protected static function booted(): void
+    {
+        static::updated(fn (Inscription $inscription) => HistoriqueInscription::noter($inscription));
+    }
+
+    /**
+     * Statuts proposés pour cette inscription : le statut actuel (enregistré) et ceux permis depuis celui-ci,
+     * dans l'ordre de STATUTS.
+     *
+     * @return array<string, string>
+     */
+    public function statutsPossibles(): array
+    {
+        $actuel = (string) ($this->getRawOriginal('statut') ?? $this->statut);
+        $permis = self::TRANSITIONS[$actuel] ?? array_keys(self::STATUTS);
+
+        return array_filter(self::STATUTS, fn ($libelle, $cle) => $cle === $actuel || in_array($cle, $permis, true), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public function peutPasserA(string $statut): bool
+    {
+        return array_key_exists($statut, $this->statutsPossibles());
+    }
+
+    /**
+     * Change le statut (sans enregistrer). Passer à « Inscrit » met toujours « À facturer » à « Oui - normal ».
+     */
+    public function changerStatut(string $statut): void
+    {
+        if ($statut !== $this->statut && $statut === 'inscrit') {
+            $this->a_facturer = 'oui_normal';
+            $this->info_facturation = null;
+        }
+
+        $this->statut = $statut;
+    }
+
+    /**
+     * Changements de statut et de « À facturer », du plus récent au plus ancien.
+     *
+     * @return HasMany<HistoriqueInscription, $this>
+     */
+    public function historique(): HasMany
+    {
+        return $this->hasMany(HistoriqueInscription::class)->latest('created_at')->latest('id');
+    }
 
     /**
      * @return array<string, string>

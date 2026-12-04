@@ -107,6 +107,17 @@ class FicheInscription extends Component
         $this->edition = true;
     }
 
+    /**
+     * Passer à « Inscrit » met « À facturer » à « Oui - normal » (on peut encore le changer avant d'enregistrer).
+     */
+    public function updatedInscriptionFormStatut(mixed $statut, ListeInscriptions $liste): void
+    {
+        if ($statut === 'inscrit' && $this->inscription($liste)->statut !== 'inscrit') {
+            $this->inscriptionForm['a_facturer'] = 'oui_normal';
+            $this->inscriptionForm['info_facturation'] = '';
+        }
+    }
+
     public function annuler(): void
     {
         $this->edition = false;
@@ -133,7 +144,7 @@ class FicheInscription extends Component
         $donnees = Validator::make([
             'inscriptionForm' => $this->inscriptionForm, 'gymnaste' => $this->gymnaste, 'representant' => $this->representant,
         ], [
-            'inscriptionForm.statut' => ['required', Rule::in(array_keys(Inscription::STATUTS))],
+            'inscriptionForm.statut' => ['required', Rule::in(array_keys($inscription->statutsPossibles()))],
             'inscriptionForm.a_facturer' => ['required', Rule::in(array_keys(Inscription::FACTURATION))],
             'inscriptionForm.info_facturation' => ['nullable', 'string', 'max:255'],
             'inscriptionForm.cours_id' => [$liste->voitTout(auth()->user()) ? 'nullable' : 'required', Rule::in($coursPossibles)],
@@ -163,6 +174,7 @@ class FicheInscription extends Component
             'representant.email' => ['nullable', 'email', 'max:255'],
             'representant.date_naissance' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
         ], [
+            'inscriptionForm.statut.in' => 'Ce changement de statut n’est pas permis.',
             'inscriptionForm.cours_id.in' => 'Choisissez un cours de la liste.',
             'inscriptionForm.cours_id.required' => 'Choisissez un cours de la liste.',
         ], [
@@ -278,6 +290,7 @@ class FicheInscription extends Component
             'participant' => $participant,
             'payeur' => $payeur,
             'famille' => $famille,
+            'historique' => $inscription->historique()->get(),
             'coursPossibles' => $this->edition ? $this->coursPossibles($inscription, $liste) : collect(),
             'ouiNon' => fn (?bool $valeur) => $valeur === null ? '—' : ($valeur ? 'Oui' : 'Non'),
         ]);

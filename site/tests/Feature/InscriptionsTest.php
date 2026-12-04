@@ -189,8 +189,8 @@ class InscriptionsTest extends TestCase
         $colonnes = $page->get('colonnes');
         $this->assertSame('a_facturer', $colonnes[array_search('statut', $colonnes, true) + 1]);
 
-        $page->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:demission')->call('modifierEnMasse');
-        $this->assertSame('demission', $zoe->fresh()->statut);
+        $page->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:annule')->call('modifierEnMasse');
+        $this->assertSame('annule', $zoe->fresh()->statut);
     }
 
     public function test_un_moniteur_ne_peut_pas_modifier_une_inscription_d_un_autre_cours(): void
@@ -517,46 +517,107 @@ class InscriptionsTest extends TestCase
     {
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
         $sonCours = Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
-        $zoe = $this->inscription($sonCours, 'Zoé');
-        $hugo = $this->inscription($sonCours, 'Hugo');
+        $zoe = $this->inscription($sonCours, 'Zoé', 'essai');
+        $hugo = $this->inscription($sonCours, 'Hugo', 'essai');
+        $nouvelle = $this->inscription($sonCours, 'Noé');
         $autre = $this->inscription($sonCours, 'Lou');
-        $ailleurs = $this->inscription(Cours::factory()->create(), 'Inconnu');
+        $ailleurs = $this->inscription(Cours::factory()->create(), 'Inconnu', 'essai');
+        Inscription::whereKey([$zoe->id, $hugo->id, $nouvelle->id])->update(['a_facturer' => 'non']);
 
         // Un moniteur ne peut pas modifier une inscription d'un autre cours, même en trichant sur la sélection.
+        // « Nouvelle » ne peut pas passer directement à « Inscrit » : cette ligne n'est pas modifiée.
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
-            ->set('selection', [$zoe->id, $hugo->id, $ailleurs->id])
+            ->set('selection', [$zoe->id, $hugo->id, $nouvelle->id, $ailleurs->id])
             ->assertSee('Appliquer')
             ->call('modifierEnMasse')
             ->assertHasErrors('modificationEnMasse')
             ->set('modificationEnMasse', 'statut:inscrit')
             ->call('modifierEnMasse')
             ->assertHasNoErrors()
-            ->assertSee('2 inscriptions modifiées : au statut « Inscrit ».')
+            ->assertSee('2 inscriptions modifiées : au statut « Inscrit ». 1 non modifiée')
             ->assertSet('modificationEnMasse', '')
-            ->set('modificationEnMasse', 'a_facturer:oui_normal')
+            ->set('modificationEnMasse', 'a_facturer:non')
             ->call('modifierEnMasse')
-            ->assertSee('2 inscriptions modifiées : « À facturer : Oui - normal ».')
+            ->assertSee('2 inscriptions modifiées : « À facturer : Non ».')
             // « Oui - spécial » ne se fait pas en masse (seulement dans la fiche, avec son info de facturation).
             ->assertDontSee('À facturer : Oui - spécial')
             ->set('modificationEnMasse', 'a_facturer:oui_special')
             ->call('modifierEnMasse')
             ->assertHasErrors('modificationEnMasse');
-        $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
-        $this->assertSame('non', $ailleurs->fresh()->a_facturer);
+        $this->assertSame('non', $zoe->fresh()->a_facturer);
+        $this->assertSame('nouvelle', $nouvelle->fresh()->statut);
 
-        // « À facturer » est indépendant du statut, et a sa propre colonne Oui / Non.
+        // « À facturer » est indépendant du statut, et a sa propre colonne.
         Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
             ->set('choix', [])->set('selection', [$zoe->id])->set('modificationEnMasse', 'statut:demission')->call('modifierEnMasse');
-        $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
+        $this->assertSame('non', $zoe->fresh()->a_facturer);
         $this->assertSame('Démission', $zoe->fresh()->libelleStatut());
         $valeurs = app(ListeInscriptions::class)->valeurs($hugo->fresh());
-        $this->assertSame('Oui - normal', $valeurs['a_facturer']);
+        $this->assertSame('Non', $valeurs['a_facturer']);
         $this->assertSame('Inscrit', $valeurs['statut']);
 
         $this->assertSame('demission', $zoe->fresh()->statut);
         $this->assertSame('inscrit', $hugo->fresh()->statut);
         $this->assertSame('nouvelle', $autre->fresh()->statut);
+        $this->assertSame('essai', $ailleurs->fresh()->statut);
+    }
+
+    public function test_statut_et_facturation_modifiables_dans_la_liste_avec_historique(): void
+    {
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create(['prenom' => 'Paula', 'nom' => 'Monitrice']);
+        $cours = Cours::factory()->create(['moniteurs' => [$moniteur->id], 'moniteurs_principaux' => [$moniteur->id]]);
+        $zoe = $this->inscription($cours, 'Zoé');
+        $zoe->update(['a_facturer' => 'non']);
+        $ailleurs = $this->inscription(Cours::factory()->create(), 'Inconnu');
+
+        // Seuls les changements permis sont proposés : Nouvelle => En attente, À l'essai, Annulée.
+        $this->assertSame(['nouvelle', 'en_attente', 'essai', 'annule'], array_keys($zoe->statutsPossibles()));
+        $this->assertSame(['inscrit', 'en_arret', 'demission'], array_keys(Inscription::factory()->make(['statut' => 'en_arret'])->statutsPossibles()));
+
+        $page = Livewire::actingAs($moniteur)->test(GestionInscriptions::class)
+            ->set('choix', [])
+            ->assertSeeHtml('wire:change="changerStatut('.$zoe->id.', $event.target.value)"')
+            ->call('changerStatut', $zoe->id, 'inscrit')
+            ->assertHasErrors('liste');
+        $this->assertSame('nouvelle', $zoe->fresh()->statut);
+
+        $page->call('changerStatut', $zoe->id, 'essai')->assertHasNoErrors()->assertSee('Nouvelle → À l’essai')
+            // Passer à « Inscrit » met « À facturer » à « Oui - normal ».
+            ->call('changerStatut', $zoe->id, 'inscrit')->assertSee('À facturer : Oui - normal')
+            ->call('changerFacturation', $zoe->id, 'non')
+            ->call('changerFacturation', $zoe->id, 'oui_special');
+        $this->assertSame('inscrit', $zoe->fresh()->statut);
+        $this->assertSame('non', $zoe->fresh()->a_facturer);
+
+        // Pas d'accès aux inscriptions d'un autre cours.
+        try {
+            $page->call('changerStatut', $ailleurs->id, 'annule');
+        } catch (\Throwable) {
+        }
         $this->assertSame('nouvelle', $ailleurs->fresh()->statut);
+
+        // Historique dans la fiche : auteur, de → à, pour le statut et la facturation.
+        $this->assertSame(4, $zoe->historique()->count());
+        $this->assertSame('Paula Monitrice', $zoe->historique()->first()->auteur);
+        Livewire::actingAs($moniteur)->test(FicheInscription::class, ['inscription' => $zoe->id])
+            ->assertSee('Historique du statut et de la facturation')
+            ->assertSee('Paula Monitrice')
+            ->assertSeeInOrder(['À facturer', 'Oui - normal', 'Non'])
+            // Fiche : statuts limités, et « Inscrit » remet « Oui - normal ».
+            ->call('modifier')
+            ->assertDontSee('<option value="nouvelle"', false)
+            ->set('inscriptionForm.statut', 'en_arret')
+            ->call('enregistrer')
+            ->assertHasNoErrors()
+            ->call('modifier')
+            ->set('inscriptionForm.statut', 'inscrit')
+            ->assertSet('inscriptionForm.a_facturer', 'oui_normal')
+            ->call('enregistrer');
+        $this->assertSame('oui_normal', $zoe->fresh()->a_facturer);
+
+        Livewire::actingAs($moniteur)->test(FicheInscription::class, ['inscription' => $zoe->id])
+            ->call('modifier')->set('inscriptionForm.statut', 'nouvelle')->call('enregistrer')
+            ->assertHasErrors('inscriptionForm.statut');
     }
 
     public function test_un_moniteur_non_principal_ne_voit_pas_les_inscriptions_meme_par_une_session(): void

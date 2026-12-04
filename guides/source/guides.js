@@ -147,7 +147,18 @@ const moniteurs = {
       ['Démission', 'L’enfant quitte le groupe.'],
       ['Annulée', 'Inscription faite par erreur ou retirée.'],
     ] },
-    { p: 'La colonne **« À facturer »** est indépendante du statut : elle indique au comité qui doit recevoir une facture.' },
+    { p: 'On ne peut pas passer de n’importe quel statut à n’importe quel autre. Le site ne propose que les changements permis :' },
+    { tableau: [
+      ['Statut actuel', 'Peut passer à'],
+      ['Nouvelle', 'En attente, À l’essai, Annulée'],
+      ['En attente', 'À l’essai, Annulée'],
+      ['À l’essai', 'Inscrit, Annulée'],
+      ['Inscrit', 'En arrêt, Démission'],
+      ['En arrêt', 'Inscrit, Démission'],
+      ['Démission', 'Inscrit'],
+      ['Annulée', 'Nouvelle'],
+    ] },
+    { p: 'La colonne **« À facturer »** indique au comité qui doit recevoir une facture. Chaque passage à **« Inscrit »** la met automatiquement à **« Oui - normal »** ; ensuite, vous pouvez encore la changer.' },
     { tableau: [
       ['À facturer', 'Utilisation'],
       ['Non', 'Pas de facture (pas encore inscrit, essai, démission…).'],
@@ -167,16 +178,20 @@ const moniteurs = {
     ] },
     { capture: 'inscriptions-liste', legende: 'La liste des inscriptions, avec ses filtres' },
 
+    { h2: 'Changer le statut directement dans la liste' },
+    { p: 'Dans les colonnes **« Statut »** et **« À facturer »**, choisissez la nouvelle valeur dans la liste déroulante de la ligne : c’est enregistré tout de suite, et un message vert le confirme. « Oui - spécial » se choisit dans la fiche, avec son « Info facturation ».' },
+
     { h2: 'Changer le statut de plusieurs inscriptions' },
     { etapes: [
       'Cochez les lignes voulues (la case de l’en-tête coche toute la liste filtrée).',
-      'Dans le bandeau qui apparaît, choisissez le nouveau **statut** ou **« À facturer »** (Non, Oui - normal, Oui - spécial), puis cliquez sur **« Appliquer »**.',
+      'Dans le bandeau qui apparaît, choisissez le nouveau **statut** ou **« À facturer »** (Non ou Oui - normal), puis cliquez sur **« Appliquer »**. Les lignes pour lesquelles ce changement de statut n’est pas permis ne sont pas modifiées (le message vous dit combien).',
     ] },
 
     { h2: 'Ouvrir et modifier une inscription' },
     { etapes: [
       '**Double-cliquez** sur une ligne (ou cliquez sur **›**) : la fiche s’ouvre avec l’inscription, le gymnaste, le représentant légal et les autres inscriptions de la famille.',
       'Cliquez sur **« ✎ Modifier »** pour changer le statut, « À facturer » (avec **« Info facturation »** si vous choisissez « Oui - spécial »), les coordonnées, ou déplacer l’enfant vers un **autre cours du même groupe**.',
+      'Sous la fiche, **« Historique du statut et de la facturation »** montre chaque changement : date, auteur, ancienne et nouvelle valeur.',
       '**« ← Retour à la liste des inscriptions »** ramène à la liste avec vos filtres.',
     ] },
     { capture: 'inscriptions-fiche', legende: 'La fiche d’une inscription' },

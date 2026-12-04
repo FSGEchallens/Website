@@ -57,8 +57,8 @@
                     </div>
                     <div class="champ">
                         <label for="champ-statut">Statut</label>
-                        <select id="champ-statut" wire:model="inscriptionForm.statut">
-                            @foreach (\App\Models\Inscription::STATUTS as $cle => $libelle)
+                        <select id="champ-statut" wire:model.live="inscriptionForm.statut">
+                            @foreach ($inscription->statutsPossibles() as $cle => $libelle)
                                 <option value="{{ $cle }}">{{ $libelle }}</option>
                             @endforeach
                         </select>
@@ -214,6 +214,30 @@
             </section>
         </div>
     @endif
+
+    <section class="carte">
+        <h2>Historique du statut et de la facturation</h2>
+        @if ($historique->isEmpty())
+            <p class="discret">Aucun changement enregistré pour le moment.</p>
+        @else
+            <div class="tableau-conteneur">
+                <table>
+                    <thead><tr><th>Date</th><th>Auteur</th><th>Changement</th><th>De</th><th>À</th></tr></thead>
+                    <tbody>
+                        @foreach ($historique as $changement)
+                            <tr wire:key="historique-{{ $changement->id }}">
+                                <td data-label="Date">{{ $changement->created_at?->timezone('Europe/Zurich')->format('d.m.Y H:i') }}</td>
+                                <td data-label="Auteur">{{ $changement->auteur ?? 'Automatique' }}</td>
+                                <td data-label="Changement">{{ $changement->libelleChamp() }}</td>
+                                <td data-label="De">{{ $changement->libelleValeur($changement->avant) }}</td>
+                                <td data-label="À">{{ $changement->libelleValeur($changement->apres) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
 
     @if ($famille->isNotEmpty())
         <section class="carte">
