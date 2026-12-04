@@ -12,6 +12,7 @@ use App\Support\NumeroMobile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -260,6 +261,13 @@ class FicheInscription extends Component
 
             if ($participant && ! $participant->inscriptions()->exists()) {
                 $payeur = $participant->payeur;
+
+                // Carte d'apprenti·e / étudiant·e : archivée au journal (restaurable), puis effacée.
+                if ($participant->carte_etudiant && Storage::disk(Participant::DISQUE_CARTES)->exists($participant->carte_etudiant)) {
+                    $participant->archiverFichier('carte_etudiant', Participant::DISQUE_CARTES, $participant->carte_etudiant);
+                    Storage::disk(Participant::DISQUE_CARTES)->delete($participant->carte_etudiant);
+                }
+
                 $participant->delete();
 
                 if ($payeur && ! $payeur->participants()->exists()) {

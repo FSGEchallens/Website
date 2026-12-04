@@ -18,11 +18,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'payeur_id', 'est_le_payeur', 'prenom', 'nom', 'date_naissance', 'sexe', 'nationalite', 'langue_maternelle', 'avs', 'no_fsg', 'mobile', 'email',
-    'droit_image', 'autorisation_soins', 'etudiant',
+    'droit_image', 'autorisation_soins', 'etudiant', 'carte_etudiant',
 ])]
 #[Hidden(['avs'])]
 class Participant extends Model
 {
+    /** Cartes d'apprenti·e / étudiant·e : disque et dossier (privés). */
+    public const DISQUE_CARTES = 'local';
+
+    public const DOSSIER_CARTES = 'cartes-etudiant';
+
     /** @use HasFactory<ParticipantFactory> */
     use HasFactory, Journalise, MajusculeInitiale;
 
@@ -111,7 +116,7 @@ class Participant extends Model
         return [
             'payeur_id' => 'Payeur', 'est_le_payeur' => 'Est le payeur', 'prenom' => 'Prénom', 'nom' => 'Nom',
             'date_naissance' => 'Date de naissance', 'sexe' => 'Sexe', 'nationalite' => 'Nationalité', 'langue_maternelle' => 'Langue maternelle', 'avs' => 'N° AVS', 'no_fsg' => 'N° FSG', 'mobile' => 'Mobile',
-            'email' => 'E-mail', 'droit_image' => 'Droit à l\'image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e',
+            'email' => 'E-mail', 'droit_image' => 'Droit à l\'image', 'autorisation_soins' => 'Autorisation de soins', 'etudiant' => 'Étudiant·e', 'carte_etudiant' => 'Carte d\'apprenti·e / étudiant·e',
         ];
     }
 }

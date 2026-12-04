@@ -111,7 +111,20 @@
                     </fieldset>
 
                     @if ($adulteSeul)
-                        <label class="case-simple"><input type="checkbox" wire:model="g_etudiant"> Je suis apprenti·e ou étudiant·e</label>
+                        <label class="case-simple"><input type="checkbox" wire:model.live="g_etudiant"> Je suis apprenti·e ou étudiant·e</label>
+                        @if ($g_etudiant)
+                            <div @class(['champ', 'champ--erreur' => $errors->has('g_carte')]) x-data="controleFichiers(10, ['pdf', 'jpg', 'jpeg', 'png', 'webp'])" x-on:change.capture="verifier($event)">
+                                <label for="champ-carte">Photo de votre carte d’apprenti·e ou d’étudiant·e <span aria-hidden="true">*</span></label>
+                                <input id="champ-carte" type="file" wire:model="g_carte" accept="image/jpeg,image/png,image/webp,application/pdf">
+                                <div class="aide">Photo ou PDF, 10 Mo au maximum. Elle n’est visible que par le comité et les moniteurs responsables du cours.</div>
+                                <span wire:loading wire:target="g_carte" class="discret">Envoi en cours…</span>
+                                @if ($g_carte && ! $errors->has('g_carte'))
+                                    <span class="discret" wire:loading.remove wire:target="g_carte">✔ {{ $g_carte->getClientOriginalName() }}</span>
+                                @endif
+                                <div class="erreur" x-show="erreurFichier" x-text="erreurFichier" x-cloak role="alert"></div>
+                                @error('g_carte') <div class="erreur">{{ $message }}</div> @enderror
+                            </div>
+                        @endif
                     @else
                         <fieldset @class(['champ', 'choix-oui-non', 'champ--erreur' => $errors->has('g_soins')])>
                             <legend>Soins : en cas d’urgence, j’autorise les moniteurs à faire donner les premiers soins <span aria-hidden="true">*</span></legend>

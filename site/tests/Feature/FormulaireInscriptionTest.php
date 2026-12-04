@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Livewire\Inscriptions\FicheInscription;
 use App\Livewire\Inscriptions\FormulaireInscription;
 use App\Mail\ConfirmationInscription;
 use App\Mail\NouvelleInscription;
@@ -15,7 +16,9 @@ use App\Models\Payeur;
 use App\Models\Salle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -104,8 +107,8 @@ class FormulaireInscriptionTest extends TestCase
         Mail::assertSent(NouvelleInscription::class, fn ($mail) => $mail->hasTo('moniteur.prive@exemple.ch'));
         $mailMoniteur = (new NouvelleInscription($inscription, 'Mardi'))->render();
         $this->assertStringNotContainsString('756.1234', $mailMoniteur);
-        $this->assertStringContainsString("Adresse : Rue du Test 3, 1040 Echallens
-Mobile :", $mailMoniteur);
+        $this->assertStringContainsString('Adresse : Rue du Test 3, 1040 Echallens
+Mobile :', $mailMoniteur);
         $this->assertStringNotContainsString('756.1234', (new ConfirmationInscription($inscription, 'Mardi'))->render());
 
         // Un frère ou une sœur : coordonnées gardées, même représentant légal réutilisé.
@@ -147,6 +150,7 @@ Mobile :", $mailMoniteur);
 
     public function test_cours_adulte_majeur_seul_ou_mineur_avec_representant(): void
     {
+        Storage::fake('local');
         $cours = $this->cours('adulte');
 
         // 30 ans : la personne s'inscrit elle-même, sans représentant légal.
@@ -159,11 +163,23 @@ Mobile :", $mailMoniteur);
             ->set('r_rue', 'Chemin Vert')->set('r_npa', '1040')->set('r_localite', 'Echallens')
             ->set('conditions', true)->set('benevolat', true)->set('altcha', AltchaTest::resoudre());
         $this->travel(5)->seconds();
-        $page->call('envoyer')->assertHasNoErrors();
+        // Apprentie / étudiante : la photo de la carte est obligatoire.
+        $page->assertSee('Photo de votre carte')->call('envoyer')->assertHasErrors(['g_carte' => 'required']);
+        $page->set('g_carte', UploadedFile::fake()->image('carte.jpg', 3000, 2000))->call('envoyer')->assertHasNoErrors();
 
         $anna = Participant::sole();
         $this->assertTrue($anna->est_le_payeur);
         $this->assertTrue($anna->etudiant);
+        Storage::disk('local')->assertExists($anna->carte_etudiant);
+        $this->assertSame([2000, 1333], array_slice(getimagesizefromstring(Storage::disk('local')->get($anna->carte_etudiant)), 0, 2));
+
+        // Carte visible par le comité depuis la fiche, pas par un moniteur d'un autre cours.
+        $inscription = $anna->inscriptions()->sole();
+        $this->actingAs(User::factory()->avecRole(Role::Comite)->create())
+            ->get(route('inscriptions.carte', $inscription->id))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        Livewire::test(FicheInscription::class, ['inscription' => $inscription->id])->assertSee('Voir la carte');
+        $this->actingAs(User::factory()->avecRole(Role::Moniteur)->create())
+            ->get(route('inscriptions.carte', $inscription->id))->assertNotFound();
         $this->assertSame(['Anna', 'Adulte'], [$anna->payeur->prenom, $anna->payeur->nom]);
 
         // 16 ans dans un cours adulte : représentant légal obligatoire.

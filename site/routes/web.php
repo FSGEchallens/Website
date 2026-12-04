@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\BoutiqueController;
+use App\Http\Controllers\CarteEtudiantController;
 use App\Http\Controllers\ConditionsGeneralesController;
 use App\Http\Controllers\DefraiementController;
 use App\Http\Controllers\DocumentMembreController;
@@ -229,6 +230,7 @@ Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
     Route::livewire('/gestion/inscriptions', GestionInscriptions::class)->name('inscriptions.gestion');
     Route::get('/gestion/plan-horaire', PlanHoraireController::class)->name('plan-horaire');
     Route::livewire('/gestion/inscriptions/{inscription}', FicheInscription::class)->whereNumber('inscription')->name('inscriptions.fiche');
+    Route::get('/gestion/inscriptions/{inscription}/carte-etudiant', CarteEtudiantController::class)->whereNumber('inscription')->name('inscriptions.carte');
     Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
         ->whereIn('format', ['xlsx', 'csv', 'subsides', 'facturation', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
 });

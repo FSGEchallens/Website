@@ -186,7 +186,13 @@
                         @unless ($participant->est_le_payeur)
                             <dt>Autorisation de soins</dt><dd>{{ $ouiNon($participant->autorisation_soins) }}</dd>
                         @endunless
-                        <dt>Étudiant·e / apprenti·e</dt><dd>{{ $ouiNon($participant->etudiant) }}</dd>
+                        <dt>Étudiant·e / apprenti·e</dt>
+                        <dd>
+                            {{ $ouiNon($participant->etudiant) }}
+                            @if ($participant->carte_etudiant)
+                                · <a href="{{ route('inscriptions.carte', $inscription->id) }}" target="_blank" rel="noopener">Voir la carte</a>
+                            @endif
+                        </dd>
                     </dl>
                 @endif
             </section>

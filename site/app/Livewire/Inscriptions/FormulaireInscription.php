@@ -15,6 +15,7 @@ use App\Rules\NumeroAvs;
 use App\Services\Altcha;
 use App\Support\Indicatifs;
 use App\Support\NumeroMobile;
+use App\Support\TraitementImage;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -22,10 +23,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Throwable;
 
 /**
@@ -48,6 +52,8 @@ use Throwable;
 #[Title('Inscription')]
 class FormulaireInscription extends Component
 {
+    use WithFileUploads;
+
     public const DELAI_MINIMUM_SECONDES = 3;
 
     public const ENVOIS_MAX = 5;
@@ -85,6 +91,9 @@ class FormulaireInscription extends Component
     public string $g_soins = '';
 
     public bool $g_etudiant = false;
+
+    /** Photo ou PDF de la carte d'apprenti·e / étudiant·e (obligatoire si la case est cochée). */
+    public ?TemporaryUploadedFile $g_carte = null;
 
     // Représentant légal, ou coordonnées de l'adulte inscrit lui-même
     public string $r_prenom = '';
@@ -167,6 +176,9 @@ class FormulaireInscription extends Component
             'g_email' => ['nullable', 'email', 'max:255'],
             'g_droit_image' => ['required', Rule::in(['oui', 'non'])],
             'g_soins' => $soi ? ['nullable'] : ['required', Rule::in(['oui', 'non'])],
+            'g_carte' => $soi && $this->g_etudiant
+                ? ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp', 'mimetypes:application/pdf,image/jpeg,image/png,image/webp']
+                : ['nullable'],
             'r_prenom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
             'r_nom' => $soi ? ['nullable'] : ['required', 'string', 'max:100', 'not_regex:/[<>\r\n]/'],
             'r_naissance' => ['nullable', 'date', 'before:today', 'after:'.now()->subYears(110)->toDateString()],
@@ -192,6 +204,10 @@ class FormulaireInscription extends Component
             'g_droit_image.required' => 'Indiquez si les photos sont autorisées.',
             'g_sexe.required' => 'Indiquez le sexe.',
             'g_soins.required' => 'Indiquez si les soins sont autorisés.',
+            'g_carte.required' => 'Ajoutez une photo (ou un PDF) de votre carte d’apprenti·e ou d’étudiant·e.',
+            'g_carte.mimes' => 'La carte doit être une photo (JPG, PNG, WebP) ou un PDF.',
+            'g_carte.mimetypes' => 'La carte doit être une photo (JPG, PNG, WebP) ou un PDF.',
+            'g_carte.max' => 'La carte ne doit pas dépasser 10 Mo.',
             'conditions.accepted' => 'Vous devez accepter les conditions générales.',
             'benevolat.accepted' => 'Merci de prendre connaissance de l’engagement bénévole.',
             'altcha.required' => 'Cochez la case « Je ne suis pas un robot » et attendez qu’elle affiche « Vérifié ».',
@@ -251,7 +267,7 @@ class FormulaireInscription extends Component
      */
     public function nouvelleInscription(): void
     {
-        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_sexe', 'g_nationalite', 'g_langue', 'g_mobile', 'g_mobile_pays', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant',
+        $this->reset('cours_id', 'g_prenom', 'g_avs', 'g_sexe', 'g_nationalite', 'g_langue', 'g_mobile', 'g_mobile_pays', 'g_email', 'g_naissance', 'g_droit_image', 'g_soins', 'g_etudiant', 'g_carte',
             'remarque', 'conditions', 'benevolat', 'site_web', 'altcha', 'envoi');
         $this->resetValidation();
         session()->put('inscription.debut', now()->timestamp);
@@ -396,6 +412,10 @@ class FormulaireInscription extends Component
                 + array_filter($details, fn ($valeur, $champ) => $valeur !== null && blank($participant->getAttribute($champ)), ARRAY_FILTER_USE_BOTH))->save();
         }
 
+        if ($soi && $this->g_etudiant && $this->g_carte !== null) {
+            $this->enregistrerCarte($participant);
+        }
+
         $deja = $participant->inscriptions()->where('cours_id', $cours->id)->whereIn('statut', Inscription::STATUTS_ACTIFS)->exists();
 
         if ($deja) {
@@ -412,6 +432,33 @@ class FormulaireInscription extends Component
             'conditions_acceptees' => true,
             'benevolat_accepte' => true,
         ])->load('participant.payeur', 'cours.groupe', 'cours.sessions');
+    }
+
+    /**
+     * Carte d'apprenti·e / étudiant·e : image réduite (2000 px) et réencodée en JPEG sans EXIF/GPS ; PDF contrôlé
+     * (« %PDF- ») et gardé tel quel. Une ancienne carte est archivée au journal puis remplacée.
+     */
+    private function enregistrerCarte(Participant $participant): void
+    {
+        $source = $this->g_carte->getRealPath();
+        $estPdf = str_starts_with((string) file_get_contents($source, false, null, 0, 5), '%PDF-');
+
+        if (strtolower($this->g_carte->getClientOriginalExtension()) === 'pdf' && ! $estPdf) {
+            throw ValidationException::withMessages(['g_carte' => 'Ce fichier n’est pas un PDF valide.']);
+        }
+
+        $contenu = $estPdf ? (string) file_get_contents($source) : TraitementImage::versJpeg($source, 2000, 'g_carte', 85);
+        $chemin = Participant::DOSSIER_CARTES.'/'.$participant->id.'-'.Str::random(20).($estPdf ? '.pdf' : '.jpg');
+        $disque = Storage::disk(Participant::DISQUE_CARTES);
+        $ancien = $participant->carte_etudiant;
+
+        if ($ancien && $disque->exists($ancien)) {
+            $participant->archiverFichier('carte_etudiant', Participant::DISQUE_CARTES, $ancien);
+            $disque->delete($ancien);
+        }
+
+        $disque->put($chemin, $contenu);
+        $participant->update(['carte_etudiant' => $chemin, 'etudiant' => true]);
     }
 
     private function envoyerEmails(Inscription $inscription): void
