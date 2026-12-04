@@ -33,7 +33,6 @@ Les moniteurs du cours ont été informés. Ils vous contacteront pour confirmer
 
 Une erreur dans ces informations, un changement d'adresse ? Corrigez-les vous-même avec votre adresse e-mail (un code vous sera envoyé) :
 {!! route('inscription.famille') !!}
-ou répondez simplement à ce message.
 
 Sportivement,
 FSG Echallens
