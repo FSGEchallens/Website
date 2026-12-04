@@ -21,6 +21,35 @@ class Journal
 {
     private static ?string $note = null;
 
+    /** Auteur (prénom et nom) quand personne n'est connecté, ex. le représentant légal sur « Modifier mes inscriptions ». */
+    private static ?string $auteurSansConnexion = null;
+
+    /**
+     * Exécute une action en notant $nom comme auteur des modifications (journal et historique des inscriptions)
+     * quand personne n'est connecté.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $action
+     * @return T
+     */
+    public static function avecAuteur(string $nom, callable $action): mixed
+    {
+        $precedent = self::$auteurSansConnexion;
+        self::$auteurSansConnexion = $nom;
+
+        try {
+            return $action();
+        } finally {
+            self::$auteurSansConnexion = $precedent;
+        }
+    }
+
+    public static function auteurSansConnexion(): ?string
+    {
+        return self::$auteurSansConnexion;
+    }
+
     /**
      * Exécute une action en ajoutant une note aux entrées du journal (ex. « Restauration de l'entrée n° 12 »).
      *
@@ -200,6 +229,7 @@ class Journal
     {
         JournalModification::create([
             'user_id' => auth()->id(),
+            'auteur_nom' => auth()->check() ? null : self::$auteurSansConnexion,
             'action' => $action,
             'sujet_type' => $modele::class,
             'sujet_id' => $modele->getKey(),

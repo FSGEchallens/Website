@@ -6,7 +6,7 @@
 @endphp
 Bonjour,
 
-{!! $demission ? 'Une démission' : 'Une annulation' !!} a été annoncée en ligne par la famille (page « Modifier mes inscriptions ») :
+{!! $demission ? 'Une démission' : 'Une annulation' !!} a été annoncée en ligne par {!! $payeur->nomComplet() !!} (page « Modifier mes inscriptions ») :
 
 Gymnaste : {!! $participant->nomComplet() !!}
 Groupe : {!! $inscription->cours?->groupe?->nom ?? '—' !!}

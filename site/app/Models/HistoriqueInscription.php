@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Journal;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,9 +19,6 @@ class HistoriqueInscription extends Model
     protected $table = 'historique_inscriptions';
 
     public const CHAMPS = ['statut' => 'Statut', 'a_facturer' => 'À facturer'];
-
-    /** Auteur noté quand personne n'est connecté (ex. « Famille (en ligne) » pour « Modifier mes inscriptions »). */
-    public static ?string $auteurSansConnexion = null;
 
     /**
      * @return BelongsTo<Inscription, $this>
@@ -45,7 +43,7 @@ class HistoriqueInscription extends Model
             self::create([
                 'inscription_id' => $inscription->id,
                 'user_id' => $auteur?->id,
-                'auteur' => $auteur instanceof User ? $auteur->nomComplet() : self::$auteurSansConnexion,
+                'auteur' => $auteur instanceof User ? $auteur->nomComplet() : Journal::auteurSansConnexion(),
                 'champ' => $champ,
                 'avant' => $inscription->getRawOriginal($champ),
                 'apres' => $inscription->getAttribute($champ),

@@ -74,6 +74,8 @@ class EspaceFamilleTest extends TestCase
             ->set('donnees.date_naissance', '2016-02-03')->set('donnees.sexe', 'h')->set('donnees.nationalite', 'CH')->set('donnees.langue_maternelle', 'FR')
             ->call('enregistrer')->assertHasNoErrors()->assertSee('Les informations de Léo ont été enregistrées.');
         $this->assertSame(['2016-02-03', 'h'], [$this->enfant->fresh()->date_naissance->toDateString(), $this->enfant->fresh()->sexe]);
+        // Journal : l'auteur est la personne (prénom et nom), pas « Système ».
+        $this->assertSame('Paula Fictive', JournalModification::where('sujet_type', Participant::class)->where('sujet_id', $this->enfant->id)->latest('id')->value('auteur_nom'));
 
         $page->call('modifierPayeur', $this->payeur->id)->set('donnees.rue', 'Chemin Neuf')->set('donnees.localite', 'Lausanne')
             ->call('enregistrer')->assertHasNoErrors();
@@ -166,10 +168,10 @@ class EspaceFamilleTest extends TestCase
 
         // Historique de l'inscription et journal du système.
         $historique = $inscrit->historique()->first();
-        $this->assertSame(['Famille (en ligne)', 'inscrit', 'demission'], [$historique->auteur, $historique->avant, $historique->apres]);
-        $this->assertTrue(JournalModification::where('sujet_type', Inscription::class)->where('sujet_id', $inscrit->id)->exists());
+        $this->assertSame(['Paula Fictive', 'inscrit', 'demission'], [$historique->auteur, $historique->avant, $historique->apres]);
+        $this->assertSame('Paula Fictive', JournalModification::where('sujet_type', Inscription::class)->where('sujet_id', $inscrit->id)->latest('id')->value('auteur_nom'));
 
-        Mail::assertSent(DepartInscription::class, 2);
+        Mail::assertSent(DepartInscription::class, fn ($mail) => str_contains($mail->render(), 'annoncée en ligne par Paula Fictive'));
         Mail::assertSent(ConfirmationDepart::class, fn ($mail) => $mail->hasTo('paula@exemple.ch') && str_contains($mail->render(), 'reste due'));
 
         // Une démission ne peut plus être annoncée une 2e fois (même en trichant).

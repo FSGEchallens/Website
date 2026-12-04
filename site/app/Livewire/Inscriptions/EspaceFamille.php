@@ -5,12 +5,12 @@ namespace App\Livewire\Inscriptions;
 use App\Mail\CodeFamille;
 use App\Mail\ConfirmationDepart;
 use App\Mail\DepartInscription;
-use App\Models\HistoriqueInscription;
 use App\Models\Inscription;
 use App\Models\Participant;
 use App\Models\Payeur;
 use App\Rules\NumeroAvs;
 use App\Services\Altcha;
+use App\Services\Journal;
 use App\Services\ListeInscriptions;
 use App\Support\Indicatifs;
 use App\Support\NumeroMobile;
@@ -225,7 +225,7 @@ class EspaceFamille extends Component
         $mobile = NumeroMobile::normaliser($d['mobile'], $d['mobile_pays'])
             ?? throw ValidationException::withMessages(['donnees.mobile' => 'Ce numéro de mobile n’est pas valable. Vérifiez le pays choisi et le nombre de chiffres.']);
 
-        DB::transaction(function () use ($payeur, $d, $mobile, $soi): void {
+        Journal::avecAuteur($payeur->nomComplet(), fn () => DB::transaction(function () use ($payeur, $d, $mobile, $soi): void {
             $payeur->update([
                 'prenom' => trim($d['prenom']), 'nom' => trim($d['nom']), 'rue' => trim($d['rue']), 'numero' => $this->texte($d['numero'] ?? null),
                 'npa' => trim($d['npa']), 'localite' => trim($d['localite']), 'pays' => $d['pays'], 'mobile' => $mobile,
@@ -236,7 +236,7 @@ class EspaceFamille extends Component
             if ($soi) {
                 $payeur->participants()->where('est_le_payeur', true)->each(fn (Participant $p) => $p->update(['prenom' => $payeur->prenom, 'nom' => $payeur->nom]));
             }
-        });
+        }));
 
         $this->fermer('Vos coordonnées ont été enregistrées.');
     }
@@ -272,7 +272,7 @@ class EspaceFamille extends Component
                 ?? throw ValidationException::withMessages(['donnees.mobile' => 'Ce numéro de mobile n’est pas valable. Vérifiez le pays choisi et le nombre de chiffres.']);
         }
 
-        DB::transaction(function () use ($participant, $d, $avs, $mobile): void {
+        Journal::avecAuteur($participant->payeur->nomComplet(), fn () => DB::transaction(function () use ($participant, $d, $avs, $mobile): void {
             $participant->update([
                 'prenom' => trim($d['prenom']), 'nom' => trim($d['nom']), 'date_naissance' => $d['date_naissance'],
                 'sexe' => $d['sexe'], 'nationalite' => $d['nationalite'], 'langue_maternelle' => $d['langue_maternelle'],
@@ -287,7 +287,7 @@ class EspaceFamille extends Component
             if ($participant->est_le_payeur) {
                 $participant->payeur->update(['prenom' => $participant->prenom, 'nom' => $participant->nom, 'date_naissance' => $participant->date_naissance]);
             }
-        });
+        }));
 
         $this->fermer('Les informations de '.$participant->prenom.' ont été enregistrées.');
     }
@@ -322,14 +322,8 @@ class EspaceFamille extends Component
         $inscription = $this->inscriptionDeLaFamille($this->depart);
         $nouveau = Inscription::DEPARTS[$inscription->statut] ?? abort(403);
 
-        HistoriqueInscription::$auteurSansConnexion = 'Famille (en ligne)';
-
-        try {
-            $inscription->changerStatut($nouveau);
-            $inscription->save();
-        } finally {
-            HistoriqueInscription::$auteurSansConnexion = null;
-        }
+        $inscription->changerStatut($nouveau);
+        Journal::avecAuteur($inscription->participant->payeur->nomComplet(), fn () => $inscription->save());
 
         $inscription->load('participant.payeur', 'cours.groupe', 'cours.sessions');
         $libelle = $liste->libelleCours($inscription) ?: 'cours à confirmer';

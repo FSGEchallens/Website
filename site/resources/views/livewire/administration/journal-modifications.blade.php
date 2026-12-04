@@ -47,7 +47,7 @@
                     <tr wire:key="entree-{{ $entree->id }}">
                         <td data-label="N°">{{ $entree->id }}</td>
                         <td data-label="Date">{{ $entree->created_at->format('d.m.Y H:i') }}</td>
-                        <td data-label="Qui">{{ $entree->auteur?->nomComplet() ?? 'Système' }}</td>
+                        <td data-label="Qui">{{ $entree->auteur?->nomComplet() ?? $entree->auteur_nom ?? 'Système' }}</td>
                         <td data-label="Action"><span class="badge badge--action-{{ $entree->action }}">{{ $entree->libelleAction() }}</span></td>
                         <td data-label="Élément">
                             {{ $entree->libelle }}
