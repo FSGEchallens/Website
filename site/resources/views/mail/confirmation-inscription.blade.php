@@ -31,7 +31,9 @@ Conditions générales (à conserver) :
 @endif
 Les moniteurs du cours ont été informés. Ils vous contacteront pour confirmer l'inscription et le début des cours.
 
-Une erreur dans ces informations ? Répondez simplement à ce message ou écrivez-nous depuis la page Contact du site {!! config('site.adresse_publique') !!}.
+Une erreur dans ces informations, un changement d'adresse ? Corrigez-les vous-même avec votre adresse e-mail (un code vous sera envoyé) :
+{!! route('inscription.famille') !!}
+ou répondez simplement à ce message.
 
 Sportivement,
 FSG Echallens

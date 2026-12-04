@@ -36,6 +36,7 @@ use App\Livewire\Defraiements\ParametresDefraiements;
 use App\Livewire\Espace\Aide;
 use App\Livewire\Espace\InformationsATelecharger;
 use App\Livewire\Galerie\GestionAlbum;
+use App\Livewire\Inscriptions\EspaceFamille;
 use App\Livewire\Inscriptions\FicheInscription;
 use App\Livewire\Inscriptions\FormulaireInscription;
 use App\Livewire\Inscriptions\GestionInscriptions;
@@ -105,6 +106,7 @@ Route::get('/la-societe/comite', fn () => view('comite', [
 // Contact : informations modifiables par le comité + formulaire (envoi à contact@gymechallens.ch).
 // Inscription en ligne à un cours (public). « ?groupe=slug » présélectionne le groupe.
 Route::livewire('/inscription', FormulaireInscription::class)->name('inscription');
+Route::livewire('/inscription/mes-inscriptions', EspaceFamille::class)->name('inscription.famille');
 Route::get('/inscription/FSG-Echallens-Conditions-generales.pdf', ConditionsGeneralesController::class)->name('inscription.conditions');
 
 Route::get('/contact', fn () => view('contact', [

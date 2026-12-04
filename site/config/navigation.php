@@ -22,7 +22,10 @@ return [
         // Sous-menu construit à partir des groupes de la base (App\Support\MenuGroupes), par catégorie.
         ['libelle' => 'Les groupes', 'groupes' => true],
         ['libelle' => 'Galerie', 'route' => 'galerie.index'],
-        ['libelle' => 'Inscription', 'route' => 'inscription'],
+        ['libelle' => 'Inscription', 'sous_menu' => [
+            ['libelle' => 'S’inscrire à un cours', 'route' => 'inscription'],
+            ['libelle' => 'Modifier mes inscriptions', 'route' => 'inscription.famille'],
+        ]],
         ['libelle' => 'Contact', 'route' => 'contact'],
     ],
 
