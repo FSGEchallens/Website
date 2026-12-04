@@ -158,8 +158,10 @@
                     </div>
                     <div class="grille">
                         <x-champ-mobile champ="r_mobile" champ-pays="r_mobile_pays" :pays="$r_mobile_pays" requis />
-                        <x-champ nom="r_email" libelle="E-mail" type="email" requis maxlength="255" autocomplete="email" aide="La confirmation d’inscription y sera envoyée." />
                         <span></span>
+                    </div>
+                    <div class="grille">
+                        <x-champ nom="r_email" libelle="E-mail" type="email" requis maxlength="255" autocomplete="email" aide="La confirmation d’inscription y sera envoyée." />
                         <x-champ nom="r_email_confirmation" libelle="Confirmez l’e-mail" type="email" requis maxlength="255" autocomplete="off" onpaste="return false"
                                  aide="Saisissez-le une deuxième fois, pour éviter une faute de frappe." />
                     </div>
