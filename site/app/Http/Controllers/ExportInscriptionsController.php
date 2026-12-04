@@ -96,7 +96,7 @@ class ExportInscriptionsController extends Controller
             // Ligne de la famille (en gras), au-dessus de son détail : coordonnées et total.
             $totaux[] = count($lignes);
             $lignes[] = [trim($payeur->nom.' '.$payeur->prenom), trim($payeur->rue.' '.$payeur->numero), (string) $payeur->npa,
-                (string) $payeur->localite, $payeur->pays ?: 'CH', (string) $payeur->email, (string) $payeur->mobile,
+                (string) $payeur->localite, (string) $payeur->email, (string) $payeur->mobile,
                 $inscriptions->count().' inscription(s), '.$aFacturer->count().' à facturer', '', '', '', '', '',
                 round((float) $aFacturer->sum(fn (Inscription $i) => (float) $i->cours?->groupe?->prix), 2)];
 
@@ -105,13 +105,13 @@ class ExportInscriptionsController extends Controller
                 $participant = $inscription->participant;
                 $prix = $inscription->cours?->groupe?->prix;
                 $details[] = count($lignes);
-                $lignes[] = ['', '', '', '', '', '', '', trim($participant->nom.' '.$participant->prenom),
+                $lignes[] = ['', '', '', '', '', '', trim($participant->nom.' '.$participant->prenom),
                     $participant->date_naissance?->format('d.m.Y') ?? '', $liste->libelleCours($inscription), $inscription->libelleStatut(),
                     $inscription->libelleFacturation(), (string) $inscription->info_facturation, $prix === null ? '' : (float) $prix];
             }
         }
 
-        $entetes = ['Représentant légal', 'Rue et n°', 'NPA', 'Localité', 'Pays', 'E-mail', 'Mobile', 'Gymnaste',
+        $entetes = ['Représentant légal', 'Rue et n°', 'NPA', 'Localité', 'E-mail', 'Mobile', 'Gymnaste',
             'Naissance', 'Groupe / cours', 'Statut', 'À facturer', 'Info facturation', 'Tarif (CHF)'];
 
         return response()->download(EcrivainXlsx::ecrire($entetes, $lignes, 'Facturation', null, $totaux, $details),
