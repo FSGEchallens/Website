@@ -17,6 +17,8 @@ Photos autorisées : {!! $participant->droit_image ? 'oui' : 'non' !!}
 Soins autorisés : {!! $participant->autorisation_soins ? 'oui' : 'non' !!}
 Représentant légal : {!! $payeur->nomComplet() !!}
 @endif
+Adresse : {!! $payeur->adresse() ?: '—' !!}@if ($payeur->pays && $payeur->pays !== 'CH'), {!! \App\Support\Indicatifs::liste()[$payeur->pays]['nom'] ?? $payeur->pays !!}@endif
+
 Mobile : {!! $payeur->mobile !!}
 E-mail : {!! $payeur->email !!}
 @if ($inscription->remarque)

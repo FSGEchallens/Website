@@ -102,7 +102,10 @@ class FormulaireInscriptionTest extends TestCase
 
         Mail::assertSent(ConfirmationInscription::class, fn ($mail) => $mail->hasTo('paula@exemple.ch'));
         Mail::assertSent(NouvelleInscription::class, fn ($mail) => $mail->hasTo('moniteur.prive@exemple.ch'));
-        $this->assertStringNotContainsString('756.1234', (new NouvelleInscription($inscription, 'Mardi'))->render());
+        $mailMoniteur = (new NouvelleInscription($inscription, 'Mardi'))->render();
+        $this->assertStringNotContainsString('756.1234', $mailMoniteur);
+        $this->assertStringContainsString("Adresse : Rue du Test 3, 1040 Echallens
+Mobile :", $mailMoniteur);
         $this->assertStringNotContainsString('756.1234', (new ConfirmationInscription($inscription, 'Mardi'))->render());
 
         // Un frère ou une sœur : coordonnées gardées, même représentant légal réutilisé.
