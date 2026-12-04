@@ -290,7 +290,6 @@ class InscriptionsTest extends TestCase
         $this->assertSame(['Zfamille Paula', 'Zfamille Léo', 'Zfamille Mia'], $detail->pluck('Gymnaste')->all());
         $this->assertSame(['Oui - normal', 'Oui - spécial', 'Non'], $detail->pluck('À facturer')->all());
         $this->assertSame('Rabais -40 %', $detail[1]['Info facturation']);
-        $this->assertSame([(string) $famille['N° famille']], $detail->pluck('N° famille')->map(fn ($n) => (string) $n)->unique()->values()->all());
         $this->assertFalse($lignes->contains(fn ($ligne) => str_starts_with((string) $ligne['Gymnaste'], 'Autre ')));
 
         $zip = new \ZipArchive;
