@@ -147,6 +147,7 @@ const moniteurs = {
       ['Démission', 'L’enfant quitte le groupe.'],
       ['Annulée', 'Inscription faite par erreur ou retirée.'],
     ] },
+    { p: 'Les familles peuvent aussi, sur la page publique **Inscription → « Modifier mes inscriptions »**, **demander l’annulation** d’une inscription (Nouvelle, En attente, À l’essai) ou **annoncer une démission** (Inscrit, En arrêt). Le statut change tout de suite, vous recevez un e-mail « Annulation » ou « Démission », et l’historique de la fiche indique « Famille (en ligne) ».' },
     { p: 'On ne peut pas passer de n’importe quel statut à n’importe quel autre. Le site ne propose que les changements permis :' },
     { tableau: [
       ['Statut actuel', 'Peut passer à'],

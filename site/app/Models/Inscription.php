@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * Inscription d'un participant à un cours. Sans durée : elle est reconduite chaque année jusqu'à la démission.
@@ -56,6 +57,12 @@ class Inscription extends Model
         return in_array($this->a_facturer, ['oui_normal', 'oui_special'], true);
     }
 
+    /** Départ annoncé par la famille (« Modifier mes inscriptions ») : statut actuel => nouveau statut. */
+    public const DEPARTS = [
+        'nouvelle' => 'annule', 'en_attente' => 'annule', 'essai' => 'annule',
+        'inscrit' => 'demission', 'en_arret' => 'demission',
+    ];
+
     /** Statuts « en cours ». */
     public const STATUTS_ACTIFS = ['nouvelle', 'en_attente', 'essai', 'inscrit', 'en_arret'];
 
@@ -100,6 +107,21 @@ class Inscription extends Model
         }
 
         $this->statut = $statut;
+    }
+
+    /**
+     * Adresses des moniteurs responsables du cours et de ses sessions (e-mail privé, sinon société),
+     * à défaut l'adresse de contact du club.
+     *
+     * @return Collection<int, string>
+     */
+    public function adressesMoniteursResponsables(): Collection
+    {
+        $cours = $this->cours;
+        $ids = $cours === null ? collect() : collect([$cours->idsMoniteursPrincipaux(), ...$cours->sessions->map->idsMoniteursPrincipaux()])->flatten()->unique();
+        $adresses = User::whereIn('id', $ids)->get()->map(fn (User $moniteur) => $moniteur->email_prive ?: $moniteur->email)->filter()->unique()->values();
+
+        return $adresses->isNotEmpty() ? $adresses : collect([(string) config('site.email_contact')]);
     }
 
     /**

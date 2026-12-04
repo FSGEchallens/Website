@@ -60,7 +60,7 @@
         </div>
     @else
         {{-- Étape 3 : inscriptions de la famille --}}
-        <p>Voici vos inscriptions. Vous pouvez corriger vos coordonnées et les informations des gymnastes. Pour changer de cours ou annoncer une démission, écrivez-nous depuis la page <a href="{{ route('contact') }}">Contact</a>.</p>
+        <p>Voici vos inscriptions. Vous pouvez corriger vos coordonnées et les informations des gymnastes. Pour annuler une inscription ou annoncer une démission, utilisez le bouton à côté du cours. Pour changer de cours, écrivez-nous depuis la page <a href="{{ route('contact') }}">Contact</a>.</p>
 
         @foreach ($payeurs as $payeur)
             @php
@@ -149,9 +149,38 @@
                             </div>
                             <ul class="espace-famille__cours">
                                 @forelse ($participant->inscriptions as $inscription)
+                                    @php
+                                        $nouveauStatut = \App\Models\Inscription::DEPARTS[$inscription->statut] ?? null;
+                                    @endphp
                                     <li wire:key="inscription-{{ $inscription->id }}">
-                                        {{ $libelleCours($inscription) ?: 'Cours à confirmer' }}
-                                        <span class="badge">{{ $inscription->libelleStatut() }}</span>
+                                        <div class="espace-famille__inscription">
+                                            <span>
+                                                {{ $libelleCours($inscription) ?: 'Cours à confirmer' }}
+                                                <span class="badge">{{ $inscription->libelleStatut() }}</span>
+                                            </span>
+                                            @if ($nouveauStatut && $depart !== $inscription->id)
+                                                <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="demanderDepart({{ $inscription->id }})">
+                                                    {{ $nouveauStatut === 'demission' ? 'Annoncer la démission' : 'Demander l’annulation' }}
+                                                </button>
+                                            @endif
+                                        </div>
+                                        @if ($nouveauStatut && $depart === $inscription->id)
+                                            <div class="alerte {{ $nouveauStatut === 'demission' ? 'alerte--erreur' : 'alerte--info' }} espace-famille__depart" role="alertdialog" aria-label="Confirmation">
+                                                @if ($nouveauStatut === 'demission')
+                                                    <p><strong>Annoncer la démission de {{ $participant->prenom }} de ce cours ?</strong></p>
+                                                    <p>⚠ Attention : la cotisation pour la période en cours reste due.</p>
+                                                @else
+                                                    <p><strong>Annuler l’inscription de {{ $participant->prenom }} à ce cours ?</strong></p>
+                                                @endif
+                                                <p class="discret">Les moniteurs du cours seront informés et vous recevrez une confirmation par e-mail.</p>
+                                                <div class="actions">
+                                                    <button type="button" class="bouton {{ $nouveauStatut === 'demission' ? 'bouton--danger' : '' }}" wire:click="confirmerDepart">
+                                                        {{ $nouveauStatut === 'demission' ? 'Confirmer la démission' : 'Confirmer l’annulation' }}
+                                                    </button>
+                                                    <button type="button" class="bouton bouton--secondaire" wire:click="annulerDepart">Retour</button>
+                                                </div>
+                                            </div>
+                                        @endif
                                     </li>
                                 @empty
                                     <li class="discret">Aucune inscription en cours.</li>

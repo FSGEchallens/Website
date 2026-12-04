@@ -999,3 +999,7 @@ tr.en-attente-vtx td { background: #fdecea; }
 .espace-famille__gymnaste { border-top: 1px solid var(--gris-clair); margin-top: 1rem; padding-top: 1rem; }
 .espace-famille__cours { margin: .5rem 0; padding-left: 1.2rem; }
 .espace-famille__cours .badge { margin-left: .4rem; }
+
+.espace-famille__inscription { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.espace-famille__depart { margin: .5rem 0 1rem; }
+.espace-famille__depart p { margin: 0 0 .4rem; }

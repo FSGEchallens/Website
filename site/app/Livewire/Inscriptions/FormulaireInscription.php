@@ -11,7 +11,6 @@ use App\Models\Inscription;
 use App\Models\Participant;
 use App\Models\Payeur;
 use App\Models\Salle;
-use App\Models\User;
 use App\Rules\NumeroAvs;
 use App\Services\Altcha;
 use App\Support\Indicatifs;
@@ -421,12 +420,8 @@ class FormulaireInscription extends Component
 
         Mail::to($inscription->participant->payeur->email)->send(new ConfirmationInscription($inscription, $libelle));
 
-        // Moniteurs responsables du cours (et de ses sessions) : e-mail privé, sinon e-mail société.
-        $ids = collect([$inscription->cours->idsMoniteursPrincipaux(), ...$inscription->cours->sessions->map->idsMoniteursPrincipaux()])->flatten()->unique();
-        $adresses = User::whereIn('id', $ids)->get()->map(fn (User $moniteur) => $moniteur->email_prive ?: $moniteur->email)->filter()->unique()->values();
-
-        // Un e-mail par moniteur : les adresses privées ne sont jamais montrées aux autres.
-        foreach ($adresses->isNotEmpty() ? $adresses : collect([(string) config('site.email_contact')]) as $adresse) {
+        // Un e-mail par moniteur responsable : les adresses privées ne sont jamais montrées aux autres.
+        foreach ($inscription->adressesMoniteursResponsables() as $adresse) {
             Mail::to($adresse)->send(new NouvelleInscription($inscription, $libelle));
         }
     }

@@ -3,6 +3,9 @@
 namespace App\Livewire\Inscriptions;
 
 use App\Mail\CodeFamille;
+use App\Mail\ConfirmationDepart;
+use App\Mail\DepartInscription;
+use App\Models\HistoriqueInscription;
 use App\Models\Inscription;
 use App\Models\Participant;
 use App\Models\Payeur;
@@ -59,6 +62,9 @@ class EspaceFamille extends Component
 
     /** @var array<string, string> */
     public array $donnees = [];
+
+    /** Inscription dont l'annulation ou la démission attend la confirmation. */
+    public ?int $depart = null;
 
     public function mount(): void
     {
@@ -286,6 +292,62 @@ class EspaceFamille extends Component
         $this->fermer('Les informations de '.$participant->prenom.' ont été enregistrées.');
     }
 
+    /**
+     * Ouvre la confirmation d'un départ (annulation ou démission) pour une inscription de la famille.
+     */
+    public function demanderDepart(int $id): void
+    {
+        $inscription = $this->inscriptionDeLaFamille($id);
+        abort_unless(array_key_exists($inscription->statut, Inscription::DEPARTS), 403);
+        $this->reset('edition', 'donnees');
+        $this->depart = $id;
+        $this->info = null;
+    }
+
+    public function annulerDepart(): void
+    {
+        $this->depart = null;
+    }
+
+    /**
+     * Confirmé : nouvelle / en attente / à l'essai => Annulée ; inscrit / en arrêt => Démission.
+     * Inscrit à l'historique (« Famille (en ligne) »), e-mails aux moniteurs responsables et à la famille.
+     */
+    public function confirmerDepart(ListeInscriptions $liste): void
+    {
+        if ($this->depart === null) {
+            return;
+        }
+
+        $inscription = $this->inscriptionDeLaFamille($this->depart);
+        $nouveau = Inscription::DEPARTS[$inscription->statut] ?? abort(403);
+
+        HistoriqueInscription::$auteurSansConnexion = 'Famille (en ligne)';
+
+        try {
+            $inscription->changerStatut($nouveau);
+            $inscription->save();
+        } finally {
+            HistoriqueInscription::$auteurSansConnexion = null;
+        }
+
+        $inscription->load('participant.payeur', 'cours.groupe', 'cours.sessions');
+        $libelle = $liste->libelleCours($inscription) ?: 'cours à confirmer';
+
+        foreach ($inscription->adressesMoniteursResponsables() as $adresse) {
+            Mail::to($adresse)->send(new DepartInscription($inscription, $libelle));
+        }
+
+        if ($inscription->participant->payeur->email) {
+            Mail::to($inscription->participant->payeur->email)->send(new ConfirmationDepart($inscription, $libelle));
+        }
+
+        $this->depart = null;
+        $this->info = $nouveau === 'demission'
+            ? 'La démission de '.$inscription->participant->prenom.' est enregistrée. Les moniteurs sont informés et vous recevez une confirmation par e-mail.'
+            : 'L’inscription de '.$inscription->participant->prenom.' est annulée. Les moniteurs sont informés et vous recevez une confirmation par e-mail.';
+    }
+
     public function render(ListeInscriptions $liste): View
     {
         $payeurs = $this->payeurs();
@@ -301,7 +363,7 @@ class EspaceFamille extends Component
 
     /**
      * Représentants légaux auxquels la personne a accès (null si pas connecté·e ou accès expiré), avec leurs
-     * gymnastes et inscriptions (sauf les annulées).
+     * gymnastes et inscriptions : actives, et annulées ou démissions depuis moins d'un an.
      *
      * @return Collection<int, Payeur>|null
      */
@@ -314,7 +376,18 @@ class EspaceFamille extends Component
         }
 
         return Payeur::whereKey($acces['payeurs'] ?? [])->orderBy('id')->with(['participants' => fn ($q) => $q->orderBy('date_naissance'),
-            'participants.inscriptions' => fn ($q) => $q->where('statut', '!=', 'annule')->with('cours.groupe', 'cours.sessions')->orderByDesc('date_inscription')])->get();
+            'participants.inscriptions' => fn ($q) => $q->where(fn ($q) => $q
+                ->whereIn('statut', Inscription::STATUTS_ACTIFS)
+                // Annulées et démissions : seulement depuis moins d'un an (date prise dans l'historique du statut).
+                ->orWhere(fn ($q) => $q->whereIn('statut', Inscription::STATUTS_TERMINES)->whereHas('historique', fn ($h) => $h
+                    ->where('champ', 'statut')->whereColumn('historique_inscriptions.apres', 'inscriptions.statut')
+                    ->where('created_at', '>=', now()->subYear()))))
+                ->with('cours.groupe', 'cours.sessions')->orderByDesc('date_inscription')])->get();
+    }
+
+    private function inscriptionDeLaFamille(int $id): Inscription
+    {
+        return $this->payeurs()?->flatMap->participants->flatMap->inscriptions->firstWhere('id', $id) ?? abort(403);
     }
 
     private function participant(int $id): Participant
@@ -363,6 +436,7 @@ class EspaceFamille extends Component
     private function ouvrir(string $edition): void
     {
         $this->edition = $edition;
+        $this->depart = null;
         $this->info = null;
         $this->resetErrorBag();
     }

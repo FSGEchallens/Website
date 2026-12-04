@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Livewire\Inscriptions\EspaceFamille;
 use App\Mail\CodeFamille;
+use App\Mail\ConfirmationDepart;
+use App\Mail\DepartInscription;
 use App\Models\Inscription;
+use App\Models\JournalModification;
 use App\Models\Participant;
 use App\Models\Payeur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,5 +124,55 @@ class EspaceFamilleTest extends TestCase
             ->call('enregistrer')->assertHasNoErrors();
 
         $this->assertSame(['Mariée', '1992-01-01'], [$anna->fresh()->nom, $anna->fresh()->date_naissance->toDateString()]);
+    }
+
+    public function test_annulation_et_demission_avec_confirmation_historique_et_e_mails(): void
+    {
+        $nouvelle = $this->enfant->inscriptions()->first();
+        $nouvelle->update(['statut' => 'nouvelle']);
+        $inscrit = Inscription::factory()->create(['participant_id' => $this->enfant->id, 'statut' => 'inscrit', 'a_facturer' => 'oui_normal']);
+        $demission = Inscription::factory()->create(['participant_id' => $this->enfant->id, 'statut' => 'inscrit']);
+        $demission->update(['statut' => 'demission']);
+        // Démission d'il y a plus d'un an (ou sans date connue) : plus affichée.
+        $ancienne = Inscription::factory()->create(['participant_id' => $this->enfant->id, 'statut' => 'inscrit']);
+        $ancienne->update(['statut' => 'demission']);
+        $ancienne->historique()->update(['created_at' => now()->subYear()->subDay()]);
+        $sansDate = Inscription::factory()->create(['participant_id' => $this->enfant->id, 'statut' => 'annule']);
+
+        [$page, $code] = $this->demander('paula@exemple.ch');
+        $page->set('code', $code)->call('verifierCode')
+            ->assertSeeHtml('wire:click="demanderDepart('.$nouvelle->id.')"')
+            ->assertSeeHtml('wire:click="demanderDepart('.$inscrit->id.')"')
+            ->assertDontSeeHtml('wire:click="demanderDepart('.$demission->id.')"')
+            ->assertSeeHtml('wire:key="inscription-'.$demission->id.'"')
+            ->assertDontSeeHtml('wire:key="inscription-'.$ancienne->id.'"')
+            ->assertDontSeeHtml('wire:key="inscription-'.$sansDate->id.'"')
+            ->assertSee('Demander l’annulation')->assertSee('Annoncer la démission');
+
+        // Une inscription déjà en démission ne peut plus être annoncée.
+        // Démission : confirmation avec l'avertissement sur la cotisation.
+        $page->call('demanderDepart', $inscrit->id)
+            ->assertSee('la cotisation pour la période en cours reste due')
+            ->call('annulerDepart')->assertDontSee('la cotisation pour la période en cours reste due');
+        $this->assertSame('inscrit', $inscrit->fresh()->statut);
+
+        $page->call('demanderDepart', $inscrit->id)->call('confirmerDepart')->assertSee('La démission de Léo est enregistrée');
+        $this->assertSame('demission', $inscrit->fresh()->statut);
+
+        $page->call('demanderDepart', $nouvelle->id)->assertDontSee('reste due')->call('confirmerDepart')->assertSee('L’inscription de Léo est annulée');
+        $this->assertSame('annule', $nouvelle->fresh()->statut);
+        // L'inscription annulée aujourd'hui reste affichée (moins d'un an), sans bouton.
+        $page->assertSeeHtml('wire:key="inscription-'.$nouvelle->id.'"')->assertDontSeeHtml('wire:click="demanderDepart('.$nouvelle->id.')"');
+
+        // Historique de l'inscription et journal du système.
+        $historique = $inscrit->historique()->first();
+        $this->assertSame(['Famille (en ligne)', 'inscrit', 'demission'], [$historique->auteur, $historique->avant, $historique->apres]);
+        $this->assertTrue(JournalModification::where('sujet_type', Inscription::class)->where('sujet_id', $inscrit->id)->exists());
+
+        Mail::assertSent(DepartInscription::class, 2);
+        Mail::assertSent(ConfirmationDepart::class, fn ($mail) => $mail->hasTo('paula@exemple.ch') && str_contains($mail->render(), 'reste due'));
+
+        // Une démission ne peut plus être annoncée une 2e fois (même en trichant).
+        $page->call('demanderDepart', $demission->id)->assertForbidden();
     }
 }
