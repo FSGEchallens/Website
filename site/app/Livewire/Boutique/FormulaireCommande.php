@@ -54,13 +54,14 @@ class FormulaireCommande extends Component
         $this->validate([
             'prenom' => ['required', 'string', 'max:80', 'not_regex:/[\r\n<>]/'],
             'nom' => ['required', 'string', 'max:80', 'not_regex:/[\r\n<>]/'],
-            'email' => ['required', 'email', 'max:255', 'confirmed'],
-            'email_confirmation' => ['required'],
+            'email' => ['required', 'email', 'max:255'],
+            // Erreur affichée sous le 2e champ.
+            'email_confirmation' => ['required', 'same:email'],
             'quantite' => ['required', 'integer', 'min:1', 'max:'.$vente->quantite_max],
         ], [
             'prenom.not_regex' => 'Le prénom contient des caractères non autorisés.',
             'nom.not_regex' => 'Le nom contient des caractères non autorisés.',
-            'email.confirmed' => 'Les deux adresses e-mail ne sont pas identiques. Vérifiez-les.',
+            'email_confirmation.same' => 'Les deux adresses e-mail ne sont pas identiques. Vérifiez-les.',
             'email_confirmation.required' => 'Saisissez une deuxième fois votre adresse e-mail.',
         ], ['prenom' => 'prénom', 'email' => 'adresse e-mail', 'quantite' => 'quantité']);
 

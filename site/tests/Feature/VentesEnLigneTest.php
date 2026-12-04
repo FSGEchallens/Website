@@ -44,7 +44,7 @@ class VentesEnLigneTest extends TestCase
         // Faute de frappe dans la confirmation de l'adresse : refusé, aucune commande.
         Livewire::test(FormulaireCommande::class, ['venteId' => $vente->id])
             ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'paul@exemple.ch')->set('email_confirmation', 'paul@exmple.ch')
-            ->call('commander')->assertHasErrors(['email' => 'confirmed'])->assertSee('Les deux adresses e-mail ne sont pas identiques.');
+            ->call('commander')->assertHasErrors(['email_confirmation' => 'same'])->assertHasNoErrors('email')->assertSee('Les deux adresses e-mail ne sont pas identiques.');
         $this->assertSame(0, Commande::count());
 
         Livewire::test(FormulaireCommande::class, ['venteId' => $vente->id])
