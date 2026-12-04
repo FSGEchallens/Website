@@ -43,6 +43,9 @@
         @case('croix')
             <path d="M6 6l12 12M18 6L6 18"/>
             @break
+        @case('sortie')
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4"/><path d="M5 12h10"/>
+            @break
         @case('rafraichir')
             <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/>
             @break

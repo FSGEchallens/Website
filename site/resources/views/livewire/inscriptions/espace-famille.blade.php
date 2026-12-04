@@ -159,7 +159,8 @@
                                                 <span class="badge">{{ $inscription->libelleStatut() }}</span>
                                             </span>
                                             @if ($nouveauStatut && $depart !== $inscription->id)
-                                                <button type="button" class="bouton bouton--secondaire bouton--petit" wire:click="demanderDepart({{ $inscription->id }})">
+                                                <button type="button" class="bouton bouton--secondaire bouton--petit bouton--avec-icone" wire:click="demanderDepart({{ $inscription->id }})">
+                                                    <x-icone :nom="$nouveauStatut === 'demission' ? 'sortie' : 'croix'" :taille="16" />
                                                     {{ $nouveauStatut === 'demission' ? 'Annoncer la démission' : 'Demander l’annulation' }}
                                                 </button>
                                             @endif
