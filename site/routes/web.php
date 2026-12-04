@@ -230,7 +230,7 @@ Route::middleware(['auth', 'can:consulter-inscriptions'])->group(function () {
     Route::get('/gestion/plan-horaire', PlanHoraireController::class)->name('plan-horaire');
     Route::livewire('/gestion/inscriptions/{inscription}', FicheInscription::class)->whereNumber('inscription')->name('inscriptions.fiche');
     Route::get('/gestion/inscriptions/export/{format}', ExportInscriptionsController::class)
-        ->whereIn('format', ['xlsx', 'csv', 'subsides', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
+        ->whereIn('format', ['xlsx', 'csv', 'subsides', 'facturation', 'pdf'])->middleware('throttle:30,1')->name('inscriptions.export');
 });
 
 // Défraiements : chacun ses décomptes (droits vérifiés dans les composants) ; contrôle et tarifs pour le comité.

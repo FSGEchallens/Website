@@ -8,6 +8,7 @@ use App\Services\ListeInscriptions;
 use App\Support\EcrivainXlsx;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use ZipArchive;
 
@@ -16,6 +17,8 @@ use ZipArchive;
  * gardés en session). Si des lignes sont cochées, seules celles-ci sont exportées :
  * - xlsx : Excel ;
  * - csv : colonnes affichées (UTF-8 avec BOM, point-virgule, lisible par Excel) ;
+ * - facturation : Excel de toutes les inscriptions actives regroupées par famille, avec un total par famille
+ *   (comité et administrateur, sans tenir compte des filtres) ;
  * - subsides : fichier d'importation des personnes de Jeunesse+Sport (comité et administrateur) ;
  * - pdf : liste à imprimer (le navigateur l'enregistre en PDF).
  */
@@ -37,7 +40,11 @@ class ExportInscriptionsController extends Controller
     public function __invoke(Request $request, string $format, ListeInscriptions $liste): Response
     {
         $user = $request->user();
-        abort_if($format === 'subsides' && ! $liste->voitTout($user), 403);
+        abort_if(in_array($format, ['subsides', 'facturation'], true) && ! $liste->voitTout($user), 403);
+
+        if ($format === 'facturation') {
+            return $this->facturation($liste);
+        }
 
         $vue = session(ListeInscriptions::CLE_SESSION, []);
         $colonnes = array_values(array_intersect($vue['colonnes'] ?? array_keys(ListeInscriptions::COLONNES), array_keys(ListeInscriptions::COLONNES)));
@@ -58,6 +65,51 @@ class ExportInscriptionsController extends Controller
             'pdf' => response()->view('inscriptions.liste-impression', ['entetes' => $entetes, 'tableau' => $tableau]),
             default => abort(404),
         };
+    }
+
+    /**
+     * Facturation : toutes les inscriptions actives (Inscription::STATUTS_ACTIFS), triées par famille (représentant
+     * légal), une ligne par inscription avec le tarif annuel du groupe, puis une ligne de total en gras par famille
+     * (somme des tarifs des inscriptions « À facturer », avant rabais).
+     */
+    private function facturation(ListeInscriptions $liste): Response
+    {
+        $familles = Inscription::whereIn('statut', Inscription::STATUTS_ACTIFS)->whereHas('participant.payeur')
+            ->with('participant.payeur', 'cours.groupe', 'cours.sessions')->get()
+            ->groupBy(fn (Inscription $inscription) => $inscription->participant->payeur_id)
+            ->sortBy(fn (Collection $groupe) => Str::lower(Str::ascii($groupe->first()->participant->payeur->nom.' '.$groupe->first()->participant->payeur->prenom)));
+
+        $lignes = [];
+        $totaux = [];
+        $numero = 0;
+
+        foreach ($familles as $inscriptions) {
+            $payeur = $inscriptions->first()->participant->payeur;
+            $famille = [++$numero, trim($payeur->nom.' '.$payeur->prenom), trim($payeur->rue.' '.$payeur->numero), (string) $payeur->npa,
+                (string) $payeur->localite, $payeur->pays ?: 'CH', (string) $payeur->email, (string) $payeur->mobile];
+            $inscriptions = $inscriptions->sortBy(fn (Inscription $i) => [$i->participant->date_naissance?->timestamp ?? 0, $i->id]);
+
+            foreach ($inscriptions as $inscription) {
+                $participant = $inscription->participant;
+                $prix = $inscription->cours?->groupe?->prix;
+                $lignes[] = [...$famille, trim($participant->nom.' '.$participant->prenom), $participant->date_naissance?->format('d.m.Y') ?? '',
+                    $liste->libelleCours($inscription), $inscription->libelleStatut(), $inscription->libelleFacturation(),
+                    (string) $inscription->info_facturation, $prix === null ? '' : (float) $prix];
+            }
+
+            $aFacturer = $inscriptions->filter(fn (Inscription $i) => $i->estAFacturer());
+            $totaux[] = count($lignes);
+            $lignes[] = [$numero, 'Total '.trim($payeur->nom.' '.$payeur->prenom), '', '', '', '', '', '',
+                $inscriptions->count().' inscription(s), '.$aFacturer->count().' à facturer', '', '', '', '', '',
+                round((float) $aFacturer->sum(fn (Inscription $i) => (float) $i->cours?->groupe?->prix), 2)];
+        }
+
+        $entetes = ['N° famille', 'Représentant légal', 'Rue et n°', 'NPA', 'Localité', 'Pays', 'E-mail', 'Mobile', 'Gymnaste',
+            'Naissance', 'Groupe / cours', 'Statut', 'À facturer', 'Info facturation', 'Tarif annuel (CHF)'];
+
+        return response()->download(EcrivainXlsx::ecrire($entetes, $lignes, 'Facturation', null, $totaux),
+            'facturation-'.now()->format('Y-m-d').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+            ->deleteFileAfterSend();
     }
 
     /**

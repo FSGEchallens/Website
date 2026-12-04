@@ -16,8 +16,9 @@ class EcrivainXlsx
      *
      * @param  array<int, string>  $entetes
      * @param  iterable<int, array<int, string|int|float|null>>  $lignes
+     * @param  array<int, int>  $lignesEnGras  Index (à partir de 0) des lignes à écrire en gras (ex. totaux).
      */
-    public static function ecrire(array $entetes, iterable $lignes, string $nomFeuille = 'Feuille 1', ?string $chemin = null): string
+    public static function ecrire(array $entetes, iterable $lignes, string $nomFeuille = 'Feuille 1', ?string $chemin = null, array $lignesEnGras = []): string
     {
         $chemin ??= tempnam(sys_get_temp_dir(), 'xlsx');
         $zip = new ZipArchive;
@@ -62,8 +63,8 @@ class EcrivainXlsx
             .'<sheetData>'.self::ligne(1, $entetes, 1);
         $numero = 1;
 
-        foreach ($lignes as $ligne) {
-            $feuille .= self::ligne(++$numero, array_values($ligne));
+        foreach ($lignes as $index => $ligne) {
+            $feuille .= self::ligne(++$numero, array_values($ligne), in_array($index, $lignesEnGras, true) ? 1 : 0);
         }
 
         $feuille .= '</sheetData>'.($entetes !== [] ? '<autoFilter ref="A1:'.self::colonne(count($entetes) - 1).max(1, $numero).'"/>' : '').'</worksheet>';

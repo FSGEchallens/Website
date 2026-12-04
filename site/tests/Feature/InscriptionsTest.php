@@ -250,6 +250,42 @@ class InscriptionsTest extends TestCase
         $this->assertSame(';Fictive;Zoé;07.03.2015;f;756.1234.5678.97;;CH;FR;"'.mb_substr(trim(str_repeat('Chemin ', 12)), 0, 60).'";12a;1040;Echallens;CH', $lignes[1]);
     }
 
+    public function test_export_facturation_par_famille_avec_total(): void
+    {
+        $comite = User::factory()->avecRole(Role::Comite)->create();
+        $jeunesse = Cours::factory()->create(['groupe_id' => Groupe::factory()->create(['nom' => 'Agrès', 'prix' => 200])->id]);
+        $adulte = Cours::factory()->create(['groupe_id' => Groupe::factory()->create(['nom' => 'Adultes', 'prix' => 250])->id]);
+
+        // Famille inventée : l'adulte inscrit lui-même et deux enfants, plus une démission (exclue).
+        $famille = Payeur::factory()->create(['prenom' => 'Paula', 'nom' => 'Zfamille']);
+        $paula = Participant::factory()->create(['payeur_id' => $famille->id, 'est_le_payeur' => true, 'prenom' => 'Paula', 'nom' => 'Zfamille', 'date_naissance' => '1985-01-01']);
+        $leo = Participant::factory()->create(['payeur_id' => $famille->id, 'prenom' => 'Léo', 'nom' => 'Zfamille', 'date_naissance' => '2016-01-01']);
+        $mia = Participant::factory()->create(['payeur_id' => $famille->id, 'prenom' => 'Mia', 'nom' => 'Zfamille', 'date_naissance' => '2018-01-01']);
+        Inscription::factory()->create(['participant_id' => $paula->id, 'cours_id' => $adulte->id, 'a_facturer' => 'oui_normal']);
+        Inscription::factory()->create(['participant_id' => $leo->id, 'cours_id' => $jeunesse->id, 'a_facturer' => 'oui_special', 'info_facturation' => 'Rabais -40 %']);
+        Inscription::factory()->create(['participant_id' => $mia->id, 'cours_id' => $jeunesse->id, 'statut' => 'essai', 'a_facturer' => 'non']);
+        Inscription::factory()->create(['participant_id' => $mia->id, 'cours_id' => $adulte->id, 'statut' => 'demission', 'a_facturer' => 'oui_normal']);
+        Inscription::factory()->create(['participant_id' => Participant::factory()->create(['nom' => 'Autre'])->id, 'cours_id' => $jeunesse->id, 'a_facturer' => 'oui_normal']);
+
+        // Les filtres de la liste ne comptent pas : toutes les inscriptions actives.
+        $this->actingAs($comite);
+        session([ListeInscriptions::CLE_SESSION => ['choix' => ['statut' => ['Nouvelle']]]]);
+        $reponse = $this->get(route('inscriptions.export', 'facturation'))->assertOk()->assertDownload('facturation-'.now()->format('Y-m-d').'.xlsx');
+        $lignes = collect(LecteurTableur::lire($reponse->getFile()->getPathname()));
+
+        $zfamille = $lignes->where('Représentant légal', 'Zfamille Paula')->values();
+        $this->assertSame(['Zfamille Paula', 'Zfamille Léo', 'Zfamille Mia'], $zfamille->pluck('Gymnaste')->all());
+        $this->assertSame(['Oui - normal', 'Oui - spécial', 'Non'], $zfamille->pluck('À facturer')->all());
+        $this->assertSame('Rabais -40 %', $zfamille[1]['Info facturation']);
+        $total = $lignes->firstWhere('Représentant légal', 'Total Zfamille Paula');
+        $this->assertSame(['3 inscription(s), 2 à facturer', '450'], [$total['Gymnaste'], (string) $total['Tarif annuel (CHF)']]);
+        $this->assertSame((string) $zfamille[0]['N° famille'], (string) $total['N° famille']);
+
+        // Réservé au comité.
+        $moniteur = User::factory()->avecRole(Role::Moniteur)->create();
+        $this->actingAs($moniteur)->get(route('inscriptions.export', 'facturation'))->assertForbidden();
+    }
+
     public function test_fichier_jeunesse_et_sport_de_plus_de_200_personnes_en_zip(): void
     {
         $comite = User::factory()->avecRole(Role::Comite)->create();
