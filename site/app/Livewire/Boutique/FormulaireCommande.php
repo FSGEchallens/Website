@@ -30,6 +30,9 @@ class FormulaireCommande extends Component
 
     public string $email = '';
 
+    /** Adresse e-mail saisie une 2e fois (contre les fautes de frappe : le lien d'achat y est envoyé). */
+    public string $email_confirmation = '';
+
     public int $quantite = 1;
 
     /** Champ piège : invisible pour les humains, rempli par les robots. */
@@ -44,14 +47,21 @@ class FormulaireCommande extends Component
     {
         $vente = Vente::findOrFail($this->venteId);
 
+        // Comparaison sans tenir compte des majuscules ni des espaces autour.
+        $this->email = mb_strtolower(trim($this->email));
+        $this->email_confirmation = mb_strtolower(trim($this->email_confirmation));
+
         $this->validate([
             'prenom' => ['required', 'string', 'max:80', 'not_regex:/[\r\n<>]/'],
             'nom' => ['required', 'string', 'max:80', 'not_regex:/[\r\n<>]/'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'confirmed'],
+            'email_confirmation' => ['required'],
             'quantite' => ['required', 'integer', 'min:1', 'max:'.$vente->quantite_max],
         ], [
             'prenom.not_regex' => 'Le prénom contient des caractères non autorisés.',
             'nom.not_regex' => 'Le nom contient des caractères non autorisés.',
+            'email.confirmed' => 'Les deux adresses e-mail ne sont pas identiques. Vérifiez-les.',
+            'email_confirmation.required' => 'Saisissez une deuxième fois votre adresse e-mail.',
         ], ['prenom' => 'prénom', 'email' => 'adresse e-mail', 'quantite' => 'quantité']);
 
         if (! $vente->estOuverte()) {

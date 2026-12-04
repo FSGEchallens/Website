@@ -9,6 +9,8 @@
         </div>
         <x-champ nom="email" libelle="Adresse e-mail" type="email" requis autocomplete="email"
                  aide="La confirmation puis le lien seront envoyés à cette adresse." />
+        <x-champ nom="email_confirmation" libelle="Confirmez l’adresse e-mail" type="email" requis autocomplete="off"
+                 onpaste="return false" aide="Saisissez-la une deuxième fois, pour éviter une faute de frappe." />
 
         <div @class(['champ', 'champ--erreur' => $errors->has('quantite')])>
             <label for="champ-quantite">Quantité <span aria-hidden="true">*</span></label>

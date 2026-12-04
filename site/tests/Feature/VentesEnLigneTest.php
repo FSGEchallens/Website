@@ -41,8 +41,14 @@ class VentesEnLigneTest extends TestCase
 
         $this->get(route('boutique.vente', $vente->slug))->assertOk()->assertSee('Vidéo du spectacle')->assertSee('CHF 30.–');
 
+        // Faute de frappe dans la confirmation de l'adresse : refusé, aucune commande.
         Livewire::test(FormulaireCommande::class, ['venteId' => $vente->id])
-            ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'Paul@Exemple.ch')->set('quantite', 2)
+            ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'paul@exemple.ch')->set('email_confirmation', 'paul@exmple.ch')
+            ->call('commander')->assertHasErrors(['email' => 'confirmed'])->assertSee('Les deux adresses e-mail ne sont pas identiques.');
+        $this->assertSame(0, Commande::count());
+
+        Livewire::test(FormulaireCommande::class, ['venteId' => $vente->id])
+            ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'Paul@Exemple.ch')->set('email_confirmation', ' paul@exemple.ch')->set('quantite', 2)
             ->assertSee('CHF 60.–')
             ->call('commander')
             ->assertHasNoErrors()
@@ -69,7 +75,7 @@ class VentesEnLigneTest extends TestCase
         $vente = Vente::factory()->create(['quantite_max' => 2]);
 
         Livewire::test(FormulaireCommande::class, ['venteId' => $vente->id])
-            ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'paul@exemple.ch')->set('quantite', 3)
+            ->set('prenom', 'Paul')->set('nom', 'Parent')->set('email', 'paul@exemple.ch')->set('email_confirmation', 'paul@exemple.ch')->set('quantite', 3)
             ->call('commander')
             ->assertHasErrors('quantite');
 
