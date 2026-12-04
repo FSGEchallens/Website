@@ -108,6 +108,9 @@ class FormulaireInscription extends Component
 
     public string $r_email = '';
 
+    /** L'e-mail saisi une 2e fois, contre les fautes de frappe (sans tenir compte des majuscules). */
+    public string $r_email_confirmation = '';
+
     public string $r_rue = '';
 
     public string $r_numero = '';
@@ -185,6 +188,11 @@ class FormulaireInscription extends Component
             'r_mobile' => ['required', 'string', 'max:30'],
             'r_mobile_pays' => ['required', Rule::in(array_keys(Indicatifs::liste()))],
             'r_email' => ['required', 'email', 'max:255'],
+            'r_email_confirmation' => ['required', function (string $attribut, mixed $valeur, \Closure $echec): void {
+                if (mb_strtolower(trim((string) $valeur)) !== mb_strtolower(trim($this->r_email))) {
+                    $echec('Les deux adresses e-mail ne sont pas identiques. Vérifiez-les.');
+                }
+            }],
             'r_rue' => ['required', 'string', 'max:60'],
             'r_numero' => ['nullable', 'string', 'max:10'],
             'r_npa' => ['required', 'string', 'max:10'],
@@ -204,6 +212,7 @@ class FormulaireInscription extends Component
             'g_droit_image.required' => 'Indiquez si les photos sont autorisées.',
             'g_sexe.required' => 'Indiquez le sexe.',
             'g_soins.required' => 'Indiquez si les soins sont autorisés.',
+            'r_email_confirmation.required' => 'Saisissez une deuxième fois votre adresse e-mail.',
             'g_carte.required' => 'Ajoutez une photo (ou un PDF) de votre carte d’apprenti·e ou d’étudiant·e.',
             'g_carte.mimes' => 'La carte doit être une photo (JPG, PNG, WebP) ou un PDF.',
             'g_carte.mimetypes' => 'La carte doit être une photo (JPG, PNG, WebP) ou un PDF.',

@@ -53,7 +53,7 @@ class FormulaireInscriptionTest extends TestCase
             ->assertSet('cours_id', (string) $cours->id)
             ->set('g_prenom', 'léo')->set('g_nom', 'Fictif')->set('g_naissance', $naissance)
             ->set('g_sexe', 'h')->set('g_droit_image', 'oui')->set('g_soins', 'oui')
-            ->set('r_prenom', 'Paula')->set('r_nom', 'Fictive')->set('r_email', 'Paula@Exemple.ch')->set('r_mobile', '079 000 00 01')
+            ->set('r_prenom', 'Paula')->set('r_nom', 'Fictive')->set('r_email', 'Paula@Exemple.ch')->set('r_email_confirmation', 'paula@exemple.ch ')->set('r_mobile', '079 000 00 01')
             ->set('r_rue', 'Rue du Test')->set('r_numero', '3')->set('r_npa', '1040')->set('r_localite', 'Echallens')
             ->set('conditions', true)->set('benevolat', true)
             ->set('altcha', AltchaTest::resoudre());
@@ -159,11 +159,14 @@ Mobile :', $mailMoniteur);
             ->set('g_naissance', now()->subYears(30)->toDateString())
             ->assertSee('Vos coordonnées')->assertDontSee('Représentant légal')
             ->set('g_prenom', 'Anna')->set('g_nom', 'Adulte')->set('g_sexe', 'f')->set('g_droit_image', 'non')->set('g_etudiant', true)
-            ->set('r_email', 'anna@exemple.ch')->set('r_mobile', '078 222 33 44')
+            ->set('r_email', 'anna@exemple.ch')->set('r_email_confirmation', 'anna@exemple.ch')->set('r_mobile', '078 222 33 44')
             ->set('r_rue', 'Chemin Vert')->set('r_npa', '1040')->set('r_localite', 'Echallens')
             ->set('conditions', true)->set('benevolat', true)->set('altcha', AltchaTest::resoudre());
         $this->travel(5)->seconds();
         // Apprentie / étudiante : la photo de la carte est obligatoire.
+        // E-mail confirmé : une faute de frappe est signalée sous le 2e champ.
+        $page->set('r_email_confirmation', 'anna@exempel.ch')->call('envoyer')->assertHasErrors('r_email_confirmation')->assertHasNoErrors('r_email')
+            ->assertSee('Les deux adresses e-mail ne sont pas identiques.')->set('r_email_confirmation', 'Anna@exemple.ch');
         $page->assertSee('Photo de votre carte')->call('envoyer')->assertHasErrors(['g_carte' => 'required']);
         $page->set('g_carte', UploadedFile::fake()->image('carte.jpg', 3000, 2000))->call('envoyer')->assertHasNoErrors();
 
