@@ -17,8 +17,11 @@ class EcrivainXlsx
      * @param  array<int, string>  $entetes
      * @param  iterable<int, array<int, string|int|float|null>>  $lignes
      * @param  array<int, int>  $lignesEnGras  Index (à partir de 0) des lignes à écrire en gras (ex. totaux).
+     * @param  array<int, int>  $lignesDetail  Index des lignes de détail, regroupées (plan Excel, boutons + / −) sous
+     *                                         la ligne qui les précède (ligne de synthèse au-dessus du détail).
      */
-    public static function ecrire(array $entetes, iterable $lignes, string $nomFeuille = 'Feuille 1', ?string $chemin = null, array $lignesEnGras = []): string
+    public static function ecrire(array $entetes, iterable $lignes, string $nomFeuille = 'Feuille 1', ?string $chemin = null,
+        array $lignesEnGras = [], array $lignesDetail = []): string
     {
         $chemin ??= tempnam(sys_get_temp_dir(), 'xlsx');
         $zip = new ZipArchive;
@@ -59,12 +62,15 @@ class EcrivainXlsx
 
         $feuille = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .($lignesDetail !== [] ? '<sheetPr><outlinePr summaryBelow="0"/></sheetPr>' : '')
             .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            .($lignesDetail !== [] ? '<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/>' : '')
             .'<sheetData>'.self::ligne(1, $entetes, 1);
         $numero = 1;
 
         foreach ($lignes as $index => $ligne) {
-            $feuille .= self::ligne(++$numero, array_values($ligne), in_array($index, $lignesEnGras, true) ? 1 : 0);
+            $feuille .= self::ligne(++$numero, array_values($ligne), in_array($index, $lignesEnGras, true) ? 1 : 0,
+                in_array($index, $lignesDetail, true) ? 1 : 0);
         }
 
         $feuille .= '</sheetData>'.($entetes !== [] ? '<autoFilter ref="A1:'.self::colonne(count($entetes) - 1).max(1, $numero).'"/>' : '').'</worksheet>';
@@ -77,9 +83,9 @@ class EcrivainXlsx
     /**
      * @param  array<int, string|int|float|null>  $valeurs
      */
-    private static function ligne(int $numero, array $valeurs, int $style = 0): string
+    private static function ligne(int $numero, array $valeurs, int $style = 0, int $niveauPlan = 0): string
     {
-        $xml = '<row r="'.$numero.'">';
+        $xml = '<row r="'.$numero.'"'.($niveauPlan > 0 ? ' outlineLevel="'.$niveauPlan.'"' : '').'>';
 
         foreach ($valeurs as $index => $valeur) {
             $reference = self::colonne($index).$numero;

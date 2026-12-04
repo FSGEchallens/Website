@@ -282,14 +282,23 @@ class InscriptionsTest extends TestCase
         $reponse = $this->get(route('inscriptions.export', 'facturation'))->assertOk()->assertDownload('facturation-'.now()->format('Y-m-d').'.xlsx');
         $lignes = collect(LecteurTableur::lire($reponse->getFile()->getPathname()));
 
-        $zfamille = $lignes->where('Représentant légal', 'Zfamille Paula')->values();
-        $this->assertSame(['Zfamille Paula', 'Zfamille Léo', 'Zfamille Mia'], $zfamille->pluck('Gymnaste')->all());
-        $this->assertSame(['Oui - normal', 'Oui - spécial', 'Non'], $zfamille->pluck('À facturer')->all());
-        $this->assertSame('Rabais -40 %', $zfamille[1]['Info facturation']);
-        $total = $lignes->firstWhere('Représentant légal', 'Total Zfamille Paula');
-        $this->assertSame(['3 inscription(s), 2 à facturer', '450'], [$total['Gymnaste'], (string) $total['Tarif annuel (CHF)']]);
-        $this->assertSame((string) $zfamille[0]['N° famille'], (string) $total['N° famille']);
-        $this->assertNull($lignes->firstWhere('Gymnaste', 'Autre '.Participant::where('nom', 'Autre')->value('prenom')));
+        // La famille d'abord (ligne en gras avec les coordonnées et le total), puis son détail regroupé (plan Excel).
+        $index = $lignes->search(fn ($ligne) => $ligne['Représentant légal'] === 'Zfamille Paula');
+        $famille = $lignes[$index];
+        $this->assertSame(['3 inscription(s), 2 à facturer', '450'], [$famille['Gymnaste'], (string) $famille['Tarif (CHF)']]);
+        $detail = $lignes->slice($index + 1, 3)->values();
+        $this->assertSame(['Zfamille Paula', 'Zfamille Léo', 'Zfamille Mia'], $detail->pluck('Gymnaste')->all());
+        $this->assertSame(['Oui - normal', 'Oui - spécial', 'Non'], $detail->pluck('À facturer')->all());
+        $this->assertSame('Rabais -40 %', $detail[1]['Info facturation']);
+        $this->assertSame([(string) $famille['N° famille']], $detail->pluck('N° famille')->map(fn ($n) => (string) $n)->unique()->values()->all());
+        $this->assertFalse($lignes->contains(fn ($ligne) => str_starts_with((string) $ligne['Gymnaste'], 'Autre ')));
+
+        $zip = new \ZipArchive;
+        $zip->open($reponse->getFile()->getPathname());
+        $xml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringContainsString('<outlinePr summaryBelow="0"/>', $xml);
+        $this->assertSame(3, substr_count($xml, 'outlineLevel="1"'));
 
         // Réservé au comité.
         $moniteur = User::factory()->avecRole(Role::Moniteur)->create();

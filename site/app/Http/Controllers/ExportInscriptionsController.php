@@ -73,8 +73,8 @@ class ExportInscriptionsController extends Controller
 
     /**
      * Facturation : les mêmes inscriptions que les autres exports (lignes cochées, sinon la liste filtrée), triées par famille (représentant légal), une ligne par inscription avec
-     * le tarif annuel du groupe, puis une ligne de total en gras par famille (somme des tarifs des inscriptions
-     * « À facturer », avant rabais).
+     * le tarif annuel du groupe. Chaque famille commence par une ligne en gras (coordonnées, nombre d'inscriptions,
+     * somme des tarifs « À facturer » avant rabais), suivie de son détail regroupé (plan Excel, boutons + / −).
      *
      * @param  Collection<int, Inscription>  $inscriptions
      */
@@ -86,33 +86,36 @@ class ExportInscriptionsController extends Controller
 
         $lignes = [];
         $totaux = [];
+        $details = [];
         $numero = 0;
 
         foreach ($familles as $inscriptions) {
             $payeur = $inscriptions->first()->participant->payeur;
-            $famille = [++$numero, trim($payeur->nom.' '.$payeur->prenom), trim($payeur->rue.' '.$payeur->numero), (string) $payeur->npa,
-                (string) $payeur->localite, $payeur->pays ?: 'CH', (string) $payeur->email, (string) $payeur->mobile];
             $inscriptions = $inscriptions->sortBy(fn (Inscription $i) => [$i->participant->date_naissance?->timestamp ?? 0, $i->id]);
+            $aFacturer = $inscriptions->filter(fn (Inscription $i) => $i->estAFacturer());
 
+            // Ligne de la famille (en gras), au-dessus de son détail : coordonnées et total.
+            $totaux[] = count($lignes);
+            $lignes[] = [++$numero, trim($payeur->nom.' '.$payeur->prenom), trim($payeur->rue.' '.$payeur->numero), (string) $payeur->npa,
+                (string) $payeur->localite, $payeur->pays ?: 'CH', (string) $payeur->email, (string) $payeur->mobile,
+                $inscriptions->count().' inscription(s), '.$aFacturer->count().' à facturer', '', '', '', '', '',
+                round((float) $aFacturer->sum(fn (Inscription $i) => (float) $i->cours?->groupe?->prix), 2)];
+
+            // Détail : une ligne par inscription, regroupée sous la ligne de la famille.
             foreach ($inscriptions as $inscription) {
                 $participant = $inscription->participant;
                 $prix = $inscription->cours?->groupe?->prix;
-                $lignes[] = [...$famille, trim($participant->nom.' '.$participant->prenom), $participant->date_naissance?->format('d.m.Y') ?? '',
-                    $liste->libelleCours($inscription), $inscription->libelleStatut(), $inscription->libelleFacturation(),
-                    (string) $inscription->info_facturation, $prix === null ? '' : (float) $prix];
+                $details[] = count($lignes);
+                $lignes[] = [$numero, '', '', '', '', '', '', '', trim($participant->nom.' '.$participant->prenom),
+                    $participant->date_naissance?->format('d.m.Y') ?? '', $liste->libelleCours($inscription), $inscription->libelleStatut(),
+                    $inscription->libelleFacturation(), (string) $inscription->info_facturation, $prix === null ? '' : (float) $prix];
             }
-
-            $aFacturer = $inscriptions->filter(fn (Inscription $i) => $i->estAFacturer());
-            $totaux[] = count($lignes);
-            $lignes[] = [$numero, 'Total '.trim($payeur->nom.' '.$payeur->prenom), '', '', '', '', '', '',
-                $inscriptions->count().' inscription(s), '.$aFacturer->count().' à facturer', '', '', '', '', '',
-                round((float) $aFacturer->sum(fn (Inscription $i) => (float) $i->cours?->groupe?->prix), 2)];
         }
 
         $entetes = ['N° famille', 'Représentant légal', 'Rue et n°', 'NPA', 'Localité', 'Pays', 'E-mail', 'Mobile', 'Gymnaste',
-            'Naissance', 'Groupe / cours', 'Statut', 'À facturer', 'Info facturation', 'Tarif annuel (CHF)'];
+            'Naissance', 'Groupe / cours', 'Statut', 'À facturer', 'Info facturation', 'Tarif (CHF)'];
 
-        return response()->download(EcrivainXlsx::ecrire($entetes, $lignes, 'Facturation', null, $totaux),
+        return response()->download(EcrivainXlsx::ecrire($entetes, $lignes, 'Facturation', null, $totaux, $details),
             'facturation-'.now()->format('Y-m-d').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
             ->deleteFileAfterSend();
     }
