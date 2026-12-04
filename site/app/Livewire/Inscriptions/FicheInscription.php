@@ -6,6 +6,7 @@ use App\Models\Cours;
 use App\Models\Inscription;
 use App\Models\Participant;
 use App\Rules\NumeroAvs;
+use App\Services\FusionFamilles;
 use App\Services\ListeInscriptions;
 use App\Support\Indicatifs;
 use App\Support\NumeroMobile;
@@ -235,6 +236,16 @@ class FicheInscription extends Component
             ]);
         });
 
+        // Même représentant légal enregistré deux fois (ex. faute de frappe dans l'e-mail, corrigée) : les fiches
+        // sont fusionnées dans celle-ci, avec les gymnastes en double.
+        $fusion = app(FusionFamilles::class);
+        $doublons = $fusion->doublonsDe($payeur->fresh());
+
+        foreach ($doublons as $doublon) {
+            $fusion->fusionnerPayeurs($payeur, $doublon);
+        }
+
+        $gymnastesFusionnes = $fusion->fusionnerGymnastes($payeur);
         $this->edition = false;
 
         // Un moniteur qui a mis l'inscription dans un cours dont il n'est pas responsable ne la voit plus.
@@ -245,7 +256,8 @@ class FicheInscription extends Component
             return;
         }
 
-        $this->confirmation = 'Les modifications ont été enregistrées.';
+        $this->confirmation = 'Les modifications ont été enregistrées.'
+            .($doublons->isNotEmpty() || $gymnastesFusionnes > 0 ? ' Le même représentant légal était enregistré '.($doublons->count() + 1).' fois : les fiches ont été regroupées (gymnastes en double compris).' : '');
     }
 
     public function supprimer(ListeInscriptions $liste): void

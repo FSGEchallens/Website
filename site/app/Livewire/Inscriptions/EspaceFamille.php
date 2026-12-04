@@ -10,6 +10,7 @@ use App\Models\Participant;
 use App\Models\Payeur;
 use App\Rules\NumeroAvs;
 use App\Services\Altcha;
+use App\Services\FusionFamilles;
 use App\Services\Journal;
 use App\Services\ListeInscriptions;
 use App\Support\Indicatifs;
@@ -238,6 +239,24 @@ class EspaceFamille extends Component
             }
         }));
 
+        // Même personne déjà enregistrée avec cette adresse (ex. faute de frappe corrigée) : cette fiche est fusionnée
+        // dans celle qui existait déjà. Par sécurité, l'accès n'est pas étendu à l'autre fiche : la personne se
+        // reconnecte avec l'adresse corrigée (le code prouve qu'elle la possède).
+        $fusion = app(FusionFamilles::class);
+        $existante = $fusion->doublonsDe($payeur->fresh())->first();
+
+        if ($existante !== null) {
+            Journal::avecAuteur($payeur->nomComplet(), fn () => $fusion->fusionnerPayeurs($existante, $payeur));
+            session()->forget(self::CLE_SESSION);
+            session()->regenerate();
+            $this->reset('edition', 'donnees', 'depart', 'code');
+            $this->email = mb_strtolower(trim($d['email']));
+            $this->info = 'Vos coordonnées ont été enregistrées. Une autre inscription existait déjà avec cette adresse e-mail : elles ont été regroupées. '
+                .'Pour voir toutes vos inscriptions, demandez un nouveau code avec cette adresse.';
+
+            return;
+        }
+
         $this->fermer('Vos coordonnées ont été enregistrées.');
     }
 
@@ -288,6 +307,9 @@ class EspaceFamille extends Component
                 $participant->payeur->update(['prenom' => $participant->prenom, 'nom' => $participant->nom, 'date_naissance' => $participant->date_naissance]);
             }
         }));
+
+        // Le même enfant enregistré deux fois dans la famille (après une correction) : fiches regroupées.
+        Journal::avecAuteur($participant->payeur->nomComplet(), fn () => app(FusionFamilles::class)->fusionnerGymnastes($participant->payeur));
 
         $this->fermer('Les informations de '.$participant->prenom.' ont été enregistrées.');
     }
