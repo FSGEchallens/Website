@@ -226,15 +226,18 @@
                                         @endforeach
                                     </select>
                                 @elseif ($colonne === 'a_facturer')
-                                    {{-- « Oui - spécial » : seulement dans la fiche, avec son info de facturation. --}}
                                     <select class="select-cellule" aria-label="À facturer : {{ $ligne['valeurs']['prenom'] ?? '' }} {{ $ligne['valeurs']['nom'] ?? '' }}"
                                             wire:change="changerFacturation({{ $ligne['inscription']->id }}, $event.target.value)">
                                         @foreach (\App\Models\Inscription::FACTURATION as $cle => $libelleFacturation)
-                                            @if ($cle !== 'oui_special' || $ligne['inscription']->a_facturer === 'oui_special')
-                                                <option value="{{ $cle }}" @selected($cle === $ligne['inscription']->a_facturer) @disabled($cle === 'oui_special')>{{ $libelleFacturation }}</option>
-                                            @endif
+                                            <option value="{{ $cle }}" @selected($cle === $ligne['inscription']->a_facturer)>{{ $libelleFacturation }}</option>
                                         @endforeach
                                     </select>
+                                @elseif ($colonne === 'info_facturation' && $ligne['inscription']->a_facturer === 'oui_special')
+                                    {{-- Modifiable seulement avec « Oui - spécial » ; enregistré en quittant le champ ou avec Entrée. --}}
+                                    <input type="text" class="saisie-cellule" maxlength="255" value="{{ $ligne['inscription']->info_facturation }}"
+                                           placeholder="Ex. 2 jumeaux, -40 %" aria-label="Info facturation : {{ $ligne['valeurs']['prenom'] ?? '' }} {{ $ligne['valeurs']['nom'] ?? '' }}"
+                                           x-on:keydown.enter.prevent="$el.blur()"
+                                           wire:change="changerInfoFacturation({{ $ligne['inscription']->id }}, $event.target.value)">
                                 @elseif (in_array($colonne, ['email', 'email_r'], true) && $ligne['valeurs'][$colonne] !== '')
                                     <a href="mailto:{{ $ligne['valeurs'][$colonne] }}">{{ $ligne['valeurs'][$colonne] }}</a>
                                 @else

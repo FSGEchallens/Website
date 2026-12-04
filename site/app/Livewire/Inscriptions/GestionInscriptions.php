@@ -279,18 +279,22 @@ class GestionInscriptions extends Component
     }
 
     /**
-     * Changement de « À facturer » directement dans la liste (Non ou Oui - normal ; « Oui - spécial » se règle
-     * dans la fiche, avec son info de facturation).
+     * Changement de « À facturer » directement dans la liste. « Oui - spécial » rend l'info de facturation
+     * modifiable dans sa colonne (affichée si elle était masquée) ; les autres choix la vident.
      */
     public function changerFacturation(int $inscriptionId, string $valeur, ListeInscriptions $liste): void
     {
-        if (! in_array($valeur, ['non', 'oui_normal'], true)) {
+        if (! array_key_exists($valeur, Inscription::FACTURATION)) {
             return;
         }
 
         $inscription = $liste->requete(auth()->user())->with('participant')->findOrFail($inscriptionId);
         $avant = $inscription->libelleFacturation();
-        $inscription->fill(['a_facturer' => $valeur, 'info_facturation' => null]);
+        $inscription->a_facturer = $valeur;
+
+        if ($valeur !== 'oui_special') {
+            $inscription->info_facturation = null;
+        }
 
         if (! $inscription->isDirty()) {
             return;
@@ -299,6 +303,43 @@ class GestionInscriptions extends Component
         $inscription->save();
         $this->resetErrorBag('liste');
         $this->confirmation = $inscription->participant?->nomComplet().' : à facturer '.$avant.' → '.$inscription->libelleFacturation().'.';
+
+        if ($valeur === 'oui_special') {
+            $this->confirmation .= ' Indiquez le cas particulier dans la colonne « Info facturation ».';
+
+            if (! in_array('info_facturation', $this->colonnes, true)) {
+                $this->basculerColonne('info_facturation');
+            }
+        }
+    }
+
+    /**
+     * Info de facturation saisie dans la liste : seulement pour une inscription « Oui - spécial ».
+     */
+    public function changerInfoFacturation(int $inscriptionId, string $texte, ListeInscriptions $liste): void
+    {
+        $inscription = $liste->requete(auth()->user())->with('participant')->findOrFail($inscriptionId);
+
+        if ($inscription->a_facturer !== 'oui_special') {
+            return;
+        }
+
+        $texte = trim($texte);
+
+        if (mb_strlen($texte) > 255) {
+            $this->confirmation = null;
+            $this->addError('liste', 'L’info de facturation ne peut pas dépasser 255 caractères.');
+
+            return;
+        }
+
+        $inscription->info_facturation = $texte === '' ? null : $texte;
+
+        if ($inscription->isDirty()) {
+            $inscription->save();
+            $this->resetErrorBag('liste');
+            $this->confirmation = $inscription->participant?->nomComplet().' : info facturation enregistrée.';
+        }
     }
 
     /**

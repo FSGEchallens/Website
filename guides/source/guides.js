@@ -179,7 +179,7 @@ const moniteurs = {
     { capture: 'inscriptions-liste', legende: 'La liste des inscriptions, avec ses filtres' },
 
     { h2: 'Changer le statut directement dans la liste' },
-    { p: 'Dans les colonnes **« Statut »** et **« À facturer »**, choisissez la nouvelle valeur dans la liste déroulante de la ligne : c’est enregistré tout de suite, et un message vert le confirme. « Oui - spécial » se choisit dans la fiche, avec son « Info facturation ».' },
+    { p: 'Dans les colonnes **« Statut »** et **« À facturer »**, choisissez la nouvelle valeur dans la liste déroulante de la ligne : c’est enregistré tout de suite, et un message vert le confirme. Avec **« Oui - spécial »**, la case **« Info facturation »** de la ligne devient modifiable : écrivez le cas particulier, puis appuyez sur Entrée (ou cliquez ailleurs). Si vous revenez à « Non » ou « Oui - normal », l’info est effacée.' },
 
     { h2: 'Changer le statut de plusieurs inscriptions' },
     { etapes: [

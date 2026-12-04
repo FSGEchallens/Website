@@ -584,10 +584,22 @@ class InscriptionsTest extends TestCase
         $page->call('changerStatut', $zoe->id, 'essai')->assertHasNoErrors()->assertSee('Nouvelle → À l’essai')
             // Passer à « Inscrit » met « À facturer » à « Oui - normal ».
             ->call('changerStatut', $zoe->id, 'inscrit')->assertSee('À facturer : Oui - normal')
+            // « Non » : l'info de facturation n'est pas modifiable.
             ->call('changerFacturation', $zoe->id, 'non')
-            ->call('changerFacturation', $zoe->id, 'oui_special');
+            ->call('changerInfoFacturation', $zoe->id, 'refusé')
+            // « Oui - spécial » : la colonne « Info facturation » apparaît et devient modifiable.
+            ->call('basculerColonne', 'info_facturation')
+            ->call('changerFacturation', $zoe->id, 'oui_special')
+            ->assertSeeHtml('wire:change="changerInfoFacturation('.$zoe->id.', $event.target.value)"')
+            ->call('changerInfoFacturation', $zoe->id, '  2 jumeaux, -40 % ');
+        $this->assertContains('info_facturation', $page->get('colonnes'));
+        $this->assertSame(['oui_special', '2 jumeaux, -40 %'], [$zoe->fresh()->a_facturer, $zoe->fresh()->info_facturation]);
+
+        // Retour à « Non » : l'info est vidée et n'est plus modifiable.
+        $page->call('changerFacturation', $zoe->id, 'non')
+            ->assertDontSeeHtml('wire:change="changerInfoFacturation('.$zoe->id.', $event.target.value)"');
         $this->assertSame('inscrit', $zoe->fresh()->statut);
-        $this->assertSame('non', $zoe->fresh()->a_facturer);
+        $this->assertSame(['non', null], [$zoe->fresh()->a_facturer, $zoe->fresh()->info_facturation]);
 
         // Pas d'accès aux inscriptions d'un autre cours.
         try {
@@ -597,7 +609,7 @@ class InscriptionsTest extends TestCase
         $this->assertSame('nouvelle', $ailleurs->fresh()->statut);
 
         // Historique dans la fiche : auteur, de → à, pour le statut et la facturation.
-        $this->assertSame(4, $zoe->historique()->count());
+        $this->assertSame(6, $zoe->historique()->count());
         $this->assertSame('Paula Monitrice', $zoe->historique()->first()->auteur);
         Livewire::actingAs($moniteur)->test(FicheInscription::class, ['inscription' => $zoe->id])
             ->assertSee('Historique du statut et de la facturation')

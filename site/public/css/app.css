@@ -837,6 +837,7 @@ tr.ligne-choisie td { background: #f1f7ec; }
 .tableau-inscriptions .ligne-filtres th { background: #fff; padding: .25rem .3rem; }
 .tableau-inscriptions .ligne-filtres .filtre-champ input { flex: 1 1 auto; width: 100%; min-width: 4.5rem; padding: .25rem .35rem; border: 0; border-radius: 3px; font: inherit; font-size: .8rem; text-transform: none; background: transparent; }
 .tableau-inscriptions select { padding: .2rem; font: inherit; font-size: .85rem; }
+.tableau-inscriptions .saisie-cellule { min-width: 12rem; padding: .2rem .3rem; font: inherit; font-size: .85rem; border: 1px solid #ccc; border-radius: 4px; }
 @media (max-width: 40rem) {
     .tableau-inscriptions td { white-space: normal; }
 }
